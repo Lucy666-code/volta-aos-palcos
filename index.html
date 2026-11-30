@@ -2427,6 +2427,78 @@ body.glass #app .grp{background:linear-gradient(135deg,rgba(255,255,255,.13),rgb
 .bxpl .i{width:15px;height:15px;margin:0}
 .aprg input[type=range]{height:6px!important;min-height:0!important;margin:12px 0 6px!important;padding:0!important;border-radius:4px!important}
 
+/* ===== v37 · refinos mobile ===== */
+/* orbe do assistente: sem blur/blend (o Safari do iPhone não recortava e aparecia um quadrado) */
+.aio .ob{clip-path:circle(50% at 50% 50%);-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0);
+ background:radial-gradient(60% 60% at 28% 26%,color-mix(in srgb,var(--ac) 95%,#fff) 0,color-mix(in srgb,var(--ac) 55%,transparent) 38%,transparent 70%),
+ radial-gradient(65% 65% at 78% 42%,#8a6bff 0,rgba(138,107,255,.55) 40%,transparent 72%),
+ radial-gradient(70% 60% at 40% 92%,#ff7ad9 0,rgba(255,122,217,.45) 42%,transparent 75%),
+ radial-gradient(circle at 50% 50%,#1b1b2e,#0b0b12);animation:v5orbs 9s linear infinite}
+.aio .ob b{display:none}
+.aio{box-shadow:0 0 18px -4px color-mix(in srgb,var(--ac) 70%,transparent),inset 0 0 0 1px rgba(255,255,255,.18)}
+.aio svg{filter:drop-shadow(0 0 3px rgba(255,255,255,.85))}
+@keyframes v5orbs{to{transform:translateZ(0) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.aio .ob{animation:none}}
+body[data-uanim=soft] .aio .ob,body[data-uanim=off] .aio .ob{animation:none!important}
+
+/* passagem: o cartão nunca passa da largura da tela */
+.bpx{min-width:0;max-width:540px}
+.bxm{min-width:0}
+@media (max-width:560px){
+ .v5car{gap:12px;padding:10px 20px 18px;scroll-padding:0 20px}
+ .bpx,.bpx.flown{flex:0 0 calc(100% - 6px)!important;width:calc(100% - 6px)}
+ .bxs{width:84px!important;flex:0 0 84px!important;padding:12px 8px 12px 12px}
+ .bxs b{font-size:20px}
+ .bxs em{font-size:11px}
+ .bxh{padding:11px 12px;gap:8px}
+ .bxh b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .bxh small{font-size:8px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .bxh .grow{min-width:0}
+ .bxl{width:28px;height:28px;font-size:14px}
+ .bxw{font-size:9.5px;padding:4px 6px;white-space:nowrap}
+ .bxr{padding:12px 12px 4px;gap:6px}
+ .bxr b{font-size:clamp(24px,7.4vw,32px)}
+ .bxr span{font-size:11px}
+ .bxf{grid-template-columns:1.3fr 1fr .8fr 1fr!important;gap:8px 6px;padding:8px 12px 0}
+ .bxf b{font-size:11px}
+ .bxf .hl b{font-size:12.5px}
+ .bxr small,.bxf small,.bxs small{font-size:7.5px;letter-spacing:.1em}
+ .bxg{margin:10px 12px 0}
+ .bxsh{right:3px}
+ .bxp small{font-size:9px;white-space:nowrap}
+ .bxst{transform:translateY(-50%) rotate(-12deg) scale(.85)}
+}
+/* canhoto: respiro entre as linhas */
+.bxs em{margin-bottom:8px}
+/* contagem do painel: aviãozinho não cobre os segundos */
+.cds{padding-right:26px}
+.cdo{top:50%;right:7px;transform:translateY(-50%)}
+@media (hover:none){.cdo{opacity:.4}}
+/* logística: KPIs compactos e botões numa linha só */
+@media (max-width:560px){
+ .lgk .v5kpi{flex-direction:row;align-items:center;gap:10px;padding:10px 12px!important;min-width:0}
+ .lgk .v5kpi .i{margin:0;flex:none;width:30px;height:30px}
+ .lgk .v5kpi b{font-size:17px;line-height:1.1}
+ .lgk .v5kpi span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .lgk .v5kpi{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:1px}
+ .lgk .v5kpi .i{grid-row:1/3}
+ .v5lg .chh{flex-wrap:nowrap}
+ .v5lg .chh .mono{white-space:nowrap;font-size:10px}
+ .v5lg .chh .chip{white-space:nowrap;padding:6px 10px;font-size:12px;min-height:0}
+ .lgbt .btn{white-space:nowrap;padding-left:10px;padding-right:10px;font-size:14px}
+}
+/* radar: no celular o texto fica em cima do globo, não por cima dele */
+@media (max-width:560px){
+ .rdn{position:relative;left:auto;top:auto;max-width:none;padding:12px 18px 0}
+ .rdn b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #rdc{height:230px;margin-top:0}
+}
+/* cartão grande da passagem: o arco não empurra o destino pra fora */
+.parc{min-width:0;width:0}
+.proute>div{max-width:36%}
+@media (max-width:560px){.pp1{padding:18px 16px 14px}.proute b{font-size:clamp(30px,9vw,44px)}}
+@media (max-width:380px){.bxf b{font-size:10px}.bxf .hl b{font-size:11.5px}.bxs{width:78px!important;flex-basis:78px!important}.bxh .bxw{font-size:9px}}
+
 </style><script id="v5js">
 /* ===== v5 · dock novo, transições, assistente, Conteúdos e Negócios, backups automáticos ===== */
 var V5={in:0,pr:0,ai:0};
