@@ -745,3 +745,34 @@ body[data-uanim=soft] .aio .ob,body[data-uanim=off] .aio .ob{animation:none!impo
 .proute>div{max-width:36%}
 @media (max-width:560px){.pp1{padding:18px 16px 14px}.proute b{font-size:clamp(30px,9vw,44px)}}
 @media (max-width:380px){.bxf b{font-size:10px}.bxf .hl b{font-size:11.5px}.bxs{width:78px!important;flex-basis:78px!important}.bxh .bxw{font-size:9px}}
+/* ===== v38 · conversa com o assistente ===== */
+.v5cin{display:flex;align-items:center;gap:6px;margin-top:12px;padding:4px 4px 4px 14px;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.v5cin input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:#fff;font:500 15px inherit;padding:9px 0!important;margin:0!important;min-height:0!important;outline:none}
+.v5cin input::placeholder{color:var(--mu)}
+.v5cin button,.v5cf .btn{flex:none;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#050507;cursor:pointer;padding:0!important;margin:0!important;min-height:0!important}
+.v5cin button .i,.v5cf .btn .i{width:17px;height:17px;margin:0}
+.v5aiw{margin:0 0 10px}.v5aiw .v5ai{margin-bottom:0!important}.v5aiw .v5cin{margin-top:8px}
+body.v5h-ai[data-tab=painel] .v5aiw{display:none!important}
+.v5chat{display:flex;flex-direction:column;height:min(76vh,680px);height:min(76dvh,680px)}
+.v5cht{display:flex;align-items:center;gap:12px;padding:4px 2px 12px;border-bottom:.5px solid var(--ln)}
+.v5cht h3{margin:0;font-size:18px}
+.v5cm{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 2px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.v5cmsg{display:flex;gap:10px;align-items:flex-start;animation:v5up .4s var(--e5o) both}
+.v5cmsg p{margin:2px 0 0;line-height:1.45;font-size:15px}
+.v5cmsg.me{align-self:flex-end;max-width:82%;padding:9px 14px;border-radius:18px 18px 4px 18px;background:var(--ac);color:#050507;font-weight:600;font-size:15px}
+.v5cl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.v5ci{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.v5ci b{display:block;font-size:14px;font-weight:650;line-height:1.3}
+.v5ci span{display:block;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.35}
+.v5ci .grow{min-width:0}
+.v5ci .btn.sm{flex:none;margin:0!important;width:auto!important}
+.v5csep{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin:8px 2px 0}
+.v5cb{flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:var(--ac);background:var(--acs);box-shadow:inset 0 0 0 1px var(--acm);transition:transform .3s var(--e5)}
+.v5cb .i{width:16px;height:16px;margin:0}
+.v5cb.ok{background:var(--ac);color:#050507;transform:scale(1.08)}
+.v5cq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 10px}
+.v5cq::-webkit-scrollbar{display:none}
+.v5cq button{flex:none;padding:8px 12px;border:0;border-radius:99px;cursor:pointer;color:#fff;font:600 13px inherit;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.v5cf{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.v5cf input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:#fff;font:500 16px inherit;padding:8px 0!important;margin:0!important;min-height:0!important;outline:none}
+.v5cm{position:relative}

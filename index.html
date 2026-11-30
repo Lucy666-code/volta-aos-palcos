@@ -2498,6 +2498,37 @@ body[data-uanim=soft] .aio .ob,body[data-uanim=off] .aio .ob{animation:none!impo
 .proute>div{max-width:36%}
 @media (max-width:560px){.pp1{padding:18px 16px 14px}.proute b{font-size:clamp(30px,9vw,44px)}}
 @media (max-width:380px){.bxf b{font-size:10px}.bxf .hl b{font-size:11.5px}.bxs{width:78px!important;flex-basis:78px!important}.bxh .bxw{font-size:9px}}
+/* ===== v38 · conversa com o assistente ===== */
+.v5cin{display:flex;align-items:center;gap:6px;margin-top:12px;padding:4px 4px 4px 14px;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.v5cin input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:#fff;font:500 15px inherit;padding:9px 0!important;margin:0!important;min-height:0!important;outline:none}
+.v5cin input::placeholder{color:var(--mu)}
+.v5cin button,.v5cf .btn{flex:none;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#050507;cursor:pointer;padding:0!important;margin:0!important;min-height:0!important}
+.v5cin button .i,.v5cf .btn .i{width:17px;height:17px;margin:0}
+.v5aiw{margin:0 0 10px}.v5aiw .v5ai{margin-bottom:0!important}.v5aiw .v5cin{margin-top:8px}
+body.v5h-ai[data-tab=painel] .v5aiw{display:none!important}
+.v5chat{display:flex;flex-direction:column;height:min(76vh,680px);height:min(76dvh,680px)}
+.v5cht{display:flex;align-items:center;gap:12px;padding:4px 2px 12px;border-bottom:.5px solid var(--ln)}
+.v5cht h3{margin:0;font-size:18px}
+.v5cm{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 2px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.v5cmsg{display:flex;gap:10px;align-items:flex-start;animation:v5up .4s var(--e5o) both}
+.v5cmsg p{margin:2px 0 0;line-height:1.45;font-size:15px}
+.v5cmsg.me{align-self:flex-end;max-width:82%;padding:9px 14px;border-radius:18px 18px 4px 18px;background:var(--ac);color:#050507;font-weight:600;font-size:15px}
+.v5cl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.v5ci{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.v5ci b{display:block;font-size:14px;font-weight:650;line-height:1.3}
+.v5ci span{display:block;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.35}
+.v5ci .grow{min-width:0}
+.v5ci .btn.sm{flex:none;margin:0!important;width:auto!important}
+.v5csep{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin:8px 2px 0}
+.v5cb{flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:var(--ac);background:var(--acs);box-shadow:inset 0 0 0 1px var(--acm);transition:transform .3s var(--e5)}
+.v5cb .i{width:16px;height:16px;margin:0}
+.v5cb.ok{background:var(--ac);color:#050507;transform:scale(1.08)}
+.v5cq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 10px}
+.v5cq::-webkit-scrollbar{display:none}
+.v5cq button{flex:none;padding:8px 12px;border:0;border-radius:99px;cursor:pointer;color:#fff;font:600 13px inherit;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.v5cf{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.v5cf input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:#fff;font:500 16px inherit;padding:8px 0!important;margin:0!important;min-height:0!important;outline:none}
+.v5cm{position:relative}
 
 </style><script id="v5js">
 /* ===== v5 · dock novo, transições, assistente, Conteúdos e Negócios, backups automáticos ===== */
@@ -2902,6 +2933,46 @@ var _cd6=v5cd;v5cd=function(){_cd6();var b=document.querySelector("#v5cd .cdb");
 
 v5apply();
 render();
+
+/* ===== v38 · Conversa com o assistente (local, sem IA externa: entende por palavras-chave e usa os dados do app) ===== */
+var V5C={h:[],fx:[]};
+function v5cPick(a,n){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a.slice(0,n)}
+var V5CP={
+ livre:[["Ensaiar 30 min uma transição que você ainda erra","Repete até sair 3 vezes seguidas sem olhar o BPM.","Ensaio"],["Gravar um mix de 1 minuto pro Instagram","Celular no tripé, luz do quarto, a melhor transição do momento.","Conteúdo"],["Organizar 10 faixas novas no Rekordbox","Cue points, cor por energia e uma playlist só delas.","Música"],["Garimpar 5 faixas novas","Beatport, Bandcamp ou SoundCloud. Salva as que você tocaria hoje.","Música"],["Mandar mensagem pra 1 contratante ou promoter","Só um oi com seu último mix. Um contato por dia já muda o mês.","Negócios"],["Assistir 1 set de um DJ que você admira","Anota 3 coisas que ele faz e você não faz.","Estudo"],["Atualizar a bio e as fotos do perfil","Quem te chama pra tocar olha isso primeiro.","Conteúdo"],["Fazer backup da biblioteca e do pendrive","5 minutos que salvam uma noite.","Música"],["Planejar os posts da semana","3 ideias e um dia pra cada uma.","Conteúdo"],["Montar um set temático de 30 min","Um clima, uma história, começo, meio e fim.","Ensaio"],["Arrumar e limpar o setup","Cabos, poeira, fone. Setup arrumado dá vontade de tocar.","Ensaio"]],
+ post:[["Bastidores do set","Mostra a preparação, o pendrive, a mala, o caminho.","Conteúdo"],["Mix de 1 minuto","Sua transição favorita, sem enrolar.","Conteúdo"],["Track ID do mês","3 faixas que você mais tocou e por quê.","Conteúdo"],["Antes e depois do setup","Do caos ao pronto pra tocar.","Conteúdo"],["Reação do público","Um trecho curto da pista no melhor momento.","Conteúdo"],["Como eu preparo um set","Passo a passo rápido, do garimpo ao cue point.","Conteúdo"],["Minha história com a música","Por que você começou. Pessoas se ligam em história.","Conteúdo"],["Erro de DJ que eu já cometi","Conta e mostra como resolveria hoje.","Conteúdo"]],
+ ensaio:[["Treinar 3 transições de gêneros diferentes","Sai da zona de conforto com BPMs próximos.","Ensaio"],["Gravar um set de 20 min e ouvir depois","Ouvir de fora mostra o que a pista ouve.","Ensaio"],["Treinar sem olhar a tela","Só fone e ouvido por 15 min.","Ensaio"],["Praticar loops e cortes","Loop de 4 tempos, sai na hora certa.","Ensaio"],["Montar o começo do próximo set","Os primeiros 15 minutos definem a noite.","Ensaio"],["Testar efeitos com moderação","Um efeito por transição, no máximo.","Ensaio"]],
+ gig:[["Mandar seu mix pra 3 casas ou festas","Mensagem curta, link do mix e duas datas livres.","Negócios"],["Montar ou atualizar o press kit","Bio curta, 3 fotos, 2 mixes e contato.","Negócios"],["Ir numa festa e conhecer o produtor","Presença conta mais que mensagem.","Negócios"],["Postar um trecho tocando ao vivo","Quem contrata quer ver você em ação.","Conteúdo"],["Listar 10 festas que combinam com você","Depois é só ir riscando a lista.","Negócios"],["Pedir indicação a um DJ amigo","Indicação abre porta que mensagem fria não abre.","Negócios"]],
+ baixo:[["Tocar 15 minutos só pelo prazer","Sem gravar, sem meta. Só as faixas que você ama.","Ensaio"],["Ouvir um set antigo seu","Lembrar do quanto você já evoluiu.","Estudo"],["Fazer uma única tarefa pequena","Uma só. Feito é melhor que perfeito.","Geral"],["Dar uma volta sem celular","Cabeça descansada volta com ideia.","Geral"],["Conversar com um amigo da música","Às vezes o que falta é troca, não esforço.","Geral"]]};
+function v5cIdeas(k,n,pre){return v5cPick(V5CP[k],n).map(function(x){return{t:(pre||"")+x[0],s:x[1],cat:x[2],add:1}})}
+function v5cCtx(){return v5brain().slice(0,3).map(function(x){return{t:x.t,s:x.s,a:x.a,f:x.f}})}
+function v5cReply(q){var z=nz(q),has=function(r){return r.test(z)},g=v5gigs()[0],td=today(),nd=g?v5dd(td,g.at.slice(0,10)):null,nm=(S.cfg.name||"").trim().split(/\s+/)[0];
+ if(has(/^(oi|ola|e ai|eai|fala|bom dia|boa tarde|boa noite|hey|salve)\b/)&&z.length<20)return{t:v5hi()+(nm?", "+nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase():"")+"! "+v5sum()+" Me conta: como você está ou o que quer fazer agora?",q:["Não sei o que fazer","Ideias de post","Quero tocar mais"]};
+ if(has(/obrigad|valeu|vlw|tmj|show|top|massa/)&&z.length<25)return{t:"Tamo junto! Se travar de novo, é só chamar.",q:["Não sei o que fazer"]};
+ if(has(/desanim|cansad|triste|sem vontade|travad|ansios|bad|desmotiv|nao to bem|nao estou bem|esgotad|preguica/))return{t:"Normal ter dias assim. Não precisa render muito hoje. Escolhe uma coisa leve daqui:",L:v5cIdeas("baixo",4),q:["Não sei o que fazer","O que tenho hoje?"]};
+ if(has(/post|conteudo|instagram|insta|reels?|video|story|stories|tiktok|gravar/))return{t:"Ideias de post que dá pra gravar hoje mesmo"+(g&&nd<=30?" (e a "+g.t+" está chegando, vale anunciar)":"")+":",L:(g&&nd<=30?[{t:"Anunciar a "+g.t,s:"Faltam "+nd+" dias. Data, local e um trecho seu tocando.",cat:"Conteúdo",add:1}]:[]).concat(v5cIdeas("post",4,"Post: ")),q:["Ideias pra ensaiar","Não sei o que fazer"]};
+ if(has(/ensai|trein|pratic|mixar|mixagem|transic|tocar em casa|estudar/))return{t:"Bora treinar. Escolhe uma ou duas:",L:(g&&nd<=21?[{t:"Ensaiar o set da "+g.t,s:"Faltam "+nd+" dias. Passa o set inteiro uma vez.",cat:"Ensaio",add:1}]:[]).concat(v5cIdeas("ensaio",4)),q:["Ideias de post","Não sei o que fazer"]};
+ if(has(/mais gig|tocar mais|conseguir gig|contratant|promoter|divulg|ser chamad|agenda vazia|festa|data nova|fechar data|club/))return{t:"Pra ter mais gigs, o caminho é aparecer e falar com gente. Ideias:",L:v5cIdeas("gig",4),q:["Ideias de post","Meus contatos"]};
+ if(has(/contato|retornar|mensag/)){var f=fup();return{t:f.length?"Você tem "+pl(f.length,"contato","contatos")+" pra retornar: "+f.slice(0,3).map(function(c){return c.name}).join(", ")+".":"Nenhum contato pendente agora. Que tal puxar conversa com alguém novo?",L:f.length?[{t:"Abrir contatos",a:"Ver",f:"goN('c')"}]:v5cIdeas("gig",2),q:["Quero tocar mais"]}}
+ if(has(/cache|dinheiro|grana|pagament|receber|money|financ/)){var m=money();return{t:"Cachês: "+brl(m.rec)+" recebido e "+brl(m.pend)+" a receber.",L:[{t:"Ver cachês",a:"Abrir",f:"goN('f')"}].concat(m.pend>0?[{t:"Cobrar quem está devendo",s:"Mensagem curta e educada, com a data combinada.",cat:"Negócios",add:1}]:[]),q:["O que tenho hoje?"]}}
+ if(has(/viag|voo|passag|mala|aeroporto|hotel/)){var now=lt(new Date()).slice(0,16),tr=S.trips.filter(function(t){return t.at&&t.at>now}).sort(function(a,b){return a.at<b.at?-1:1})[0],L=[];if(tr){if(!tr.air||!tr.flight||!tr.seat)L.push({t:"Completar a passagem pra "+(tr.to||"o destino"),s:"Falta "+[!tr.air?"companhia":"",!tr.flight?"voo":"",!tr.seat?"assento":""].filter(Boolean).join(", ")+".",a:"Abrir",f:"v5tview('"+tr.id+"')"});if(!tr.hotel)L.push({t:"Ver hospedagem em "+(tr.to||"destino"),s:"Perto do clube economiza transfer.",cat:"Viagem",add:1})}L.push({t:"Fazer a lista da mala",s:"Fone, pendrives (2), cabos, carregador, documento.",cat:"Viagem",add:1},{t:"Confirmar transfer com o contratante",s:"Quem busca e a que horas.",cat:"Viagem",add:1});return{t:tr?"Próxima viagem: "+(tr.from||"")+" → "+(tr.to||"")+" em "+fd(tr.at.slice(0,10))+".":"Nenhuma viagem marcada. Checklist pra quando tiver:",L:L,q:["Ideias pra ensaiar"]}}
+ if(has(/proxima gig|quanto falta|quando e|quando toco|falta quanto/))return{t:g?(nd==0?"É hoje! "+g.t+". Bora!":"Faltam "+nd+" dias pra "+g.t+" ("+fd(g.at.slice(0,10))+")."):"Nenhuma gig marcada ainda.",L:g?[{t:"Ensaiar o set da "+g.t,cat:"Ensaio",add:1},{t:"Anunciar a "+g.t,cat:"Conteúdo",add:1}]:v5cIdeas("gig",3),q:["Ideias de post"]};
+ if(has(/hoje|agenda|semana|tenho|pendente|atrasad|tarefa/))return{t:v5sum(),L:v5cCtx(),q:["Não sei o que fazer","Organizar semana"]};
+ if(has(/organiz/))return{t:"Abri o plano da semana pra você ver antes de aplicar.",run:"v5org()"};
+ if(has(/musica|faixa|track|garimp|rekordbox|playlist|biblioteca/))return{t:"Hora de cuidar da música:",L:v5cIdeas("livre",8).filter(function(x){return x.cat=="Música"}).concat([{t:"Separar 10 faixas pro próximo set",s:"Começo, pico e encerramento.",cat:"Música",add:1}]),q:["Ideias pra ensaiar"]};
+ if(has(/nao sei|o que (eu )?(faco|fazer)|perdid|sem ideia|sem nada|tedio|entediad|ajuda|sugest|ideia|me da|me de|dica/)||z.length<4){var C=v5cCtx();return{t:(C.length?"Primeiro, o que o app já viu que está pendente:":"Nada pendente no app. Algumas ideias pra agora:"),L:C.concat(C.length?[{sep:"Ou algo rápido pra hoje:"}]:[]).concat(v5cIdeas("livre",C.length?3:5)),q:["Ideias de post","Ideias pra ensaiar","Quero tocar mais"]}}
+ return{t:"Ainda sou um assistente simples e não entendi direito. Posso ajudar com isso aqui:",q:["Não sei o que fazer","Ideias de post","Ideias pra ensaiar","Quero tocar mais","Cachês","Viagem","O que tenho hoje?"]}}
+function v5cMsg(m){if(m.me)return'<div class="v5cmsg me">'+esc(m.t)+"</div>";var h='<div class="v5cmsg">'+v5orb("sm")+'<div class="grow"><p>'+esc(m.t)+"</p>";if(m.L&&m.L.length)h+='<div class="v5cl">'+m.L.map(function(x){if(x.sep)return'<div class="v5csep">'+esc(x.sep)+"</div>";var i=V5C.fx.push(x)-1;return'<div class="v5ci"><div class="grow"><b>'+esc(x.t)+"</b>"+(x.s?'<span>'+esc(x.s)+"</span>":"")+"</div>"+(x.add?'<button class="v5cb'+(x.done?" ok":"")+'" onclick="v5cAdd('+i+',this)" aria-label="Virar tarefa de hoje">'+ic(x.done?"check":"plus")+"</button>":x.f?'<button class="btn sm" onclick="v5cGo('+i+')">'+esc(x.a||"Ver")+"</button>":"")+"</div>"}).join("")+"</div>";return h+"</div></div>"}
+function v5cRender(){var b=$("v5cm");if(!b)return;V5C.fx=[];b.innerHTML=V5C.h.map(v5cMsg).join("");var q=(V5C.h.length?V5C.h[V5C.h.length-1].q:0)||["Não sei o que fazer","Ideias de post","Ideias pra ensaiar","Quero tocar mais"];$("v5cq").innerHTML=q.map(function(x){return'<button onclick="v5cSend(this.textContent)">'+esc(x)+"</button>"}).join("");requestAnimationFrame(function(){var k=b.children,l=k[k.length-1];b.scrollTop=l&&!l.classList.contains("me")&&k.length>1?Math.max(0,l.offsetTop-b.offsetTop-k[k.length-2].offsetHeight-24):b.scrollHeight})}
+function v5cSend(t){t=String(t||"").trim();if(!t)return;var i=$("v5ci");if(i)i.value="";V5C.h.push({me:1,t:t});v5cRender();var r=v5cReply(t);setTimeout(function(){V5C.h.push(r);if(V5C.h.length>40)V5C.h=V5C.h.slice(-40);v5cRender();if(r.run){closeSheet();setTimeout(function(){eval(r.run)},350)}},380)}
+function v5cAdd(i,el){var x=V5C.fx[i];if(!x||x.done)return;x.done=1;S.tasks.push({id:uid(),title:x.t,cat:x.cat||"Geral",due:today(),goal:"",done:false,pri:"media"});save();el.classList.add("ok");el.innerHTML=ic("check");toast("Virou tarefa de hoje")}
+function v5cGo(i){var x=V5C.fx[i];if(!x)return;closeSheet();setTimeout(function(){eval(x.f)},350)}
+function v5chat(pre){SK="";$("shc").innerHTML='<div class="grab"></div><button class="shx" aria-label="Fechar" onclick="closeSheet()">'+ic("x")+'</button><div class="v5chat"><div class="v5cht">'+v5orb("sm")+'<div><h3>Assistente</h3><div class="s">Me conta como você está ou o que quer fazer</div></div></div><div class="v5cm" id="v5cm"></div><div class="v5cq" id="v5cq"></div><form class="v5cf" onsubmit="event.preventDefault();v5cSend($(\'v5ci\').value)"><input id="v5ci" type="text" autocomplete="off" enterkeyhint="send" placeholder="Ex: não sei o que fazer agora"><button class="btn" aria-label="Enviar">'+ic("arrow")+"</button></form></div>";shOpen();$("sh").classList.add("v5chs");if(!V5C.h.length){var nm=(S.cfg.name||"").trim().split(/\s+/)[0];V5C.h.push({t:v5hi()+(nm?", "+nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase():"")+". "+v5sum()+" Pode escrever do seu jeito, tipo \"não sei o que fazer\" ou \"quero ideias de post\".",q:["Não sei o que fazer","Ideias de post","Ideias pra ensaiar","Quero tocar mais"]})}v5cRender();if(pre)v5cSend(pre)}
+/* campo de conversa no card do assistente (aberto e minimizado) */
+var _as8=v5asst;v5asst=function(){var h=_as8(),f='<form class="v5cin" onsubmit="event.preventDefault();var v=this.q.value;this.q.value=\'\';v5chat(v)" onclick="event.stopPropagation()"><input name="q" type="text" autocomplete="off" enterkeyhint="send" placeholder="Fala comigo… ex: não sei o que fazer"><button aria-label="Conversar">'+ic("arrow")+"</button></form>";
+ if(h.indexOf('v5min')>0){return'<div class="v5aiw">'+h+f+"</div>"}
+ return h.replace(/<div class="aiq">/,f+'<div class="aiq"><button onclick="v5chat()">'+ic("spark")+"Conversar</button>")};
+var _cs8=closeSheet;closeSheet=function(f){var s=$("sh");if(s)s.classList.remove("v5chs");return _cs8(f)};
+try{if(tab=="painel"&&$("app")&&$("app").innerHTML)render()}catch(e){}
 
 </script><!--/v5-->
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisInit()"></script>
