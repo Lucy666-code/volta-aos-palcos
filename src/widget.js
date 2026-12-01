@@ -726,6 +726,26 @@ function build(c, fam, stale, img) {
     if (c.next) { const a = T(w, c.next.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; w.addSpacer(2); rowIcon(w, "cal", dia(c.next.at) + " · " + hora(c.next.at), 9); }
     else T(w, "Sem gig marcada", 12, WH, "b");
     w.addSpacer();
+  } else if (f === "medium" && /voo/.test(prm)) {
+    const tr = c.trip; w.setPadding(12, 15, 11, 8);
+    const row = w.addStack();
+    const L = row.addStack(); L.layoutVertically(); L.size = new Size(W * 0.5, H - 23);
+    const hh = L.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icon("radar", 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, "PRÓXIMO VOO", 8, MU, "mono");
+    if (!tr) { L.addSpacer(); T(L, "Sem voo", 20, WH, "h"); L.addSpacer(2); const x = T(L, "Cadastre a viagem em Gigs › Logística", 10.5, MU); x.lineLimit = 2; L.addSpacer(); }
+    else {
+      const nd = dleft(tr.at); hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, nd === 0 ? "HOJE" : nd + "D", 8, new Color(c.ac), "mono");
+      L.addSpacer(5);
+      const rr = L.addStack(); rr.centerAlignContent(); rr.spacing = 6; T(rr, iata(tr.from, tr.a), 24, WH, "mono"); T(rr, "→", 15, MU, "b"); T(rr, iata(tr.to, tr.b), 24, WH, "mono");
+      const cs = T(L, ((tr.a ? tr.a.n : tr.from) || "") + " → " + ((tr.b ? tr.b.n : tr.to) || ""), 9.5, MU); cs.lineLimit = 1; cs.minimumScaleFactor = 0.7;
+      L.addSpacer();
+      const fl = [tr.air, tr.flight].filter(Boolean).join(" "), k_ = km(tr.a, tr.b);
+      const l2 = T(L, fl || (k_ ? k_.toLocaleString("pt-BR") + " km · ~" + flyTime(k_) + " de voo" : (tr.kind || "Viagem")), 11, WH, "b"); l2.lineLimit = 1; l2.minimumScaleFactor = 0.75;
+      L.addSpacer(3);
+      const d_ = L.addStack(); d_.centerAlignContent(); d_.spacing = 8; rowIcon(d_, "cal", semana(tr.at) + ", " + dia(tr.at), 9); rowIcon(d_, "clock", tr.board ? "emb. " + tr.board : hora(tr.at), 9);
+      if (fl && k_) { L.addSpacer(2); const kk = T(L, k_.toLocaleString("pt-BR") + " km · ~" + flyTime(k_), 9, MU2); kk.lineLimit = 1; }
+    }
+    row.addSpacer();
+    if (tr) { const mw = W - 23 - W * 0.5 - 4, mh = H - 18; const im = row.addImage(routeArt(mw, mh, c, tr, {})); im.imageSize = new Size(mw, mh); }
   } else if (f === "medium") {
     const G = H - 12;
     w.setPadding(6, 15, 6, 6);
