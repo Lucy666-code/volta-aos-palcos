@@ -63,11 +63,13 @@ function readJ(f) { try { return FM.fileExists(f) ? JSON.parse(FM.readString(f))
 function slim(S, G) {
   const td = today(), cfg = S.cfg || {};
   return {
-    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "" },
-    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc, val: g.val })),
+    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "", pix: cfg.pix || "", name: cfg.name || "", kit: cfg.kit == null ? null : String(cfg.kit) },
+    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, title: g.title, at: g.at, loc: g.loc, val: g.val, who: g.who || "", end: g.end || "" })),
+    gtk: (S.tasks || []).filter(t => t.gigId && !t.done).map(t => ({ gigId: t.gigId, title: t.title, sub: (t.sub || []).filter(x => !x.d).map(x => x.t).slice(0, 8) })),
+    cts: (S.contacts || []).filter(x => x.name).map(x => ({ name: x.name, phone: String(x.phone || "").replace(/\D/g, ""), role: x.role || "", next: x.next || "" })).slice(0, 120),
     trips: (S.trips || []).filter(t => t.at && !t.done && t.at.slice(0, 10) >= td).sort((a, b) => a.at < b.at ? -1 : 1).slice(0, 3).map(t => ({ from: t.from, to: t.to, at: t.at, air: t.air, flight: t.flight, seat: t.seat, gate: t.gate, board: t.board, code: t.code, kind: t.kind })),
     tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
-    pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
+    pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ title: p.title || "", who: p.who || "", val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
     tdn: (S.tasks || []).filter(t => t.done && t.due === td).length,
     ct: (S.contacts || []).filter(x => x.next && x.next <= td).length,
     po: (S.posts || []).filter(x => x.date === td && x.st !== "Postado").length,
@@ -130,9 +132,19 @@ function look(t) {
   CT.forEach(c => c.k.forEach(k => { const i = t.indexOf(k); if (i < 0 || k.length <= bl) return; const a = i === 0 || !/[a-z]/.test(t.charAt(i - 1)), z = i + k.length >= t.length || !/[a-z]/.test(t.charAt(i + k.length)); if (a && z) { b = c; bl = k.length; } }));
   return b;
 }
+function contactOf(S, name) {
+  const n = nz(String(name || "").replace(/\(.*?\)/g, "")).trim(); if (!n) return null;
+  return (S.cts || []).filter(c => { const z = nz(String(c.name || "").replace(/\(.*?\)/g, "")).trim(); return z && (z === n || z.indexOf(n) === 0 || n.indexOf(z) === 0); })[0] || null;
+}
+function waLink(phone, text) { const ph = String(phone || "").replace(/\D/g, ""), wa = ph ? (ph.length <= 11 ? "55" + ph : ph) : ""; return "https://wa.me/" + wa + (text ? "?text=" + encodeURIComponent(text) : ""); }
+function mapsLink(q) { return "http://maps.apple.com/?q=" + encodeURIComponent(q || ""); }
+function cobrarText(o, c) {
+  const p = o.p, v = Math.max(0, +p.val || 0), s_ = Math.min(v, Math.max(0, +p.sinal || 0)), who = String(p.who || "").replace(/\(.*?\)/g, "").trim().split(/\s+/)[0];
+  return "Oi" + (who ? ", " + who : "") + "! Tudo certo? Passando pra lembrar do cachê de " + (p.title || "gig") + (p.date ? " (" + dia(p.date) + ")" : "") + ": " + brl(o.falta) + (s_ ? " (o sinal de " + brl(s_) + " já descontei)" : "") + "." + (c.pix ? "\nPix: " + c.pix : "") + "\nValeu demais!" + (c.me ? " " + c.me : "");
+}
 function compute(D) {
   const S = D || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
-  let all = (S.gigs || []).filter(g => g.at).map(g => ({ t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "", val: +g.val || 0 }));
+  let all = (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "", val: +g.val || 0, who: g.who || "", end: g.end || "" }));
   all.forEach(g => seen[g.at] = 1);
   const kk = g => g.at.slice(0, 10) + nz(String(g.t || "").replace(/\bgig\b/ig, "")).replace(/[^a-z0-9]/g, "");
   all.forEach(g => seen[kk(g)] = 1);
@@ -148,7 +160,22 @@ function compute(D) {
   const now_ = loc(new Date()), tl_ = (S.trips || []).filter(t => t.at), fut_ = tl_.filter(t => t.at.slice(0, 16) >= now_), hj_ = tl_.filter(t => t.at.slice(0, 10) === td);
   const trip = fut_.find(t => t.at.slice(0, 10) === td) || fut_[0] || hj_[hj_.length - 1] || null;
   if (trip) { trip.a = look(trip.from); trip.b = look(trip.to); }
-  return { trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  /* dia de gig: a gig de hoje (ou que começou há menos de 6 h) */
+  const nowD = new Date(), live = all.filter(g => { const t = new Date(g.at); return t <= nowD && nowD - t < 6 * 36e5; }).pop() || null;
+  const tod = live || all.filter(g => g.at >= now && g.at.slice(0, 10) === td)[0] || null;
+  let gday = null;
+  if (tod) {
+    const kitL = (cfg.kit == null ? "Pen drives com o set (e um de backup)\nFones de ouvido\nCabo e adaptador RCA\nCarregador e bateria do celular\nHorário e rider confirmados com a casa\nRoupa do set" : cfg.kit).split(/\n/).map(x => x.trim()).filter(Boolean);
+    const gt = (S.gtk || []).filter(t => t.gigId === tod.id), items = [];
+    gt.forEach(t => { if (t.sub && t.sub.length) t.sub.forEach(x => items.push(x)); else items.push(t.title); });
+    if (!gt.some(t => /equipamento/i.test(t.title))) kitL.forEach(x => items.push(x));
+    const ct = contactOf(S, tod.who);
+    gday = { g: tod, live: !!live, items: items.filter((x, i, a) => a.indexOf(x) === i), ct };
+  }
+  /* cobrar e retornar */
+  const owe = (S.pay || []).filter(p => p.st !== "Recebido" && p.date && p.date < td && (+p.val || 0) > 0).map(p => { const v = Math.max(0, +p.val || 0), s_ = Math.min(v, Math.max(0, +p.sinal || 0)); return { p, falta: v - s_, ct: contactOf(S, p.who), days: Math.round((new Date(td + "T12:00") - new Date(p.date + "T12:00")) / 864e5) }; }).sort((a, b) => b.days - a.days);
+  const ret = (S.cts || []).filter(x => x.next && x.next <= td).sort((a, b) => a.next < b.next ? -1 : 1);
+  return { gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -325,6 +352,7 @@ function icon(name, z, a, colHex) {
     cash: () => { P.rrect(0.5, z * 0.2, z - 1, z * 0.6, z * 0.12, col, false, lw); P.circ(z / 2, z / 2, z * 0.14, col, false, lw); },
     user: () => { P.circ(z / 2, z * 0.32, z * 0.2, col, false, lw); const p = new Path(); for (let i = 0; i <= 20; i++) { const a = Math.PI + Math.PI * i / 20, pt = new Point(P.X(z / 2 + Math.cos(a) * z * 0.38), P.X(z * 0.98 + Math.sin(a) * z * 0.38)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(col); P.ctx.setLineWidth(P.X(lw)); P.ctx.strokePath(); },
     play: () => { P.rrect(0.5, 0.5, z - 1, z - 1, z * 0.25, col, false, lw); const p = new Path(); p.move(new Point(P.X(z * 0.4), P.X(z * 0.3))); p.addLine(new Point(P.X(z * 0.72), P.X(z * 0.5))); p.addLine(new Point(P.X(z * 0.4), P.X(z * 0.7))); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(col); P.ctx.fillPath(); },
+    chat: () => { P.rrect(0.6, 0.6, z - 1.2, z * 0.72, z * 0.25, col, false, lw); const p = new Path(); p.move(new Point(P.X(z * 0.28), P.X(z * 0.7))); p.addLine(new Point(P.X(z * 0.2), P.X(z - 0.6))); p.addLine(new Point(P.X(z * 0.48), P.X(z * 0.72))); P.ctx.addPath(p); P.ctx.setStrokeColor(col); P.ctx.setLineWidth(P.X(lw)); P.ctx.strokePath(); [0.3, 0.5, 0.7].forEach(x => P.circ(z * x, z * 0.36, z * 0.06, col, true)); },
     radar: () => { P.circ(z / 2, z / 2, z / 2 - 0.6, col, false, lw); P.circ(z / 2, z / 2, z * 0.25, col, false, lw); P.circ(z / 2, z / 2, z * 0.09, col, true); P.line(z / 2, z / 2, z * 0.9, z * 0.18, col, lw); }
   };
   (d[name] || d.radar)();
@@ -704,6 +732,94 @@ function build(c, fam, stale, img) {
   bgCard(w);
   try { w.backgroundImage = frameBg(f); } catch (e) { }
   if (!c) return w;
+  const AC = new Color(c.ac), GREEN = new Color(c.ac), WA = "#25d366";
+  const linkRow = (st, ic, title, sub, url, warn) => {
+    const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; r.setPadding(5, 7, 5, 7); r.cornerRadius = 9; r.backgroundColor = warn ? new Color("#ff6b6b", 0.12) : wc(0.07); r.borderWidth = 1; r.borderColor = warn ? new Color("#ff6b6b", 0.55) : wc(0.16); if (url) r.url = url;
+    const i = r.addImage(icon(ic, 11, 0.95, warn ? "#ff6b6b" : "#ffffff")); i.imageSize = new Size(11, 11);
+    const v = r.addStack(); v.layoutVertically(); const a = T(v, title, 11.5, warn ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.75; if (sub) { const b = T(v, sub, 9, MU); b.lineLimit = 1; b.minimumScaleFactor = 0.8; }
+    r.addSpacer(); if (url) T(r, "›", 14, MU, "b");
+    return r;
+  };
+  const timerRow = (st, g, live, fs) => {
+    const r = st.addStack(); r.centerAlignContent(); r.spacing = 5;
+    if (live) { T(r, "●", fs * 0.7, RED, "b"); T(r, "AO VIVO", fs, WH, "mono"); if (g.end) T(r, "· até " + g.end, fs * 0.8, MU, "mono"); return; }
+    T(r, "SET EM", fs * 0.7, MU2, "mono"); const d = r.addDate(new Date(g.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1;
+  };
+  /* ===== DIA DE GIG (automático) ===== */
+  if (c.gday && !/voo|cobrar|tarefa/.test(prm)) {
+    const gd = c.gday, g = gd.g, place = g.loc || (g.ge ? g.ge.n : ""), ct = gd.ct;
+    w.url = APP + "#gigs";
+    const hdr = st => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 5; const i = h.addImage(icon("radar", 10, 1, c.ac)); i.imageSize = new Size(10, 10); T(h, gd.live ? "GIG ROLANDO" : "É HOJE", 9, AC, "mono"); };
+    if (f === "small") {
+      w.setPadding(12, 12, 11, 12); if (place) w.url = mapsLink(place);
+      hdr(w); w.addSpacer(5);
+      const a = T(w, g.t, 15, WH, "h"); a.lineLimit = 2; a.minimumScaleFactor = 0.7;
+      w.addSpacer(); timerRow(w, g, gd.live, 13); w.addSpacer(4);
+      if (place) rowIcon(w, "pin", place, 9);
+      const hh = T(w, hora(g.at) + (g.end ? " até " + g.end : ""), 9, MU2, "mono"); hh.lineLimit = 1;
+    } else if (f === "medium") {
+      w.setPadding(12, 14, 11, 12);
+      const row = w.addStack(); row.spacing = 10;
+      const L = row.addStack(); L.layoutVertically(); L.size = new Size(W * 0.55, H - 23);
+      hdr(L); L.addSpacer(4);
+      const a = T(L, g.t, 16, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.7;
+      L.addSpacer(3); timerRow(L, g, gd.live, 12);
+      L.addSpacer();
+      if (place) { linkRow(L, "pin", place.split(",")[0], "abrir no Mapas", mapsLink(place)); L.addSpacer(4); }
+      if (ct && ct.phone) linkRow(L, "chat", ct.name.split(" ")[0], "WhatsApp", waLink(ct.phone));
+      else if (g.who) linkRow(L, "user", g.who, "sem telefone salvo", APP + "#negocios");
+      const Rr = row.addStack(); Rr.layoutVertically();
+      const h2 = Rr.addStack(); h2.spacing = 4; const hi = h2.addImage(icon("check", 9, 0.7)); hi.imageSize = new Size(9, 9); T(h2, "CHECKLIST", 8, MU, "mono");
+      Rr.addSpacer(5);
+      gd.items.slice(0, 5).forEach(x => { const r = Rr.addStack(); r.centerAlignContent(); r.spacing = 5; r.url = APP + "#tarefas"; const i = r.addImage(icon("box", 9, 0.75)); i.imageSize = new Size(9, 9); const t = T(r, x, 10, WH); t.lineLimit = 1; t.minimumScaleFactor = 0.8; Rr.addSpacer(3); });
+      if (gd.items.length > 5) T(Rr, "+" + (gd.items.length - 5) + " no app", 8.5, MU2, "mono");
+      Rr.addSpacer();
+    } else {
+      w.setPadding(14, 15, 13, 12);
+      const top = w.addStack(); top.centerAlignContent();
+      const TL = top.addStack(); TL.layoutVertically(); TL.size = new Size(W - 27 - 132, 0);
+      hdr(TL); TL.addSpacer(5);
+      const a = T(TL, g.t, 21, WH, "h"); a.lineLimit = 2; a.minimumScaleFactor = 0.7;
+      TL.addSpacer(5); timerRow(TL, g, gd.live, 15);
+      TL.addSpacer(3); const hh = T(TL, semana(g.at) + ", " + dia(g.at) + " · " + hora(g.at) + (g.end ? " até " + g.end : ""), 10, MU); hh.lineLimit = 1; hh.minimumScaleFactor = 0.8;
+      top.addSpacer(); const gi = top.addImage(globeHUD(c, img, 128, {})); gi.imageSize = new Size(128, 128);
+      w.addSpacer(10);
+      const lr = w.addStack(); lr.spacing = 8;
+      if (place) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 37) / 2, 0); linkRow(x, "pin", place.split(",")[0], "abrir no Mapas", mapsLink(place)); }
+      if (ct && ct.phone) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 37) / 2, 0); linkRow(x, "chat", ct.name.split(" ")[0], "WhatsApp", waLink(ct.phone)); }
+      else if (g.who) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 37) / 2, 0); linkRow(x, "user", g.who, "sem telefone salvo", APP + "#negocios"); }
+      w.addSpacer(10);
+      const h2 = w.addStack(); h2.spacing = 4; const hi = h2.addImage(icon("check", 9, 0.7)); hi.imageSize = new Size(9, 9); T(h2, "CHECKLIST DA NOITE", 8.5, MU, "mono");
+      w.addSpacer(5);
+      const items = gd.items.slice(0, 10), half = Math.ceil(items.length / 2), cols = w.addStack(); cols.spacing = 10;
+      [items.slice(0, half), items.slice(half)].forEach(list => { const col = cols.addStack(); col.layoutVertically(); col.size = new Size((W - 39) / 2, 0); list.forEach(x => { const r = col.addStack(); r.centerAlignContent(); r.spacing = 5; r.url = APP + "#tarefas"; const i = r.addImage(icon("box", 10, 0.75)); i.imageSize = new Size(10, 10); const t = T(r, x, 10.5, WH); t.lineLimit = 1; t.minimumScaleFactor = 0.75; col.addSpacer(4); }); });
+      w.addSpacer();
+      if (g.val) { const fr = w.addStack(); chip(fr, "cash", "cachê " + brl(g.val), false); }
+    }
+    return w;
+  }
+  /* ===== COBRAR E RETORNAR (Parameter cobrar) ===== */
+  if (/cobrar/.test(prm)) {
+    const n1 = c.owe.length, n2 = c.ret.length, tot = c.owe.reduce((a, o) => a + o.falta, 0);
+    const first = c.owe[0] ? waLink(c.owe[0].ct && c.owe[0].ct.phone, cobrarText(c.owe[0], c)) : c.ret[0] ? waLink(c.ret[0].phone) : APP + "#negocios";
+    w.url = first;
+    const hdr = st => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 5; const i = h.addImage(icon("cash", 10, 1, c.ac)); i.imageSize = new Size(10, 10); T(h, f === "small" ? "COBRAR" : "COBRAR E RETORNAR", 8.5, MU, "mono"); h.addSpacer(); if (tot) T(h, brl(tot), 9.5, RED, "b"); };
+    if (f === "small") {
+      w.setPadding(12, 12, 11, 12); hdr(w); w.addSpacer();
+      if (!n1 && !n2) { T(w, "Tudo em dia ✓", 15, WH, "h"); T(w, "Nada pra cobrar nem retornar", 9.5, MU); }
+      else { T(w, String(n1 + n2), 34, WH, "h"); T(w, (n1 ? n1 + " cobrança" + (n1 > 1 ? "s" : "") : "") + (n1 && n2 ? " · " : "") + (n2 ? n2 + " retorno" + (n2 > 1 ? "s" : "") : ""), 10, MU); w.addSpacer(3); const t = T(w, "Toque: " + (c.owe[0] ? (c.owe[0].p.who || "cobrar") : c.ret[0].name), 9, AC, "mono"); t.lineLimit = 1; }
+      w.addSpacer();
+      return w;
+    }
+    w.setPadding(13, 14, 12, 14); hdr(w); w.addSpacer(7);
+    const max = f === "large" ? 8 : 3; let k = 0;
+    if (!n1 && !n2) { w.addSpacer(); T(w, "Tudo em dia ✓", 18, WH, "h"); w.addSpacer(2); T(w, "Nenhum cachê atrasado e ninguém pra retornar hoje.", 10.5, MU); w.addSpacer(); return w; }
+    c.owe.forEach(o => { if (k >= max) return; k++; linkRow(w, "cash", (o.p.who || o.p.title || "Cachê") + " · " + brl(o.falta), (o.p.title || "") + " · " + o.days + (o.days === 1 ? " dia" : " dias") + " atrasado" + (o.ct && o.ct.phone ? "" : " · sem telefone"), waLink(o.ct && o.ct.phone, cobrarText(o, c)), true); w.addSpacer(5); });
+    c.ret.forEach(x => { if (k >= max) return; k++; linkRow(w, "user", x.name, (x.role ? x.role + " · " : "") + (x.next < today() ? "retorno atrasado" : "retornar hoje") + (x.phone ? "" : " · sem telefone"), x.phone ? waLink(x.phone) : APP + "#negocios"); w.addSpacer(5); });
+    const rest = n1 + n2 - k; w.addSpacer(); if (rest > 0) T(w, "+" + rest + " no app", 8.5, MU2, "mono");
+    if (f === "large" && c.pix) { w.addSpacer(3); const pp = T(w, "Pix na mensagem: " + c.pix, 8.5, MU2, "mono"); pp.lineLimit = 1; }
+    return w;
+  }
   if (f === "small" && /voo/.test(prm)) {
     const tr = c.trip; w.setPadding(11, 12, 11, 12);
     const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icon("radar", 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono"); hh.addSpacer();
