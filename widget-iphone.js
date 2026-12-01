@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 10:10
+// Versão 2026-12-01 10:23
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -40,7 +40,7 @@ async function setup(force) {
 /* ================= dados ================= */
 async function token(c) {
   const r = new Request(WORKER + "/refresh");
-  r.method = "POST"; r.timeoutInterval = 15;
+  r.method = "POST"; r.timeoutInterval = 8;
   r.headers = { "Content-Type": "text/plain", "Origin": ORIGIN };
   r.body = JSON.stringify({ rt: c.rt });
   const j = await r.loadJSON();
@@ -48,7 +48,7 @@ async function token(c) {
   return j.access_token;
 }
 async function api(url, tk) {
-  const r = new Request(url); r.timeoutInterval = 20;
+  const r = new Request(url); r.timeoutInterval = 10;
   r.headers = { Authorization: "Bearer " + tk };
   const j = await r.loadJSON();
   if (j && j.error && j.error.code) throw new Error(j.error.code == 401 ? "login" : "rede");
@@ -64,9 +64,9 @@ async function load() {
   if (!fd) throw new Error("sync");
   const S = await api("https://www.googleapis.com/drive/v3/files/" + fd.id + "?alt=media", tk);
   // imagens do radar: só baixa de novo quando o app gerou outras
-  if (fw) { const old = readJ(FRAMES); if (!old || old.mt !== fw.modifiedTime) { try { const o = await api("https://www.googleapis.com/drive/v3/files/" + fw.id + "?alt=media", tk); if (o && o.f) { o.mt = fw.modifiedTime; FM.writeString(FRAMES, JSON.stringify(o)); } } catch (e) { } } }
-  let G = [];
-  try {
+  if (fw) { const old = readJ(FRAMES); if (!old || old.mt !== fw.modifiedTime) { try { const o = await api("https://www.googleapis.com/drive/v3/files/" + fw.id + "?alt=media", tk); if (o && o.f) { o.mt = fw.modifiedTime; FM.writeString(FRAMES, JSON.stringify(o)); FR_ = undefined; } } catch (e) { } } }
+  let G = (readJ(CACHE) || {}).G || [];
+  if (Date.now() - T0 < 9000) try {
     const a = new Date(), b = new Date(Date.now() + 200 * 864e5);
     const E = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=100&q=GIG&timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(b.toISOString()), tk);
     G = (E.items || []).filter(e => /\bgig\b/i.test(e.summary || "") && e.start && e.start.dateTime)
@@ -110,8 +110,10 @@ function compute(D) {
 }
 
 /* ================= imagem do radar (gerada pelo app) ================= */
+let FR_ = undefined;
 function frame(fam) {
-  const o = readJ(FRAMES); if (!o || !o.f || !o.f[fam] || !o.f[fam].length) return null;
+  if (FR_ === undefined) FR_ = readJ(FRAMES);
+  const o = FR_; if (!o || !o.f || !o.f[fam] || !o.f[fam].length) return null;
   const L = o.f[fam], k = Math.floor(Date.now() / (15 * 60e3)) % L.length;
   try { return Image.fromData(Data.fromBase64String(L[k])); } catch (e) { return null; }
 }
@@ -208,7 +210,8 @@ async function main() {
   const fam = config.widgetFamily || "medium";
   if (config.runsInApp && !(await setup(false))) return;
   let D = null, stale = 0, err = "";
-  try { D = await load(); } catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
+  try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(18000, false, () => no(new Error("rede"))))]); }
+  catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
   let w;
   if (D) w = build(compute(D), fam, stale);
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.");
@@ -226,5 +229,14 @@ async function main() {
   const f = ["small", "medium", "large"][i], ww = D ? build(compute(D), f, stale) : w;
   if (f === "small") await ww.presentSmall(); else if (f === "medium") await ww.presentMedium(); else await ww.presentLarge();
 }
-await main();
+const T0 = Date.now();
+try { await main(); }
+catch (e) {
+  const f = config.widgetFamily || "medium";
+  const w = new ListWidget(); w.backgroundColor = new Color("#141417"); w.setPadding(14, 16, 13, 16);
+  const a = w.addText("◉ VOLTA AOS PALCOS"); a.font = Font.boldMonospacedSystemFont(9); a.textColor = new Color("#ffffff", 0.6); w.addSpacer(6);
+  const b = w.addText("Erro no widget"); b.font = Font.boldSystemFont(14); b.textColor = Color.white(); w.addSpacer(3);
+  const c = w.addText(String(e && (e.message || e)).slice(0, 160)); c.font = Font.systemFont(10); c.textColor = new Color("#ff8a8a"); c.lineLimit = 5;
+  if (config.runsInWidget) Script.setWidget(w); else await aviso("Erro", String(e && (e.message || e)));
+}
 Script.complete();
