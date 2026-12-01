@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 10:54
+// Versão 2026-12-01 11:02
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -184,24 +184,45 @@ function famH(f) { const w = Device.screenSize().width, T_ = w >= 430 ? [170, 38
 function bgCard(w) { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
 function header(st) { T(st, "◉ RADAR DE FESTAS", 9, MU, "mono"); }
 
+function ring(n) {
+  const S = 128, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
+  const cx = S / 2, r = S / 2 - 9, lw = 9, p = n == null ? 0 : Math.max(0.04, 1 - Math.min(n, 120) / 120);
+  ctx.setStrokeColor(new Color("#ffffff", 0.28)); ctx.setLineWidth(lw); ctx.strokeEllipse(new Rect(cx - r, cx - r, r * 2, r * 2));
+  const path = new Path(), N = Math.max(2, Math.round(80 * p));
+  for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + (Math.PI * 2 * p) * i / N, pt = new Point(cx + r * Math.cos(a), cx + r * Math.sin(a)); if (i) path.addLine(pt); else path.move(pt); }
+  ctx.addPath(path); ctx.setStrokeColor(new Color("#ffffff", 1)); ctx.setLineWidth(lw); ctx.strokePath();
+  const big = n == null ? "--" : n === 0 ? "HOJE" : String(n), fs = big.length >= 4 ? 30 : big.length === 3 ? 38 : 46;
+  ctx.setTextAlignedCenter(); ctx.setTextColor(new Color("#ffffff", 1)); ctx.setFont(Font.heavySystemFont(fs)); ctx.drawTextInRect(big, new Rect(0, cx - fs * 0.62 - 6, S, fs + 8));
+  if (n !== 0) { ctx.setFont(Font.boldMonospacedSystemFont(15)); ctx.setTextColor(new Color("#ffffff", 0.8)); ctx.drawTextInRect(n === 1 ? "DIA" : "DIAS", new Rect(0, cx + fs * 0.38, S, 20)); }
+  return ctx.getImage();
+}
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   w.url = calUrl(c);
-  if (fam === "accessoryInline") { w.addText(c && c.next ? "◉ " + (dleft(c.next.at) === 0 ? "hoje" : dleft(c.next.at) + " dias") + " · " + c.next.t : "◉ sem gig marcada"); return w; }
+  if (fam === "accessoryInline") {
+    const n = c && c.next ? dleft(c.next.at) : null;
+    w.addText(c && c.next ? "◉ " + (n === 0 ? "gig hoje" : n === 1 ? "amanhã" : n + " dias") + " · " + c.next.t + " · " + dia(c.next.at) : "◉ sem gig marcada");
+    return w;
+  }
   if (fam === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
-    const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.layoutVertically(); s.addSpacer();
-    const r1 = s.addStack(); r1.addSpacer(); const a = r1.addText(n == null ? "--" : n === 0 ? "HOJE" : String(n)); a.font = Font.heavySystemFont(n === 0 ? 14 : n != null && n > 99 ? 17 : 21); r1.addSpacer();
-    const r2 = s.addStack(); r2.addSpacer(); const b = r2.addText(n === 0 ? "gig" : "dias"); b.font = Font.mediumSystemFont(10); r2.addSpacer();
-    s.addSpacer(); return w;
+    const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.addSpacer();
+    const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(ring(n)).imageSize = new Size(64, 64); v.addSpacer(); s.addSpacer();
+    return w;
   }
   if (fam === "accessoryRectangular") {
-    const s = w.addStack(); s.layoutVertically();
-    const a = s.addText(c && c.next ? (dleft(c.next.at) === 0 ? "◉ GIG HOJE" : "◉ " + dleft(c.next.at) + " DIAS") : "◉ SEM GIG"); a.font = Font.heavySystemFont(14); a.lineLimit = 1;
-    const b = s.addText(c && c.next ? c.next.t : "Abra o app pra criar"); b.font = Font.boldSystemFont(12); b.lineLimit = 1;
-    const d = s.addText(c && c.next ? dia(c.next.at) + " · " + hora(c.next.at) + (c.next.ge ? " · " + c.next.ge.n : "") : ""); d.font = Font.systemFont(11); d.lineLimit = 1;
+    const n = c && c.next ? dleft(c.next.at) : null, row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
+    if (img) { const g = row.addImage(img); g.imageSize = new Size(52, 52); }
+    const s = row.addStack(); s.layoutVertically();
+    const top = s.addStack(); top.bottomAlignContent();
+    if (n == null) { const a = top.addText("SEM GIG"); a.font = Font.heavySystemFont(16); }
+    else if (n === 0) { const a = top.addText("HOJE"); a.font = Font.heavySystemFont(18); if (new Date(c.next.at) > new Date()) { top.addSpacer(5); const d = top.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(12); } }
+    else if (n === 1) { const a = top.addText("AMANHÃ"); a.font = Font.heavySystemFont(18); }
+    else { const a = top.addText(String(n)); a.font = Font.heavySystemFont(20); top.addSpacer(3); const b = top.addText("DIAS"); b.font = Font.boldMonospacedSystemFont(10); b.textOpacity = 0.75; }
+    const nm = s.addText(c && c.next ? c.next.t : "Crie a próxima no app"); nm.font = Font.boldSystemFont(12); nm.lineLimit = 1; nm.minimumScaleFactor = 0.8;
+    if (c && c.next) { const d = s.addText(semana(c.next.at) + ", " + dia(c.next.at) + " · " + hora(c.next.at) + (c.next.ge ? " · " + c.next.ge.n : "")); d.font = Font.systemFont(11); d.lineLimit = 1; d.minimumScaleFactor = 0.8; d.textOpacity = 0.8; }
     return w;
   }
   const f = fam === "small" || fam === "large" ? fam : "medium", H = famH(f);
@@ -273,7 +294,7 @@ async function main() {
   try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(11000, false, () => no(new Error("rede"))))]); }
   catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
   let img = null;
-  if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
+  if (fam.indexOf("accessory") !== 0 || fam === "accessoryRectangular") try { img = await getImg(); } catch (e) { }
   let w;
   if (D) w = build(compute(D), fam, stale, img);
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
