@@ -8,6 +8,6 @@ function page(e,u){var nav=e.request.mode==="navigate";return new Promise(functi
  function end(r){if(done||!r)return false;done=true;clearTimeout(t);ok(r);return true}
  t=setTimeout(function(){fb().then(end)},3000);
  fetch(e.request,{cache:"no-cache"}).then(function(res){end(put(new Request(u.pathname),res))}).catch(function(){fb().then(function(r){if(!end(r)&&!done){done=true;clearTimeout(t);ok(Response.error())}})})})}
-self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;var u=new URL(e.request.url);if(u.origin!==location.origin)return;
+self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;var u=new URL(e.request.url);if(u.origin!==location.origin||/widget-iphone\.js$/.test(u.pathname))return;
  if(e.request.mode==="navigate"||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(page(e,u));return}
  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(function(r){return r||fetch(e.request).then(function(res){return put(e.request,res)})}))});
