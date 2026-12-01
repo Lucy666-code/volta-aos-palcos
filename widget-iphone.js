@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 11:50
+// Versão 2026-12-01 11:56
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -66,6 +66,7 @@ function slim(S, G) {
     gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc })),
     tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
     pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
+    tdn: (S.tasks || []).filter(t => t.done && t.due === td).length,
     ct: (S.contacts || []).filter(x => x.next && x.next <= td).length,
     po: (S.posts || []).filter(x => x.date === td && x.st !== "Postado").length,
     G: G
@@ -139,7 +140,7 @@ function compute(D) {
   const tasks = (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).sort((a, b) => (a.due + (a.tm || "")) < (b.due + (b.tm || "")) ? -1 : 1);
   let pend = 0, lateP = 0;
   (S.pay || []).forEach(p => { if (p.st === "Recebido") return; const v = Math.max(0, +p.val || 0), s = Math.min(v, Math.max(0, +p.sinal || 0)); pend += v - s; if (p.date && p.date < td) lateP += v - s; });
-  return { ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  return { tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -205,14 +206,14 @@ function rings() {
   RG = RINGS_S.split("|").map(l => { const a = l.split(","); let x = +a[0], y = +a[1]; const o = []; for (let i = 0; ;) { o.push(y / 4 * RAD, x / 4 * RAD); i += 2; if (i >= a.length) break; x += +a[i]; y += +a[i + 1]; } return o; });
   return RG;
 }
-function zoomMap(S, c, label, deg) {
+function zoomMap(S, c, label, deg, faint) {
   const ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const g0 = c && c.next && c.next.ge ? c.next.ge : { la: -23.55, lo: -46.63, n: "" };
   const la0 = g0.la * RAD, lo0 = g0.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0), H = S / 2, W = S / 144;
   deg = deg || 15; const full = deg >= 80, span = deg * RAD, Rc = H - 3 * W, R = Rc / Math.sin(Math.min(span, Math.PI / 2));
   const P = (la, lo) => { const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: H + R * cl * Math.sin(dl), y: H - R * (ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
   const inC = (p, m) => p.z > 0 && Math.hypot(p.x - H, p.y - H) < Rc - (m || 0);
-  const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a)));
+  const FA = faint ? 0.17 : 1, wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a * FA)));
   const dot = (x, y, r, a) => { ctx.setFillColor(wc_(a)); ctx.fillEllipse(new Rect(x - r, y - r, r * 2, r * 2)); };
   const stroke = (pts, col, lw) => { const path = new Path(); let pen = false, any = false; pts.forEach(p => { if (inC(p, 0.5)) { if (pen) path.addLine(new Point(p.x, p.y)); else path.move(new Point(p.x, p.y)); pen = true; any = true; } else pen = false; }); if (any) { ctx.addPath(path); ctx.setStrokeColor(col); ctx.setLineWidth(lw); ctx.strokePath(); } };
   const line = (x1, y1, x2, y2, a, lw) => { const p = new Path(); p.move(new Point(x1, y1)); p.addLine(new Point(x2, y2)); ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
@@ -246,6 +247,7 @@ function zoomMap(S, c, label, deg) {
     for (let i = 0; i + 1 < vis.length; i++) { const a = vis[i], b = vis[i + 1]; for (let t = 0; t < 1; t += 0.08) { const p1 = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 1 }, p2 = { x: a.x + (b.x - a.x) * (t + 0.04), y: a.y + (b.y - a.y) * (t + 0.04), z: 1 }; stroke([p1, p2], wc_(0.75), 1.2 * W); } }
     vis.slice(1).forEach(p => { if (inC(p, 4)) { dot(p.x, p.y, 4.5 * W, 0.25); dot(p.x, p.y, 2.4 * W, 1); } });
   }
+  if (faint) return ctx.getImage();
   // varredura do radar saindo da cidade (gira a cada atualização)
   const a0 = (Date.now() / 6e4 % 60) / 60 * Math.PI * 2;
   for (let i = 0; i < 26; i++) { const a = a0 - i * 0.03, r = Rc - 2 * W; line(H, H, H + Math.cos(a) * r, H + Math.sin(a) * r, 0.32 * (1 - i / 26), 1.6 * W); }
@@ -363,6 +365,36 @@ function gigInfo(st, c, nameFs, ic, lines, noPin) {
   if (!noPin && (c.next.ge || c.next.loc)) { st.addSpacer(2); rowIcon(st, "pin", c.next.ge ? c.next.ge.n : c.next.loc, ic); }
 }
 function head2(st, c, label) { const r = st.addStack(); r.centerAlignContent(); r.spacing = 5; const i = r.addImage(icon("radar", 10, 0.95, c.ac)); i.imageSize = new Size(10, 10); T(r, label, 8.5, MU, "mono"); }
+function circTasks(c) {
+  const S = 144, W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
+  const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a)));
+  const line = (x1, y1, x2, y2, a, lw) => { const p = new Path(); p.move(new Point(x1, y1)); p.addLine(new Point(x2, y2)); ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
+  const arc = (r, a0, a1, a, lw) => { const p = new Path(), N = Math.max(2, Math.round(Math.abs(a1 - a0) * 30)); for (let i = 0; i <= N; i++) { const t = a0 + (a1 - a0) * i / N, pt = new Point(H + Math.cos(t) * r, H + Math.sin(t) * r); if (i) p.addLine(pt); else p.move(pt); } ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
+  // fundo: o globo em marca-d'água
+  ctx.drawImageInRect(zoomMap(S, c, "", 90, true), new Rect(0, 0, S, S));
+  const pend = c ? c.tasks.length : 0, done = c ? c.tdn : 0, tot = pend + done, p = tot ? done / tot : 1;
+  // bezel graduado
+  for (let d = 0; d < 360; d += 5) { const a = d * RAD, M = d % 30 === 0, r1 = Rc - 0.5 * W, r2 = Rc - (M ? 6 : 3) * W; line(H + Math.cos(a) * r1, H + Math.sin(a) * r1, H + Math.cos(a) * r2, H + Math.sin(a) * r2, M ? 0.6 : 0.25, (M ? 1.3 : 0.9) * W); }
+  ctx.setStrokeColor(wc_(0.7)); ctx.setLineWidth(1.6 * W); ctx.strokeEllipse(new Rect(H - Rc, H - Rc, Rc * 2, Rc * 2));
+  // anel de progresso: fecha conforme você conclui as tarefas de hoje
+  const rr = Rc - 13 * W, top = -Math.PI / 2;
+  arc(rr, 0, Math.PI * 2, 0.16, 8 * W);
+  if (p > 0) arc(rr, top, top + Math.PI * 2 * p, 1, 8 * W);
+  // centro
+  ctx.setTextAlignedCenter();
+  if (!pend) {
+    ctx.setFont(Font.heavySystemFont(30 * W)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect("✓", new Rect(0, H - 30 * W, S, 36 * W));
+    ctx.setFont(Font.boldMonospacedSystemFont(12 * W)); ctx.setTextColor(wc_(0.85)); ctx.drawTextInRect(tot ? "FEITO" : "LIVRE", new Rect(0, H + 8 * W, S, 16 * W));
+  } else {
+    // check pequeno em cima
+    const cx = H, cy = H - 27 * W, z = 7 * W, q = new Path(); q.move(new Point(cx - z, cy)); q.addLine(new Point(cx - z * 0.3, cy + z * 0.7)); q.addLine(new Point(cx + z, cy - z * 0.6)); ctx.addPath(q); ctx.setStrokeColor(wc_(0.85)); ctx.setLineWidth(2 * W); ctx.strokePath();
+    const fs = pend > 9 ? 34 : 40; ctx.setFont(Font.heavySystemFont(fs * W)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect(String(pend), new Rect(0, H - fs * 0.55 * W, S, fs * 1.1 * W));
+    ctx.setFont(Font.boldMonospacedSystemFont(10.5 * W)); ctx.setTextColor(wc_(0.8)); ctx.drawTextInRect(pend === 1 ? "TAREFA" : "TAREFAS", new Rect(0, H + fs * 0.5 * W, S, 14 * W));
+  }
+  // alerta de atrasada
+  if (c && c.late) { const ax = H, ay = H - rr; ctx.setFillColor(wc_(1)); ctx.fillEllipse(new Rect(ax - 7 * W, ay - 7 * W, 14 * W, 14 * W)); ctx.setFont(Font.heavySystemFont(11 * W)); ctx.setTextColor(new Color("#000000", 1)); ctx.drawTextInRect("!", new Rect(ax - 7 * W, ay - 7.5 * W, 14 * W, 14 * W)); }
+  return ctx.getImage();
+}
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
@@ -371,6 +403,12 @@ function build(c, fam, stale, img) {
   if (fam === "accessoryInline") {
     const n = c && c.next ? dleft(c.next.at) : null;
     w.addText(c && c.next ? "◉ " + (n === 0 ? "gig hoje" : n === 1 ? "amanhã" : n + " dias") + " · " + c.next.t + " · " + dia(c.next.at) : "◉ sem gig marcada");
+    return w;
+  }
+  const prm = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
+  if (fam === "accessoryCircular" && /tarefa|task/.test(prm)) {
+    w.addAccessoryWidgetBackground = true;
+    const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(circTasks(c)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
   }
   if (fam === "accessoryCircular") {
