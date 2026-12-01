@@ -15,7 +15,7 @@ var v6_cRow=cRow;cRow=function(c){var h=v6_cRow(c);return h.replace(/<div class=
 function v6voltaPast(){return!!(S.cfg.gig&&S.cfg.gig.slice(0,16)<lt(new Date()).slice(0,16))}
 var v6_tk=ticker;ticker=function(){if(!v6voltaPast())return v6_tk();var g=S.cfg.gig;S.cfg.gig="";try{return v6_tk()}finally{S.cfg.gig=g}};
 var v6_an=announce;announce=function(){if(!v6voltaPast())return v6_an();var g=new Date(S.cfg.gig),dd=Math.max(1,Math.round((new Date(today()+"T12:00")-new Date(S.cfg.gig.slice(0,10)+"T12:00"))/864e5)),pl=S.cfg.place||"",nx=nextGigT();
- V6.tx=["Obrigado a todo mundo que colou"+(pl?" no "+pl:"")+". Voltar pra cabine foi do jeito que eu sonhava. E isso é só o começo 🎧",nx&&!nx.volta?"Próxima parada: "+nx.t+", "+fd(nx.at.slice(0,10))+". Bora junto? 🔥":"Já tô preparando o próximo set. Onde vocês querem me ver tocar? Comenta aí 👇"];
+ V6.tx=["Obrigado a todo mundo que colou"+(pl?" em "+pl.split(",")[0].trim():"")+". Voltar pra cabine foi do jeito que eu sonhava. E isso é só o começo 🎧",nx&&!nx.volta?"Próxima parada: "+nx.t+", "+fd(nx.at.slice(0,10))+". Bora junto? 🔥":"Já tô preparando o próximo set. Onde vocês querem me ver tocar? Comenta aí 👇"];
  return'<div class="grp note">'+ic("check")+'<div class="grow"><b>Você voltou aos palcos há '+dd+(dd==1?" dia":" dias")+'</b><div class="s">Foi '+fd(S.cfg.gig.slice(0,10))+(pl?" · "+esc(pl):"")+'. Os textos de contagem saíram daqui. Se tiver uma nova data marcante, troque em Ajustes.</div></div><button class="btn g sm" onclick="goVolta()">Ajustes</button></div>'+
   V6.tx.map(function(t,i){return'<div class="grp pad v6tx"><div class="s" style="white-space:pre-line;color:var(--tx)">'+esc(t)+'</div><button class="btn g sm" style="margin-top:12px" onclick="v5copy(V6.tx['+i+'])">'+ic("copy")+" Copiar</button></div>"}).join("")};
 
@@ -98,5 +98,54 @@ var v6_rn=render;render=function(){var r=v6_rn.apply(this,arguments);try{[].forE
 
 /* ---------- contagem chegou no zero: passa pra próxima gig sozinha ---------- */
 setInterval(function(){try{if(tab=="painel"&&CDT&&V6.cdz!=CDT&&new Date(CDT)<=new Date()&&!busyUI()){V6.cdz=CDT;AEV=null;render()}}catch(e){}},5000);
+
+
+/* ================= V6.2 · visual e uso ================= */
+/* assistente minimizado: o número é "quantas sugestões além desta" */
+var v6_as=v5asst;v5asst=function(){return v6_as().replace(/<span class="aib( hot)?">(\d+)<\/span>/,function(m,h,n){n=+n;return n>1?'<span class="aib'+(h||"")+'" aria-label="mais '+(n-1)+' sugestões">+'+(n-1)+"</span>":""})};
+
+/* Conteúdos no celular: uma coluna por vez, com abas */
+V6.kc="Ideia";
+function v6kc(c){V6.kc=c;var k=document.querySelector(".v6kb");if(k)k.setAttribute("data-c",c);[].forEach.call(document.querySelectorAll(".v6kt button"),function(b){var on=b.getAttribute("data-c")==c;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
+var v6_pc=pConteudos;pConteudos=function(){var h=v6_pc(),n={Ideia:0,Pronto:0,Postado:0};S.posts.forEach(function(p){n[n[p.st]!=null?p.st:"Ideia"]++});
+ var t='<div class="apseg v6kt" role="tablist">'+[["Ideia","Ideias"],["Pronto","Prontos"],["Postado","Postados"]].map(function(x){var on=V6.kc==x[0];return'<button role="tab" data-c="'+x[0]+'" aria-selected="'+on+'" class="'+(on?"on":"")+'" onclick="v6kc(\''+x[0]+'\')">'+x[1]+" <b>"+n[x[0]]+"</b></button>"}).join("")+"</div>";
+ return h.replace('<div class="v5kb">',t+'<div class="v5kb v6kb" data-c="'+V6.kc+'">')};
+
+/* gig: seção "Depois da gig" pra anotar setlist e o que funcionou */
+(function(){var f=FM.gig.f,i=-1;f.forEach(function(x,k){if(x[0]=="#"&&x[1]=="Preparação")i=k});if(i<0)i=f.length;if(!f.some(function(x){return x[0]=="post"}))f.splice(i,0,["#","Depois da gig","music","fold"],["post","Como foi","ta",0,{ph:"Setlist, tracks que funcionaram, como estava a pista, o que repetir..."}])})();
+
+/* contato: atalhos e histórico de gigs e cachês com ele */
+function v6match(a,b){var x=nz(String(a||"").replace(/\(.*?\)/g,"")).trim(),y=nz(String(b||"").replace(/\(.*?\)/g,"")).trim();return!!(x&&y&&(x==y||x.indexOf(y)==0||y.indexOf(x)==0))}
+function v6ctx(id){var c=S.contacts.filter(function(x){return x.id==id})[0];if(!c)return;var sh=document.querySelector("#shc .shb");if(!sh)return;
+ var ph=String(c.phone||"").replace(/\D/g,""),wa=ph.length<=11?"55"+ph:ph,ig=String(c.ig||"").replace(/^@/,"").trim(),Q=[];
+ if(ph)Q.push('<a class="chip" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+ic("chat")+"WhatsApp</a>",'<a class="chip" href="tel:'+ph+'">'+ic("phone")+"Ligar</a>");
+ if(ig)Q.push('<a class="chip" href="https://instagram.com/'+encodeURIComponent(ig)+'" target="_blank" rel="noopener">'+ic("user")+"@"+esc(ig)+"</a>");
+ Q.push('<button type="button" class="chip" onclick="closeSheet(1);talked(\''+id+'\')">'+ic("talk")+"Falei hoje</button>");
+ sh.insertAdjacentHTML("afterbegin",'<div class="v6qa">'+Q.join("")+"</div>");
+ var G_=S.gigs.filter(function(g){return g.at&&v6match(g.who,c.name)}).sort(function(a,b){return a.at<b.at?1:-1}),P_=S.pay.filter(function(p){return v6match(p.who,c.name)}),tot=0,rec=0;
+ P_.forEach(function(p){var v=Math.max(0,+p.val||0);tot+=v;rec+=p.st=="Recebido"?v:Math.min(v,Math.max(0,+p.sinal||0))});
+ if(!G_.length&&!P_.length)return;var a=document.querySelector("#shc .fact"),at=a?a.closest("section"):null;
+ var h='<section class="fc v6hist"><div class="fch">'+ic("disc")+"<span>Histórico</span></div>"+(P_.length?'<div class="v6hk"><div><span class="mono">Cachês</span><b>'+brl(tot)+'</b></div><div><span class="mono">Recebido</span><b>'+brl(rec)+'</b></div><div><span class="mono">Gigs</span><b>'+G_.length+"</b></div></div>":"")+
+  G_.slice(0,6).map(function(g){var d=new Date(g.at);return'<button type="button" class="row mnb" onclick="openForm(\'gig\',\''+g.id+'\')"><div class="date"><small>'+MES[d.getMonth()]+"</small><b>"+d.getDate()+'</b></div><span class="grow"><span class="t" style="display:block">'+esc(g.title)+'</span><span class="s">'+d.getFullYear()+(g.loc?" · "+esc(g.loc):"")+(+g.val?" · "+brl(g.val):"")+"</span></span></button>"}).join("")+"</section>";
+ if(at)at.insertAdjacentHTML("beforebegin",h);else sh.insertAdjacentHTML("beforeend",h)}
+var v6_fx1=v6fx;v6fx=function(k,id){v6_fx1(k,id);if(k=="contato"&&id)try{v6ctx(id)}catch(e){}};
+
+/* passagem em tela cheia: o X não fica em cima do cartão */
+var v6_tv2=v5tview;v5tview=function(id){var r=v6_tv2.apply(this,arguments);$("sh").classList.add("v6tv");return r};
+var v6_cs=closeSheet;closeSheet=function(f){var s=$("sh");var r=v6_cs.apply(this,arguments);if(s&&!s.classList.contains("on"))s.classList.remove("v6tv");return r};
+var v6_so=shOpen;shOpen=function(){var s=$("sh");if(s)s.classList.remove("v6tv");return v6_so.apply(this,arguments)};
+
+/* Ajustes: seções que abrem e fecham, na ordem do que mais se usa */
+function v6secO(){try{return JSON.parse(localStorage.getItem("vp-cfg-open")||'{"perfil":1}')}catch(e){return{perfil:1}}}
+function v6secT(d){var o=v6secO();if(d.open)o[d.dataset.k]=1;else delete o[d.dataset.k];try{localStorage.setItem("vp-cfg-open",JSON.stringify(o))}catch(e){}}
+var V6SEC=[["perfil","Perfil","user","Nome e data da volta",["Perfil"]],["gc","Gigs e cachês","dollar","Pix, equipamento, planilha",["Gigs e cachês"]],["ap","Aparência","spark","Cores, fundo, texto, animações",["Aparência","Tamanho do texto","Estilo dos botões","Desempenho"]],["lb","Lembretes","bell","Horário e criação automática",["Lembretes"]],["ig","Google e sincronização","sync","Agenda e PC ↔ celular",["Integrações"]],["dd","Dados e backup","cloud","Exportar, importar, cópias",["Dados e offline","Cópias automáticas"]]];
+var v6_cfg2=pCfg;pCfg=function(){var h=v6_cfg2(),re=/<h2[^>]*>([\s\S]*?)<\/h2>/g,m,P=[],i0=-1,top="";while(m=re.exec(h)){P.push({t:m[1].replace(/<[^>]+>/g,"").trim(),a:m.index,b:re.lastIndex})}if(P.length<3)return h;top=h.slice(0,P[0].a);
+ var B={};P.forEach(function(x,i){B[x.t]=h.slice(x.b,i+1<P.length?P[i+1].a:h.length)});var used={},O=v6secO(),out=top;
+ V6SEC.forEach(function(s){var c="";s[4].forEach(function(t,j){if(B[t]==null)return;used[t]=1;c+=(j&&s[4].length>1?'<div class="v6sub mono">'+t+"</div>":"")+B[t]});if(!c)return;
+  out+='<details class="v6sec" data-k="'+s[0]+'"'+(O[s[0]]?" open":"")+' ontoggle="v6secT(this)"><summary><span class="v6si">'+ic(s[2])+'</span><span class="grow"><b>'+s[1]+'</b><span class="s">'+s[3]+"</span></span>"+ic("chevR")+'</summary><div class="v6sb2">'+c+"</div></details>"});
+ P.forEach(function(x){if(!used[x.t])out+="<h2>"+x.t+"</h2>"+B[x.t]});return out};
+
+/* telas vazias sem números zerados */
+var v6_rn2=render;render=function(){try{var ng=!S.gigs.length&&!S.pay.length&&!S.cfg.gig&&!allEv().some(isGig);document.body.classList.toggle("v6nogig",ng);document.body.classList.toggle("v6notrip",!(S.trips||[]).length)}catch(e){}return v6_rn2.apply(this,arguments)};
 
 try{render()}catch(e){}
