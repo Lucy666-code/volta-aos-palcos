@@ -1,0 +1,37 @@
+/* ================= V6 · revisão geral (01/12/2026) ================= */
+/* lupa no topo */
+.hd .v6sb{margin-top:2px;flex:none}
+/* busca */
+.v6sq{position:relative;margin:4px 0 12px}
+.v6sq>svg,.v6sq>.i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mu);pointer-events:none}
+.v6sq input{padding-left:46px!important;margin:0!important}
+#v6r .row .s{display:block;margin-top:2px}
+#v6r .row{text-align:left}
+/* folha: botão salvar desligado continua legível */
+.fm .shf .btn[aria-disabled=true]{opacity:1!important;filter:none!important;background:rgba(255,255,255,.12)!important;color:rgba(255,255,255,.74)!important;box-shadow:none!important}
+/* ações da gig: 3 por linha quando são muitas */
+.fact.v6fa{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.fact.v6fa .fa span{white-space:normal;text-align:center;line-height:1.15}
+/* cobrar cachê */
+.v6cb{position:relative;display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:5px 11px;border-radius:99px;border:0;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);font:600 max(11px,calc(12px*var(--fs))) var(--f);cursor:pointer}
+.v6cb::after{content:"";position:absolute;inset:-8px -4px}
+.v6cb svg,.v6cb .i{width:14px;height:14px;font-size:14px}
+/* toques de 44 px */
+.chk{position:relative}
+.chk::after{content:"";position:absolute;inset:-8px}
+.acb2{width:44px!important;height:44px!important}
+.csd{padding:10px 4px 10px 12px!important}
+input[type=range]{min-height:28px}
+/* contato no celular: "Falei hoje" vira só o ícone */
+@media (max-width:560px){
+ .row .chip .v6t{display:none}
+ .row .chip:has(.v6t){width:44px;height:44px;padding:0!important;justify-content:center;border-radius:50%}
+}
+/* o botão + flutuante não cobre o fim da lista */
+@media (max-width:1099px){main#app{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}}
+/* Liquid Glass: controles só aparecem quando o estilo de vidro está ligado */
+body:not(.glass) .aprg{display:none!important}
+/* textos prontos depois da volta */
+.v6tx{margin-bottom:10px}
+/* foco visível nos cartões que agora abrem pelo teclado */
+[data-v6k]:focus-visible{outline:2px solid var(--ac);outline-offset:3px}

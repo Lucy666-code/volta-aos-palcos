@@ -1,0 +1,102 @@
+/* ================= V6 · revisão geral (01/12/2026) =================
+   busca em tudo, cobrar cachê no WhatsApp com Pix, compartilhar gig, gig no calendário (.ics),
+   checklist do equipamento por gig, planilha de cachês, iniciais certas, volta que já passou,
+   radar some sem gig, dica do mapa no PC, teclado nos cartões, contagem vira na hora */
+var V6={};
+function v6g(id){return S.gigs.filter(function(x){return x.id==id})[0]}
+function v6p(id){return S.pay.filter(function(x){return x.id==id})[0]}
+function v6fine(){try{return matchMedia("(pointer:fine)").matches}catch(e){return false}}
+
+/* ---------- iniciais: "Marcos (D-Edge)" vira "M", "Ana Paula" vira "AP" ---------- */
+function v6ini(n){var w=String(n||"").replace(/\(.*?\)/g," ").replace(/[^\p{L}\p{N}\s]/gu," ").trim().split(/\s+/).filter(Boolean);return w.length?(w[0].charAt(0)+(w[1]?w[1].charAt(0):"")).toUpperCase():"?"}
+var v6_cRow=cRow;cRow=function(c){var h=v6_cRow(c);return h.replace(/<div class="av">[^<]*<\/div>/,'<div class="av">'+esc(v6ini(c.name))+"</div>").replace(" Falei hoje</button>",'<span class="v6t"> Falei hoje</span></button>')};
+
+/* ---------- volta aos palcos que já passou ---------- */
+function v6voltaPast(){return!!(S.cfg.gig&&S.cfg.gig.slice(0,16)<lt(new Date()).slice(0,16))}
+var v6_tk=ticker;ticker=function(){if(!v6voltaPast())return v6_tk();var g=S.cfg.gig;S.cfg.gig="";try{return v6_tk()}finally{S.cfg.gig=g}};
+var v6_an=announce;announce=function(){if(!v6voltaPast())return v6_an();var g=new Date(S.cfg.gig),dd=Math.max(1,Math.round((new Date(today()+"T12:00")-new Date(S.cfg.gig.slice(0,10)+"T12:00"))/864e5)),pl=S.cfg.place||"",nx=nextGigT();
+ V6.tx=["Obrigado a todo mundo que colou"+(pl?" no "+pl:"")+". Voltar pra cabine foi do jeito que eu sonhava. E isso é só o começo 🎧",nx&&!nx.volta?"Próxima parada: "+nx.t+", "+fd(nx.at.slice(0,10))+". Bora junto? 🔥":"Já tô preparando o próximo set. Onde vocês querem me ver tocar? Comenta aí 👇"];
+ return'<div class="grp note">'+ic("check")+'<div class="grow"><b>Você voltou aos palcos há '+dd+(dd==1?" dia":" dias")+'</b><div class="s">Foi '+fd(S.cfg.gig.slice(0,10))+(pl?" · "+esc(pl):"")+'. Os textos de contagem saíram daqui. Se tiver uma nova data marcante, troque em Ajustes.</div></div><button class="btn g sm" onclick="goVolta()">Ajustes</button></div>'+
+  V6.tx.map(function(t,i){return'<div class="grp pad v6tx"><div class="s" style="white-space:pre-line;color:var(--tx)">'+esc(t)+'</div><button class="btn g sm" style="margin-top:12px" onclick="v5copy(V6.tx['+i+'])">'+ic("copy")+" Copiar</button></div>"}).join("")};
+
+/* ---------- Painel: sem gig, sem radar vazio (o aviso "Nenhuma gig marcada" já fala isso) ---------- */
+var v6_rc=radarCard;radarCard=function(){try{var r=radarData();if(!r.ls.length&&!nextGigT())return""}catch(e){}return v6_rc()};
+
+/* ---------- mapa: dica certa no PC ---------- */
+var v6_gc=gCard;gCard=function(){var r=v6_gc.apply(this,arguments);try{if(v6fine()){var g=$("gcard");if(g&&g.innerHTML.indexOf("dois dedos")>0)g.innerHTML=g.innerHTML.replace("Toque num pin · arraste de lado para girar · dois dedos para zoom","Clique num pin · arraste para girar")}}catch(e){}return r};
+
+/* ---------- passagem: "Marcar como feita" só depois da data ---------- */
+var v6_tv=v5tview;v5tview=function(id){var r=v6_tv.apply(this,arguments);try{var t=S.trips.filter(function(x){return x.id==id})[0];if(t&&t.at&&t.at.slice(0,10)>today()){var b=document.querySelector('#shc .v5tva button[onclick^="v5done"]');if(b)b.remove()}}catch(e){}return r};
+
+/* ---------- cobrar cachê no WhatsApp (com a chave Pix de Ajustes) ---------- */
+function v6phone(name){var n=nz(String(name||"").replace(/\(.*?\)/g,"")).trim();if(!n)return"";var c=S.contacts.filter(function(c){var z=nz(String(c.name||"").replace(/\(.*?\)/g,"")).trim();return z&&(z==n||z.indexOf(n)==0||n.indexOf(z)==0)})[0];return c?String(c.phone||"").replace(/\D/g,""):""}
+function v6cobrar(id){var p=v6p(id);if(!p)return;var v=Math.max(0,+p.val||0),s=Math.min(v,Math.max(0,+p.sinal||0)),f=v-s,who=String(p.who||"").replace(/\(.*?\)/g,"").trim().split(/\s+/)[0],nm=(S.cfg.name||"").trim();
+ var t="Oi"+(who?", "+who:"")+"! Tudo certo? Passando pra lembrar do cachê de "+(p.title||"gig")+(p.date?" ("+fd(p.date)+")":"")+(f?": "+brl(f)+(s?" (o sinal de "+brl(s)+" já descontei)":""):"")+"."+(S.cfg.pix?"\nPix: "+S.cfg.pix:"")+"\nValeu demais!"+(nm?" "+nm:"");
+ var ph=v6phone(p.who),wa=ph?(ph.length<=11?"55"+ph:ph):"";window.open("https://wa.me/"+wa+"?text="+encodeURIComponent(t),"_blank","noopener");if(!S.cfg.pix)toast("Dica: cadastre sua chave Pix em Ajustes e ela entra na mensagem")}
+var v6_pr=pRow;pRow=function(p){var h=v6_pr(p);if(p.st=="Recebido"||!(+p.val>0)||(p.date&&p.date>today()))return h;return h.replace(/<\/div><\/div>$/,'<button class="v6cb" aria-label="Cobrar no WhatsApp: '+esc(p.title)+'" onclick="event.stopPropagation();v6cobrar(\''+p.id+'\')">'+ic("chat")+"Cobrar</button></div></div>")};
+
+/* ---------- gig: compartilhar e salvar no calendário ---------- */
+function v6gtxt(g){var d=new Date(g.at);return"🎧 "+g.title+"\n📅 "+DIAS[d.getDay()]+", "+d.getDate()+" de "+NM[d.getMonth()].toLowerCase()+" · "+pad(d.getHours())+"h"+(d.getMinutes()?pad(d.getMinutes()):"")+(g.end?" até "+g.end:"")+(g.loc?"\n📍 "+g.loc:"")+"\nBora? Te vejo na pista 🔥"}
+function v6share(id){var g=v6g(id);if(!g||!g.at)return;var t=v6gtxt(g);if(navigator.share){navigator.share({text:t}).catch(function(){})}else v5copy(t)}
+function v6ical(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00"}
+function v6ics(id){var g=v6g(id);if(!g||!g.at)return;var a=new Date(g.at),b=new Date(a.getTime()+3*36e5);if(g.end&&/^\d{1,2}:\d{2}$/.test(g.end)){var q=g.end.split(":");b=new Date(a);b.setHours(+q[0],+q[1],0,0);if(b<=a)b.setDate(b.getDate()+1)}
+ var tz=(window.GTZ||Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Sao_Paulo"),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Volta aos Palcos//PT-BR","BEGIN:VEVENT","UID:gig-"+g.id+"@volta-aos-palcos","DTSTAMP:"+icu(new Date().toISOString()),"DTSTART;TZID="+tz+":"+v6ical(a),"DTEND;TZID="+tz+":"+v6ical(b),"SUMMARY:"+ie("GIG "+g.title)];
+ if(g.loc)L.push("LOCATION:"+ie(g.loc));L.push("DESCRIPTION:"+ie((g.who?"Contratante: "+g.who+"\n":"")+(g.notes||"")));
+ [["-P1D","Amanhã tem gig"],["-PT3H","Gig em 3 horas"]].forEach(function(x){L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+ie(x[1]+": "+g.title),"TRIGGER:"+x[0],"END:VALARM")});
+ L.push("END:VEVENT","END:VCALENDAR");dlf("gig-"+nz(g.title).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+".ics",L.map(icf).join("\r\n")+"\r\n","text/calendar")}
+
+/* ---------- checklist do equipamento (modelo em Ajustes) ---------- */
+var V6KIT="Pen drives com o set (e um de backup)\nFones de ouvido\nCabo e adaptador RCA\nCarregador e bateria do celular\nHorário e rider confirmados com a casa\nRoupa do set";
+function v6kitL(){return String(S.cfg.kit==null?V6KIT:S.cfg.kit).split(/\n/).map(function(x){return x.trim()}).filter(Boolean)}
+function v6kit(id){var g=v6g(id);if(!g||!g.at)return;var tt="Equipamento · "+g.title,ex=S.tasks.filter(function(t){return t.gigId==id&&t.title==tt})[0];if(ex){openForm("tarefa",ex.id);return}
+ var L=v6kitL();if(!L.length){toast("Monte a lista do equipamento em Ajustes","err");return}var d=new Date(g.at.slice(0,10)+"T12:00");d.setDate(d.getDate()-1);var due=iso(d)<today()?g.at.slice(0,10):iso(d);
+ if(due<today())due=today();var t={id:uid(),title:tt,due:due,tm:"",pri:"alta",gigId:id,goal:"",cat:"Equipamento",rec:"",done:false,sub:L.map(function(x){return{id:uid(),t:x,d:0}})};S.tasks.push(t);save();closeSheet(1);render();toast("Checklist criado pra "+fd(due)+" · "+L.length+" itens")}
+
+/* ---------- ações extras nas folhas + foco no 1º campo no PC ---------- */
+var v6_of=openForm;openForm=function(k,id,pre){var r=v6_of.apply(this,arguments);try{v6fx(k,id)}catch(e){}return r};
+function v6fx(k,id){var a=document.querySelector("#shc .fact"),add=[];
+ if(a&&id&&k=="gig"&&v6g(id)){add.push(["v6share('"+id+"')","share","Compartilhar"],["v6ics('"+id+"')","cal","No calendário"],["v6kit('"+id+"')","list","Equipamento"])}
+ if(a&&id&&k=="cache"){var p=v6p(id);if(p&&p.st!="Recebido"&&+p.val>0)add.push(["v6cobrar('"+id+"')","chat","Cobrar no WhatsApp"])}
+ add.reverse().forEach(function(x){a.insertAdjacentHTML("afterbegin",'<button type="button" class="fa" onclick="'+x[0]+'">'+ic(x[1])+"<span>"+x[2]+"</span></button>")});if(a&&add.length){a.style.setProperty("--n",a.children.length);a.classList.add("v6fa")}
+ if(!id&&v6fine())setTimeout(function(){var c=$("shc"),i=c&&c.querySelector('.shb input[type=text]:not([readonly]),.shb textarea');if(i&&$("sh").classList.contains("on")&&!c.contains(document.activeElement)||(i&&document.activeElement&&document.activeElement.classList.contains("shx")))try{i.focus({preventScroll:true})}catch(e){}},480)}
+
+/* ---------- planilha de cachês (abre no Excel, Numbers, Google Planilhas) ---------- */
+function v6csv(){if(!S.pay.length){toast("Nenhum cachê pra exportar ainda","err");return}var c=function(v){v=String(v==null?"":v).replace(/\r?\n/g," ");if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},n=function(v){return(+v||0).toFixed(2).replace(".",",")};
+ var L=[["Data","Evento","Contratante","Valor (R$)","Sinal (R$)","Situação","Pago em","Notas"]];S.pay.slice().sort(function(a,b){return(a.date||"")<(b.date||"")?-1:1}).forEach(function(p){L.push([p.date?fd(p.date):"",p.title,p.who,n(p.val),n(p.sinal),p.st||"Pendente",p.pg?fd(p.pg):"",p.notes])});
+ dlf("caches-volta-aos-palcos.csv","﻿"+L.map(function(r){return r.map(c).join(";")}).join("\r\n")+"\r\n","text/csv")}
+
+/* ---------- Ajustes: Pix, equipamento, planilha ---------- */
+var v6_cfg=pCfg;pCfg=function(){var h=v6_cfg(),k="<h2>Integrações</h2>",i=h.indexOf(k);
+ var b='<h2>Gigs e cachês</h2><div class="grp pad"><label for="v6pix">Sua chave Pix</label><input id="v6pix" autocomplete="off" placeholder="E-mail, celular, CPF ou chave aleatória" value="'+esc(S.cfg.pix||"")+'" onchange="S.cfg.pix=this.value.trim();save();toast(\'Chave Pix salva\')"><div class="s" style="margin:6px 4px 14px">Entra na mensagem do botão Cobrar, nos cachês pendentes.</div>'+
+  '<label for="v6kit">Checklist do equipamento</label><textarea id="v6kit" rows="6" placeholder="Um item por linha" onchange="S.cfg.kit=this.value;save();toast(\'Checklist salvo\')">'+esc(v6kitL().join("\n"))+'</textarea><div class="s" style="margin:6px 4px 0">Um item por linha. Na gig, toque em Equipamento e vira tarefa com checklist pro dia anterior.</div></div>'+
+  '<div class="grp"><div class="row"><div class="grow"><div class="t">Planilha de cachês</div><div class="s">Todos os cachês em .csv, pro imposto ou pro contador</div></div><button class="btn g sm" onclick="v6csv()">Exportar</button></div></div>';
+ return i<0?h+b:h.slice(0,i)+b+h.slice(i)};
+
+/* ---------- busca em tudo (lupa no topo, ⌘K / Ctrl+K ou "/") ---------- */
+var v6_hd=head;head=function(t,s,g){return v6_hd(t,s,(g||"")+'<button class="ib v6sb" aria-label="Buscar em tudo" data-tip="Buscar (⌘K)" onclick="v6search()">'+ic("search")+"</button>")};
+function v6search(){SK="";$("shc").innerHTML='<div class="grab"></div><button class="shx" aria-label="Fechar" onclick="closeSheet()">'+ic("x")+'</button><h3>Buscar</h3><div class="v6sq">'+ic("search")+'<input id="v6q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Gig, contato, tarefa, post, cachê, viagem…" oninput="v6sr()"></div><div id="v6r" aria-live="polite"></div>';shOpen();v6sr();setTimeout(function(){var i=$("v6q");if(i)try{i.focus()}catch(e){}},60)}
+function v6sr(){var el=$("v6r");if(!el)return;var q=nz((($("v6q")||{}).value||"")).trim(),o=[],J=function(a){return a.filter(Boolean).join(" · ")};
+ function add(k,id,i,t,s,x,d){if(q&&nz(x).indexOf(q)<0)return;o.push({k:k,id:id,i:i,t:t,s:s,d:d||""})}
+ S.gigs.forEach(function(g){add("gig",g.id,"disc",g.title,J([g.at?fd(g.at.slice(0,10)):"",g.loc,g.who]),J([g.title,g.loc,g.who,g.notes]),g.at)});
+ S.contacts.forEach(function(c){add("contato",c.id,"user",c.name,J([c.role,c.ig?"@"+c.ig:"",c.phone]),J([c.name,c.role,c.ig,c.phone,c.notes]))});
+ S.pay.forEach(function(p){add("cache",p.id,"dollar",p.title,J([brl(p.val),p.st||"Pendente",p.who]),J([p.title,p.who,p.notes,p.st]),p.date)});
+ S.tasks.forEach(function(t){add("tarefa",t.id,"list",t.title,J([t.due?fd(t.due):"sem prazo",t.done?"feita":"",t.cat]),J([t.title,t.cat,(t.sub||[]).map(function(x){return x.t}).join(" ")]),t.due)});
+ S.posts.forEach(function(p){add("post",p.id,"play",p.title,J([p.plat,p.st,p.date?fd(p.date):""]),J([p.title,p.plat,p.notes,p.st]),p.date)});
+ (S.trips||[]).forEach(function(t){add("viagem",t.id,"plane",(t.from?t.from+" → ":"")+(t.to||"Viagem"),J([t.at?fd(t.at.slice(0,10)):"",t.air,t.flight,t.code]),J([t.from,t.to,t.air,t.flight,t.code,t.hotel]),t.at)});
+ S.goals.forEach(function(g){add("objetivo",g.id,"target",g.title,"Objetivo",g.title)});
+ if(!q){el.innerHTML='<div class="s" style="margin:14px 6px">Digite pra procurar em gigs, contatos, cachês, tarefas, posts e viagens.</div>';return}
+ var td=today();o.sort(function(a,b){var x=a.d&&a.d.slice(0,10)>=td?0:1,y=b.d&&b.d.slice(0,10)>=td?0:1;return x-y});
+ el.innerHTML=o.length?'<div class="grp">'+o.slice(0,40).map(function(r){return'<button class="row mnb" onclick="openForm(\''+r.k+"','"+r.id+'\')"><span class="ic">'+ic(r.i)+'</span><span class="grow"><span class="t" style="display:block">'+esc(r.t||"(sem nome)")+'</span><span class="s">'+esc(r.s)+"</span></span></button>"}).join("")+"</div>"+(o.length>40?'<div class="s" style="margin:8px 6px">Mostrando 40 de '+o.length+". Escreva mais pra filtrar.</div>":""):'<div class="grp empty">'+ic("search")+"Nada encontrado pra “"+esc((($("v6q")||{}).value||"").trim())+"”.</div>"}
+document.addEventListener("keydown",function(e){var a=document.activeElement,typing=a&&(a.tagName=="INPUT"||a.tagName=="TEXTAREA"||a.isContentEditable);
+ if((e.metaKey||e.ctrlKey)&&(e.key=="k"||e.key=="K")){e.preventDefault();v6search();return}
+ if(e.key=="/"&&!typing&&!$("sh").classList.contains("on")){e.preventDefault();v6search();return}
+ /* cartões clicáveis também abrem com Enter/espaço */
+ if((e.key=="Enter"||e.key==" ")&&!typing&&e.target&&e.target.matches&&e.target.matches("[data-v6k]")){e.preventDefault();e.target.click()}});
+
+/* ---------- depois de cada tela: teclado nos cartões ---------- */
+var v6_rn=render;render=function(){var r=v6_rn.apply(this,arguments);try{[].forEach.call(document.querySelectorAll("#app .v5bp,#app .kp,#app .cds,#app .rdr,#app [role=button]:not(button)"),function(x){if(!x.hasAttribute("tabindex"))x.setAttribute("tabindex","0");if(!x.hasAttribute("role"))x.setAttribute("role","button");x.setAttribute("data-v6k","")})}catch(e){}return r};
+
+/* ---------- contagem chegou no zero: passa pra próxima gig sozinha ---------- */
+setInterval(function(){try{if(tab=="painel"&&CDT&&V6.cdz!=CDT&&new Date(CDT)<=new Date()&&!busyUI()){V6.cdz=CDT;AEV=null;render()}}catch(e){}},5000);
+
+try{render()}catch(e){}
