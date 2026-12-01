@@ -64,6 +64,8 @@ function slim(S, G) {
     gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc })),
     tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
     pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
+    ct: (S.contacts || []).filter(x => x.next && x.next <= td).length,
+    po: (S.posts || []).filter(x => x.date === td && x.st !== "Postado").length,
     G: G
   };
 }
@@ -108,6 +110,11 @@ function today() { return loc(new Date()).slice(0, 10); }
 function dleft(at) { return Math.max(0, Math.round((new Date(at.slice(0, 10) + "T12:00") - new Date(today() + "T12:00")) / 864e5)); }
 function brl(v) { return "R$ " + Math.round(+v || 0).toLocaleString("pt-BR"); }
 function dia(at) { const d = new Date(at); return d.getDate() + " " + MES[d.getMonth()]; }
+function limpa(t, ge) {
+  let s = String(t || "").trim();
+  if (ge) { const k = ge.k || [nz(ge.n)]; const m = s.match(/^(.*?)\s*[\/\-–·,|]\s*([^\/\-–·,|]+)$/); if (m && k.indexOf(nz(m[2]).trim()) >= 0) s = m[1].trim(); }
+  return s || String(t || "");
+}
 function nz(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
 let CT = null;
 function look(t) {
@@ -123,14 +130,14 @@ function compute(D) {
   all.forEach(g => seen[g.at] = 1);
   (D.G || []).forEach(g => { if (!seen[g.at]) all.push(g); });
   if (cfg.gig && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cfg.gig)) all.push({ t: cfg.place || "Volta aos palcos", at: cfg.gig.slice(0, 16), loc: cfg.place || "" });
-  all.forEach(g => g.ge = look(g.loc) || look(g.t));
+  all.forEach(g => { g.ge = look(g.loc) || look(g.t); g.t = limpa(g.t, g.ge); });
   all.sort((a, b) => a.at < b.at ? -1 : 1);
   const gigs = all.filter(g => g.at >= now), co = {};
   gigs.forEach(g => { if (g.ge) co[g.ge.co] = 1; });
   const tasks = (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).sort((a, b) => (a.due + (a.tm || "")) < (b.due + (b.tm || "")) ? -1 : 1);
   let pend = 0, lateP = 0;
   (S.pay || []).forEach(p => { if (p.st === "Recebido") return; const v = Math.max(0, +p.val || 0), s = Math.min(v, Math.max(0, +p.sinal || 0)); pend += v - s; if (p.date && p.date < td) lateP += v - s; });
-  return { gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  return { ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -138,44 +145,63 @@ const WH = new Color("#ffffff"), MU = new Color("#ffffff", 0.58), MU2 = new Colo
 function T(st, s, size, color, kind) {
   const t = st.addText(String(s));
   t.font = kind === "mono" ? Font.boldMonospacedSystemFont(size) : kind === "h" ? Font.heavySystemFont(size) : kind === "b" ? Font.boldSystemFont(size) : Font.mediumSystemFont(size);
-  t.textColor = color; t.shadowColor = new Color("#000000", 0.85); t.shadowRadius = 4; t.shadowOffset = new Point(0, 1);
+  t.textColor = color;
   return t;
 }
-function countdown(st, c, size) {
-  const r = st.addStack(); r.centerAlignContent();
-  const dot = r.addText("●"); dot.font = Font.systemFont(size - 3); dot.textColor = new Color(c.ac); r.addSpacer(5);
-  if (!c.next) { T(r, "SEM GIG", size, WH, "mono"); return; }
-  const n = dleft(c.next.at);
-  if (n === 0 && new Date(c.next.at) > new Date()) { T(r, "HOJE · ", size, WH, "mono"); const d = r.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(size); d.textColor = WH; }
-  else T(r, n === 0 ? "É HOJE" : n === 1 ? "T-1 DIA" : "T-" + n + " DIAS", size, WH, "mono");
+function hora(at) { const d = new Date(at); return pad(d.getHours()) + "h" + (d.getMinutes() ? pad(d.getMinutes()) : ""); }
+function semana(at) { const d = new Date(at); return DIAS[d.getDay()]; }
+/* contagem grande: "103 DIAS", "AMANHÃ", "HOJE" com relógio */
+function big(st, c, size) {
+  const A = new Color(c.ac);
+  if (!c.next) { T(st, "SEM GIG", size * 0.7, WH, "h"); return; }
+  const n = dleft(c.next.at), r = st.addStack(); r.bottomAlignContent();
+  if (n === 0) {
+    T(r, "HOJE", size, WH, "h");
+    if (new Date(c.next.at) > new Date()) { r.addSpacer(6); const d = r.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(size * 0.42); d.textColor = A; }
+  } else if (n === 1) T(r, "AMANHÃ", size * 0.82, WH, "h");
+  else { const a = T(r, String(n), size, WH, "h"); a.lineLimit = 1; r.addSpacer(5); const b = T(r, "DIAS", size * 0.36, MU, "mono"); }
 }
-function parada(st, c, big) {
-  T(st, "PRÓXIMA PARADA", 9, MU, "mono"); st.addSpacer(3);
-  if (!c.next) { T(st, "Nenhuma gig", big ? 17 : 15, WH, "b"); st.addSpacer(1); T(st, "Crie uma no app", 11, MU); return; }
-  const a = T(st, c.next.t, big ? 17 : 15, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.75;
-  st.addSpacer(1);
-  const b = T(st, (c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at), 11, MU); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
+/* linha com nome da gig e quando/onde */
+function gigLines(st, c, nameSize, maxLines) {
+  if (!c.next) { T(st, "Crie a próxima no app", nameSize * 0.85, MU); return; }
+  const a = T(st, c.next.t, nameSize, WH, "b"); a.lineLimit = maxLines; a.minimumScaleFactor = 0.75;
+  st.addSpacer(2);
+  const b = T(st, semana(c.next.at) + ", " + dia(c.next.at) + " · " + hora(c.next.at) + (c.next.ge ? " · " + c.next.ge.n : ""), nameSize * 0.74, MU); b.lineLimit = 1; b.minimumScaleFactor = 0.75;
 }
+/* resumo do dia em chips */
+function chips(st, c, max) {
+  const L = [];
+  if (c.tasks.length) L.push([(c.late ? "⚠ " : "✓ ") + c.tasks.length + " tarefa" + (c.tasks.length > 1 ? "s" : ""), c.late ? RED : WH]);
+  if (c.lateP) L.push([brl(c.lateP) + " atrasado", RED]); else if (c.pend) L.push([brl(c.pend) + " a receber", WH]);
+  if (c.ct) L.push([c.ct + " contato" + (c.ct > 1 ? "s" : ""), WH]);
+  if (c.po) L.push([c.po + " post" + (c.po > 1 ? "s" : "") + " hoje", WH]);
+  if (!L.length) L.push(["✓ dia livre", MU]);
+  const r = st.addStack(); r.centerAlignContent(); r.spacing = 5;
+  L.slice(0, max).forEach(x => { const b = r.addStack(); b.setPadding(3, 7, 3, 7); b.cornerRadius = 8; b.backgroundColor = new Color("#ffffff", 0.1); const t = T(b, x[0], 10, x[1], "b"); t.lineLimit = 1; t.minimumScaleFactor = 0.8; });
+}
+function parada(st, c, big_) { gigLines(st, c, big_ ? 16 : 14, 2); }
 function famH(f) { const w = Device.screenSize().width, T_ = w >= 430 ? [170, 382] : w >= 414 ? [169, 379] : w >= 390 ? [158, 354] : w >= 375 ? [148, 324] : [141, 311]; return f === "large" ? T_[1] : T_[0]; }
 function bgCard(w) { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
 function header(st) { T(st, "◉ RADAR DE FESTAS", 9, MU, "mono"); }
 
+function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
-  if (fam === "accessoryInline") { w.addText(c && c.next ? "◉ " + (dleft(c.next.at) === 0 ? "hoje" : "T-" + dleft(c.next.at)) + " · " + c.next.t : "◉ sem gig marcada"); return w; }
+  w.url = calUrl(c);
+  if (fam === "accessoryInline") { w.addText(c && c.next ? "◉ " + (dleft(c.next.at) === 0 ? "hoje" : dleft(c.next.at) + " dias") + " · " + c.next.t : "◉ sem gig marcada"); return w; }
   if (fam === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
     const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.layoutVertically(); s.addSpacer();
-    const r1 = s.addStack(); r1.addSpacer(); const a = r1.addText(n == null ? "--" : n === 0 ? "HOJE" : "T-" + n); a.font = Font.heavySystemFont(n === 0 ? 14 : n != null && n > 99 ? 13 : 17); r1.addSpacer();
-    const r2 = s.addStack(); r2.addSpacer(); const b = r2.addText("gig"); b.font = Font.mediumSystemFont(10); r2.addSpacer();
+    const r1 = s.addStack(); r1.addSpacer(); const a = r1.addText(n == null ? "--" : n === 0 ? "HOJE" : String(n)); a.font = Font.heavySystemFont(n === 0 ? 14 : n != null && n > 99 ? 17 : 21); r1.addSpacer();
+    const r2 = s.addStack(); r2.addSpacer(); const b = r2.addText(n === 0 ? "gig" : "dias"); b.font = Font.mediumSystemFont(10); r2.addSpacer();
     s.addSpacer(); return w;
   }
   if (fam === "accessoryRectangular") {
     const s = w.addStack(); s.layoutVertically();
-    const a = s.addText(c && c.next ? "◉ " + (dleft(c.next.at) === 0 ? "É HOJE" : "T-" + dleft(c.next.at) + " DIAS") : "◉ SEM GIG"); a.font = Font.boldMonospacedSystemFont(13); a.lineLimit = 1;
-    const b = s.addText(c && c.next ? c.next.t : "Abra o app pra criar"); b.font = Font.boldSystemFont(13); b.lineLimit = 1;
-    const d = s.addText(c && c.next ? ((c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at)) : ""); d.font = Font.systemFont(11); d.lineLimit = 1;
+    const a = s.addText(c && c.next ? (dleft(c.next.at) === 0 ? "◉ GIG HOJE" : "◉ " + dleft(c.next.at) + " DIAS") : "◉ SEM GIG"); a.font = Font.heavySystemFont(14); a.lineLimit = 1;
+    const b = s.addText(c && c.next ? c.next.t : "Abra o app pra criar"); b.font = Font.boldSystemFont(12); b.lineLimit = 1;
+    const d = s.addText(c && c.next ? dia(c.next.at) + " · " + hora(c.next.at) + (c.next.ge ? " · " + c.next.ge.n : "") : ""); d.font = Font.systemFont(11); d.lineLimit = 1;
     return w;
   }
   const f = fam === "small" || fam === "large" ? fam : "medium", H = famH(f);
@@ -183,37 +209,48 @@ function build(c, fam, stale, img) {
   if (!c) return w;
   const globe = (st, size) => { if (img) { const g = st.addImage(img); g.imageSize = new Size(size, size); } else { const e = st.addStack(); e.size = new Size(size, size); } };
   if (f === "small") {
-    w.setPadding(12, 14, 11, 14);
-    const top = w.addStack(); top.centerAlignContent(); countdown(top, c, 10); top.addSpacer();
-    const mid = w.addStack(); mid.addSpacer(); globe(mid, H - 66); mid.addSpacer();
+    w.setPadding(12, 13, 12, 13);
+    const top = w.addStack(); top.topAlignContent();
+    const L = top.addStack(); L.layoutVertically(); T(L, "◉ RADAR", 8, MU, "mono"); L.addSpacer(2); big(L, c, 26);
+    top.addSpacer(); globe(top, H - 84);
     w.addSpacer();
-    if (c.next) { const a = T(w, c.next.t, 12, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const b = T(w, (c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at), 9, MU); b.lineLimit = 1; }
-    else T(w, "Nenhuma gig", 12, WH, "b");
+    gigLines(w, c, 13, 2);
   } else if (f === "medium") {
-    w.setPadding(12, 16, 12, 10);
-    const row = w.addStack(); row.centerAlignContent();
-    const L = row.addStack(); L.layoutVertically(); L.size = new Size(0, H - 24);
-    header(L); L.addSpacer(7); countdown(L, c, 11); L.addSpacer(); parada(L, c, false);
-    row.addSpacer(6); globe(row, H - 20);
+    w.setPadding(13, 15, 12, 8);
+    const row = w.addStack();
+    const L = row.addStack(); L.layoutVertically(); L.size = new Size(0, H - 25);
+    T(L, "◉ RADAR DE FESTAS", 9, MU, "mono"); L.addSpacer(3);
+    big(L, c, 34); L.addSpacer(1);
+    gigLines(L, c, 13, 1);
+    L.addSpacer();
+    chips(L, c, 2);
+    row.addSpacer(4); const G = row.addStack(); G.layoutVertically(); G.addSpacer(); globe(G, H - 22); G.addSpacer();
   } else {
-    w.setPadding(14, 16, 13, 14);
-    const top = w.addStack(); top.centerAlignContent();
-    const L = top.addStack(); L.layoutVertically(); L.size = new Size(0, 170);
-    header(L); L.addSpacer(7); countdown(L, c, 11); L.addSpacer(); parada(L, c, false);
-    top.addSpacer(6); globe(top, 172);
-    w.addSpacer();
-    if (c.gigs.length > 1) {
-      T(w, "DEPOIS", 9, MU, "mono"); w.addSpacer(3);
-      c.gigs.slice(1, 3).forEach(g => { const r = w.addStack(); r.spacing = 8; const a = T(r, g.t, 12, WH, "b"); a.lineLimit = 1; r.addSpacer(); T(r, (g.ge ? g.ge.n + " · " : "") + dia(g.at), 11, MU); w.addSpacer(2); });
+    w.setPadding(15, 16, 14, 14);
+    const top = w.addStack();
+    const L = top.addStack(); L.layoutVertically(); L.size = new Size(0, 158);
+    T(L, "◉ RADAR DE FESTAS", 9, MU, "mono"); L.addSpacer(4);
+    big(L, c, 40); L.addSpacer(2);
+    gigLines(L, c, 15, 2);
+    L.addSpacer();
+    top.addSpacer(4); globe(top, 158);
+    w.addSpacer(10);
+    const more = c.gigs.slice(1, 4);
+    if (more.length) {
+      T(w, "DEPOIS", 9, MU, "mono"); w.addSpacer(4);
+      more.forEach(g => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 8; const n = T(r, String(dleft(g.at)), 12, WH, "h"); const a = T(r, g.t, 12, WH, "b"); a.lineLimit = 1; r.addSpacer(); T(r, dia(g.at) + (g.ge ? " · " + g.ge.n : ""), 10, MU); w.addSpacer(3); });
       w.addSpacer(6);
     }
     const h = w.addStack(); h.centerAlignContent(); T(h, "HOJE", 9, MU, "mono"); if (c.late) { h.addSpacer(6); T(h, c.late + " ATRASADA" + (c.late > 1 ? "S" : ""), 9, RED, "mono"); }
-    h.addSpacer(); T(h, "A RECEBER", 9, MU, "mono"); h.addSpacer(5); T(h, brl(c.pend), 11, c.lateP ? RED : WH, "b");
-    w.addSpacer(3);
+    w.addSpacer(4);
     if (!c.tasks.length) T(w, "Nada pendente ✓", 12, MU);
-    c.tasks.slice(0, 2).forEach(t => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; T(r, "○", 11, t.due < today() ? RED : MU, "b"); const x = T(r, t.title + (t.tm ? " · " + t.tm : ""), 12, WH); x.lineLimit = 1; w.addSpacer(2); });
+    c.tasks.slice(0, more.length ? 2 : 4).forEach(t => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; T(r, "○", 11, t.due < today() ? RED : MU, "b"); const x = T(r, t.title + (t.tm ? " · " + t.tm : ""), 12, WH); x.lineLimit = 1; w.addSpacer(3); });
+    w.addSpacer();
+    const fin = w.addStack(); fin.centerAlignContent(); T(fin, "A RECEBER", 9, MU, "mono"); fin.addSpacer(5); T(fin, brl(c.pend), 12, c.lateP ? RED : WH, "b");
+    const ex = []; if (c.ct) ex.push(c.ct + " contato" + (c.ct > 1 ? "s" : "") + " pra retornar"); if (c.po) ex.push(c.po + " post" + (c.po > 1 ? "s" : "") + " hoje");
+    if (ex.length) { fin.addSpacer(); const e = T(fin, ex.join(" · "), 10, MU); e.lineLimit = 1; e.minimumScaleFactor = 0.8; }
   }
-  if (!img) { w.addSpacer(3); T(w, "Globo ainda não chegou: no app, Ajustes › Globo do widget › Atualizar agora", 8, MU2); }
+  if (!img) { w.addSpacer(2); T(w, "Globo ainda não chegou: no app, Ajustes › Globo do widget › Atualizar agora", 8, MU2); }
   else if (stale) { w.addSpacer(2); T(w, "sem internet · dados das " + new Date(stale).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), 8, MU2); }
   return w;
 }
