@@ -3217,14 +3217,53 @@ var v6_rn2=render;render=function(){try{var ng=!S.gigs.length&&!S.pay.length&&!S
 
 
 /* ================= V6.3 · widget do iPhone (app Scriptable) ================= */
-function v6wcode(){var rt=gRt();if(!rt){toast("Conecte o Google aqui primeiro (Ajustes › Google)","err");return}if(!lsg("vp-sync-on"))toast("Ligue também “Mesmos dados no PC e no celular”, o widget lê de lá");
+function v6wcode(){var rt=gRt();if(!rt){toast("Conecte o Google aqui primeiro (Ajustes › Google)","err");return}try{localStorage.setItem("vp-widget-on","1")}catch(e){}if(!S.cfg.wdg){S.cfg.wdg=1;save()}setTimeout(function(){v6wpush(true)},400);if(!lsg("vp-sync-on"))toast("Ligue também “Mesmos dados no PC e no celular”, o widget lê de lá");
  var t="VP1:"+btoa(unescape(encodeURIComponent(JSON.stringify({rt:rt,v:1}))));try{navigator.clipboard.writeText(t).then(function(){toast("Código copiado. Cole no Scriptable")},function(){prompt("Copie o código:",t)})}catch(e){prompt("Copie o código:",t)}}
 function v6wscript(){var u="widget-iphone.js?v="+Date.now(),ok=function(){toast("Script copiado. Cole num script novo no Scriptable")},bad=function(){toast("Não consegui copiar. Abrindo o script pra você copiar","err");window.open(u,"_blank")};
  try{if(window.ClipboardItem&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({"text/plain":fetch(u,{cache:"no-store"}).then(function(r){return r.blob()}).then(function(b){return new Blob([b],{type:"text/plain"})})})]).then(ok,function(){fetch(u).then(function(r){return r.text()}).then(function(t){return navigator.clipboard.writeText(t)}).then(ok,bad)})}else fetch(u).then(function(r){return r.text()}).then(function(t){return navigator.clipboard.writeText(t)}).then(ok,bad)}catch(e){bad()}}
 function v6wguide(){v5sheet("Widget no iPhone","O iPhone só deixa app nativo ter widget, então usamos o Scriptable (grátis). É 1 vez só.",'<ol class="v6steps"><li>Instale o <b>Scriptable</b> na App Store.</li><li>Aqui no app, toque em <b>Copiar script</b>. No Scriptable, toque em <b>+</b>, cole e dê o nome <b>Volta aos Palcos</b>.</li><li>Volte aqui e toque em <b>Copiar código</b>.</li><li>No Scriptable, toque no script. Ele pede o código: cole e salve.</li><li>Na Tela de Início, segure num espaço vazio › <b>Editar</b> › <b>Adicionar widget</b> › <b>Scriptable</b>. Escolha o tamanho, toque no widget e em <b>Script</b> escolha <b>Volta aos Palcos</b>.</li><li>Pra Tela Bloqueada: segure a tela bloqueada › <b>Personalizar</b> › widgets › Scriptable, e escolha o mesmo script.</li></ol>',"Entendi",function(){})}
 function v6wadd(h){var k="<h2>Integrações</h2>",i=h.indexOf(k);
- var b='<h2>Widget do iPhone</h2><div class="grp"><div class="row"><div class="grow"><div class="t">Widget na Tela de Início</div><div class="s">Globo com a cidade da próxima gig, contagem, tarefas de hoje e o que falta receber. Usa o app grátis Scriptable.</div></div><button class="btn g sm" onclick="v6wguide()">Como fazer</button></div><div class="row"><div class="grow"><div class="t">1. Script do widget</div><div class="s">Cole num script novo no Scriptable</div></div><button class="btn g sm" onclick="v6wscript()">Copiar script</button></div><div class="row"><div class="grow"><div class="t">2. Código de acesso</div><div class="s">Liga o widget aos seus dados. Não mande pra ninguém</div></div><button class="btn sm" onclick="v6wcode()">Copiar código</button></div></div>';
+ var b='<h2>Widget do iPhone</h2><div class="grp"><div class="row"><div class="grow"><div class="t">Widget na Tela de Início</div><div class="s">Globo com a cidade da próxima gig, contagem, tarefas de hoje e o que falta receber. Usa o app grátis Scriptable.</div></div><button class="btn g sm" onclick="v6wguide()">Como fazer</button></div><div class="row"><div class="grow"><div class="t">1. Script do widget</div><div class="s">Cole num script novo no Scriptable</div></div><button class="btn g sm" onclick="v6wscript()">Copiar script</button></div><div class="row"><div class="grow"><div class="t">2. Código de acesso</div><div class="s">Liga o widget aos seus dados. Não mande pra ninguém</div></div><button class="btn sm" onclick="v6wcode()">Copiar código</button></div><div class="row"><div class="grow"><div class="t">Globo do widget</div><div class="s" id="v6wst">'+v6wst()+'</div></div><button class="btn g sm" onclick="v6wpush(true)">Atualizar agora</button></div></div>';
  if(i<0)return h+b;var j=h.indexOf("<h2>",i+k.length);return j<0?h+b:h.slice(0,j)+b+h.slice(j)};
+
+/* ================= V6.4 · widget com o MESMO Radar de festas do app =================
+   o app desenha o radar dele (rdraw) em 4 momentos da animação e nos 3 tamanhos de widget,
+   e guarda as imagens no Drive (appDataFolder). O widget mostra um quadro por atualização. */
+var V6W={N:4,SZ:{small:[158,158],medium:[338,158],large:[338,354]},RS:{small:[175,175],medium:[338,158],large:[338,232]}},DFW="volta-aos-palcos-widget.json";
+function v6wst(){var l={};try{l=JSON.parse(lsg("vp-wlast")||"{}")}catch(e){}return l.t?"Atualizado "+ago(l.t)+". Atualiza sozinho quando suas gigs mudam":"Ainda não gerado. Toque em Atualizar agora"}
+function v6wbg(x,W,H,d){var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1c1c20");g.addColorStop(1,"#0c0c0e");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle="rgba(255,255,255,.04)";for(var yy=7*d;yy<H;yy+=14*d)for(var xx=7*d;xx<W;xx+=14*d)x.fillRect(xx,yy,d,d)}
+function v6wcorners(x,W,H,d){x.strokeStyle="rgba(255,255,255,.5)";x.lineWidth=1.2*d;x.lineCap="butt";var m=8*d,l=12*d;[[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(function(c){x.beginPath();x.moveTo(c[0],c[1]+l*c[3]);x.lineTo(c[0],c[1]);x.lineTo(c[0]+l*c[2],c[1]);x.stroke()})}
+function v6wradar(w,h,t){var old=$("rdc"),cv=document.createElement("canvas"),dp=Object.getOwnPropertyDescriptor(window,"devicePixelRatio"),rd0={pins:RD.pins,arcs:RD.arcs},rm0=RM;
+ cv.style.cssText="position:fixed;left:-99999px;top:0;width:"+w+"px;height:"+h+"px;pointer-events:none";document.body.appendChild(cv);if(old)old.id="rdc_v6";cv.id="rdc";
+ try{Object.defineProperty(window,"devicePixelRatio",{configurable:true,get:function(){return 2}})}catch(e){}
+ try{var r=radarData();RD.pins=r.pins;RD.arcs=r.arcs;RM=false;rdraw(t)}finally{RM=rm0;RD.pins=rd0.pins;RD.arcs=rd0.arcs;cv.id="";if(old)old.id="rdc";cv.remove();try{if(dp)Object.defineProperty(window,"devicePixelRatio",dp);else delete window.devicePixelRatio}catch(e){}}
+ return cv}
+function v6wframe(f,k){var s=V6W.SZ[f],rs=V6W.RS[f],d=2,W=s[0]*d,H=s[1]*d,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");v6wbg(x,W,H,d);
+ var t=1500+k*(7000*Math.PI*2/V6W.N),rc=v6wradar(rs[0],rs[1],t),ox=0,oy=0;
+ if(f=="small"){var R=Math.min(rs[0]*.36,rs[1]*.44),gx=rs[0]-R*1.12,gy=rs[1]*.53;ox=s[0]*.5-gx;oy=s[1]*.6-gy}
+ else if(f=="large")oy=4;
+ x.drawImage(rc,ox*d,oy*d,rs[0]*d,rs[1]*d);if(f=="small"){var vg=x.createLinearGradient(0,H*.62,0,H);vg.addColorStop(0,"rgba(12,12,14,0)");vg.addColorStop(1,"rgba(12,12,14,.92)");x.fillStyle=vg;x.fillRect(0,H*.62,W,H*.38)}v6wcorners(x,W,H,d);
+ return c.toDataURL("image/jpeg",.88).split(",")[1]}
+function v6wsig(){var r=radarData();return JSON.stringify([r.ls.map(function(x){return[x[0].at,x[1].n]}),FZ])}
+async function v6wpush(force){if(V6W.busy)return;var sig=v6wsig(),l={};try{l=JSON.parse(lsg("vp-wlast")||"{}")}catch(e){}
+ if(!force&&l.s==sig&&Date.now()-(l.t||0)<12*36e5)return;
+ if(!navigator.onLine){if(force)toast("Sem internet agora","err");return}
+ V6W.busy=1;var st=$("v6wst");if(st)st.textContent="Desenhando o globo…";
+ try{var tk=await gTokA();if(!tk||!gDrv())throw{code:"auth"};
+  var o={v:1,t:Date.now(),n:V6W.N,f:{}};for(var f in V6W.SZ){o.f[f]=[];for(var k=0;k<V6W.N;k++){o.f[f].push(v6wframe(f,k));await new Promise(function(r){setTimeout(r,0)})}}
+  var body=JSON.stringify(o),id=lsg("vp-wfid"),up=function(i){return dApi("https://www.googleapis.com/upload/drive/v3/files/"+i+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:body})};
+  if(st)st.textContent="Enviando…";
+  if(id){try{await up(id)}catch(e){if(e&&e.code=="http"&&e.s==404)id=null;else throw e}}
+  if(!id){var j=await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q="+encodeURIComponent("name='"+DFW+"'"))).json();id=j.files&&j.files[0]?j.files[0].id:null;
+   if(id)await up(id);else{var b="vpw"+Date.now(),mp="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:DFW,parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
+    var j2=await (await dApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:mp})).json();id=j2.id}}
+  try{localStorage.setItem("vp-wfid",id);localStorage.setItem("vp-wlast",JSON.stringify({s:sig,t:Date.now()}))}catch(e){}
+  if(force)toast("Globo do widget atualizado")}
+ catch(e){if(force)toast(e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":"Não consegui atualizar o widget agora","err")}
+ finally{V6W.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
+/* depois de cada sincronização, se o widget está em uso e as gigs mudaram, gera de novo */
+var v6_cls=cloudSync;cloudSync=async function(){var r=await v6_cls.apply(this,arguments);try{if((lsg("vp-widget-on")||S.cfg.wdg)&&document.visibilityState=="visible")setTimeout(function(){v6wpush(false)},2500)}catch(e){}return r};
 try{render()}catch(e){}
 
 </script><!--/v6-->
