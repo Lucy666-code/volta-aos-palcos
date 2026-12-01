@@ -163,7 +163,7 @@ function v6wadd(h){var k="<h2>Integrações</h2>",i=h.indexOf(k);
    o app desenha o radar dele (rdraw) em 4 momentos da animação e nos 3 tamanhos de widget,
    e guarda as imagens no Drive (appDataFolder). O widget mostra um quadro por atualização. */
 var V6W={N:4,SZ:{small:[158,158],medium:[338,158],large:[338,354]},RS:{small:[175,175],medium:[338,158],large:[338,232]}},DFW="volta-aos-palcos-widget.json";
-function v6wst(){var l={};try{l=JSON.parse(lsg("vp-wlast")||"{}")}catch(e){}if(lsg("vp-werr")&&!(l.v==6&&l.t>0))return lsg("vp-werr");return l.t&&l.v==6?"Atualizado "+ago(l.t)+". Atualiza sozinho quando suas gigs mudam":"Ainda não gerado. Toque em Atualizar agora"}
+function v6wst(){var l={};try{l=JSON.parse(lsg("vp-wlast")||"{}")}catch(e){}if(lsg("vp-werr")&&!(l.v==7&&l.t>0))return lsg("vp-werr");return l.t&&l.v==7?"Atualizado "+ago(l.t)+". Atualiza sozinho quando suas gigs mudam":"Ainda não gerado. Toque em Atualizar agora"}
 function v6wbg(x,W,H,d){var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1c1c20");g.addColorStop(1,"#0c0c0e");x.fillStyle=g;x.fillRect(0,0,W,H);
  x.fillStyle="rgba(255,255,255,.04)";for(var yy=7*d;yy<H;yy+=14*d)for(var xx=7*d;xx<W;xx+=14*d)x.fillRect(xx,yy,d,d)}
 function v6wcorners(x,W,H,d){x.strokeStyle="rgba(255,255,255,.5)";x.lineWidth=1.2*d;x.lineCap="butt";var m=8*d,l=12*d;[[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(function(c){x.beginPath();x.moveTo(c[0],c[1]+l*c[3]);x.lineTo(c[0],c[1]);x.lineTo(c[0]+l*c[2],c[1]);x.stroke()})}
@@ -181,7 +181,7 @@ function v6wframe(f,k){var s=V6W.SZ[f],rs=V6W.RS[f],d=2,W=s[0]*d,H=s[1]*d,c=docu
 function v6wsig(){var r=radarData();return JSON.stringify([r.ls.map(function(x){return[x[0].at,x[1].n]}),FZ])}
 /* globo sozinho, fundo transparente (aparece até no modo Tingido do iPhone) */
 function v6wglobe(k){var t=7000*Math.asin([-.36,-.12,.12,.36][k%4]),w=320,h=300,R=Math.min(w*.36,h*.44),tx=(w-R*1.12)-w/2,ty=h*.53-h/2,rc=v6wradar(w,h,t,tx,ty,1),
-  cx=w/2,cy=h/2,C=2.7*R,O=360,c=document.createElement("canvas");c.width=c.height=O;var x=c.getContext("2d"),sx=(cx-C/2)*2,sy=(cy-C/2)*2,sw=C*2,
+  cx=w/2,cy=h/2,C=2.7*R,O=640,c=document.createElement("canvas");c.width=c.height=O;var x=c.getContext("2d"),sx=(cx-C/2)*2,sy=(cy-C/2)*2,sw=C*2,
   ix0=Math.max(0,sx),iy0=Math.max(0,sy),ix1=Math.min(rc.width,sx+sw),iy1=Math.min(rc.height,sy+sw),k_=O/sw;
  x.drawImage(rc,ix0,iy0,ix1-ix0,iy1-iy0,(ix0-sx)*k_,(iy0-sy)*k_,(ix1-ix0)*k_,(iy1-iy0)*k_);
  /* mais claro e nítido no widget: no modo Tingido do iPhone o brilho vira a forma, e os continentes escuros sumiam */
@@ -191,7 +191,7 @@ function v6wglobe(k){var t=7000*Math.asin([-.36,-.12,.12,.36][k%4]),w=320,h=300,
  var Z=O/2,r=R*2*k_;x.globalCompositeOperation="destination-in";var m=x.createRadialGradient(Z,Z,r*1.2,Z,Z,r*1.35);m.addColorStop(0,"rgba(0,0,0,1)");m.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=m;x.fillRect(0,0,O,O);x.globalCompositeOperation="source-over";
  return c.toDataURL("image/png").split(",")[1]}
 async function v6wpush(force){if(V6W.busy)return;var sig=v6wsig(),l={};try{l=JSON.parse(lsg("vp-wlast")||"{}")}catch(e){}
- if(!force&&l.s==sig&&l.v==6&&Date.now()-(l.t||0)<12*36e5)return;
+ if(!force&&l.s==sig&&l.v==7&&Date.now()-(l.t||0)<12*36e5)return;
  if(!navigator.onLine){if(force)toast("Sem internet agora","err");return}
  V6W.busy=1;var st=$("v6wst"),step="login";if(st)st.textContent="Desenhando o globo…";
  try{var tk=await gTokA();if(!tk||!gDrv())throw{code:"auth"};step="lista";
@@ -200,7 +200,7 @@ async function v6wpush(force){if(V6W.busy)return;var sig=v6wsig(),l={};try{l=JSO
    step="arquivo";var id=ids[nm];if(!id){var c=await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:nm,parents:["appDataFolder"],mimeType:"image/png"})})).json();id=c.id;if(!id)throw{code:"semid"}}
    step="envio";await dApi("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"image/png"},body:new Blob([u8],{type:"image/png"})});
    if(st)st.textContent="Enviando o globo… "+(k+1)+"/"+V6W.N;await new Promise(function(r){setTimeout(r,0)})}
-  try{localStorage.setItem("vp-wlast",JSON.stringify({s:sig,t:Date.now(),v:6}));localStorage.removeItem("vp-werr")}catch(e){}
+  try{localStorage.setItem("vp-wlast",JSON.stringify({s:sig,t:Date.now(),v:7}));localStorage.removeItem("vp-werr")}catch(e){}
   if(force)toast("Globo do widget atualizado")}
  catch(e){var m=e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":"Não consegui enviar o globo ("+step+(e&&e.s?" "+e.s:e&&e.code?" "+e.code:e&&e.message?" "+e.message:"")+")";if(force)toast(m,"err");try{localStorage.setItem("vp-werr",m)}catch(x){}}
  finally{V6W.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
