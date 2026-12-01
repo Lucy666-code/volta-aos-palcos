@@ -13,7 +13,7 @@ const FM = FileManager.local();
 const DIR = FM.documentsDirectory();
 const CACHE = FM.joinPath(DIR, "vp-widget-cache.json");
 const IMGMETA = FM.joinPath(DIR, "vp-w-meta.json");
-const imgPath = (f, k) => FM.joinPath(DIR, "vp-w-" + f + "-" + k + ".jpg");
+const imgPath = k => FM.joinPath(DIR, "vp-g-" + k + ".png");
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const CITIES_S = "__CITIES__";
@@ -72,7 +72,7 @@ async function load() {
   if (!Keychain.contains(KC)) throw new Error("setup");
   const c = readCode(Keychain.get(KC)); if (!c) throw new Error("setup");
   TK = await token(c);
-  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-w-'"), TK);
+  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-'"), TK);
   FILES = L.files || [];
   const fd = FILES.filter(f => f.name === "volta-aos-palcos-dados.json")[0];
   if (!fd) throw new Error("sync");
@@ -89,16 +89,15 @@ async function load() {
   try { FM.writeString(CACHE, JSON.stringify(sm)); } catch (e) { }
   return sm;
 }
-/* imagem do radar: só a que vai aparecer agora; guarda cópia e só baixa de novo se o app gerou outra */
-async function getImg(fam) {
-  if (!/^(small|medium|large)$/.test(fam)) return null;
-  const k = Math.floor(Date.now() / (15 * 60e3)) % 4, nm = "volta-aos-palcos-w-" + fam + "-" + k + ".jpg", p = imgPath(fam, k), meta = readJ(IMGMETA) || {};
+/* globo do radar (desenhado pelo app): só o quadro de agora; guarda cópia e só baixa de novo se o app gerou outro */
+async function getImg() {
+  const k = Math.floor(Date.now() / (15 * 60e3)) % 4, nm = "volta-aos-palcos-g-" + k + ".png", p = imgPath(k), meta = readJ(IMGMETA) || {};
   const f = FILES.filter(x => x.name === nm)[0];
   if (f && TK && meta[nm] !== f.modifiedTime && Date.now() - T0 < 13000) {
     try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; FM.writeString(IMGMETA, JSON.stringify(meta)); return im; } catch (e) { }
   }
   if (FM.fileExists(p)) return FM.readImage(p);
-  for (let j = 0; j < 4; j++) { const q = imgPath(fam, j); if (FM.fileExists(q)) return FM.readImage(q); }
+  for (let j = 0; j < 4; j++) { const q = imgPath(j); if (FM.fileExists(q)) return FM.readImage(q); }
   return null;
 }
 
@@ -158,11 +157,11 @@ function parada(st, c, big) {
   const b = T(st, (c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at), 11, MU); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
 }
 function famH(f) { const w = Device.screenSize().width, T_ = w >= 430 ? [170, 382] : w >= 414 ? [169, 379] : w >= 390 ? [158, 354] : w >= 375 ? [148, 324] : [141, 311]; return f === "large" ? T_[1] : T_[0]; }
+function bgCard(w) { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
 function header(st) { T(st, "◉ RADAR DE FESTAS", 9, MU, "mono"); }
 
 function build(c, fam, stale, img) {
   const w = new ListWidget();
-  w.url = APP + "#painel";
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   if (fam === "accessoryInline") { w.addText(c && c.next ? "◉ " + (dleft(c.next.at) === 0 ? "hoje" : "T-" + dleft(c.next.at)) + " · " + c.next.t : "◉ sem gig marcada"); return w; }
   if (fam === "accessoryCircular") {
@@ -179,20 +178,29 @@ function build(c, fam, stale, img) {
     const d = s.addText(c && c.next ? ((c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at)) : ""); d.font = Font.systemFont(11); d.lineLimit = 1;
     return w;
   }
-  const f = fam === "small" || fam === "large" ? fam : "medium";
-  if (img) w.backgroundImage = img; else { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
-  w.setPadding(14, 16, 13, 16);
+  const f = fam === "small" || fam === "large" ? fam : "medium", H = famH(f);
+  bgCard(w);
   if (!c) return w;
+  const globe = (st, size) => { if (img) { const g = st.addImage(img); g.imageSize = new Size(size, size); } else { const e = st.addStack(); e.size = new Size(size, size); } };
   if (f === "small") {
-    countdown(w, c, 10); w.addSpacer();
-    if (c.next) { const a = T(w, c.next.t, 13, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const b = T(w, (c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at), 10, MU); b.lineLimit = 1; }
-    else T(w, "Nenhuma gig", 13, WH, "b");
+    w.setPadding(12, 14, 11, 14);
+    const top = w.addStack(); top.centerAlignContent(); countdown(top, c, 10); top.addSpacer();
+    const mid = w.addStack(); mid.addSpacer(); globe(mid, H - 66); mid.addSpacer();
+    w.addSpacer();
+    if (c.next) { const a = T(w, c.next.t, 12, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const b = T(w, (c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at), 9, MU); b.lineLimit = 1; }
+    else T(w, "Nenhuma gig", 12, WH, "b");
   } else if (f === "medium") {
-    const L = w.addStack(); L.layoutVertically(); L.size = new Size(150, famH("medium") - 27);
-    header(L); L.addSpacer(8); countdown(L, c, 11); L.addSpacer(); parada(L, c, false);
+    w.setPadding(12, 16, 12, 10);
+    const row = w.addStack(); row.centerAlignContent();
+    const L = row.addStack(); L.layoutVertically(); L.size = new Size(0, H - 24);
+    header(L); L.addSpacer(7); countdown(L, c, 11); L.addSpacer(); parada(L, c, false);
+    row.addSpacer(6); globe(row, H - 20);
   } else {
-    const top = w.addStack(), L = top.addStack(); L.layoutVertically(); L.size = new Size(118, Math.round(famH("large") * 0.6));
-    header(L); L.addSpacer(8); countdown(L, c, 11); L.addSpacer(); parada(L, c, false); top.addSpacer();
+    w.setPadding(14, 16, 13, 14);
+    const top = w.addStack(); top.centerAlignContent();
+    const L = top.addStack(); L.layoutVertically(); L.size = new Size(0, 170);
+    header(L); L.addSpacer(7); countdown(L, c, 11); L.addSpacer(); parada(L, c, false);
+    top.addSpacer(6); globe(top, 172);
     w.addSpacer();
     if (c.gigs.length > 1) {
       T(w, "DEPOIS", 9, MU, "mono"); w.addSpacer(3);
@@ -205,14 +213,14 @@ function build(c, fam, stale, img) {
     if (!c.tasks.length) T(w, "Nada pendente ✓", 12, MU);
     c.tasks.slice(0, 2).forEach(t => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; T(r, "○", 11, t.due < today() ? RED : MU, "b"); const x = T(r, t.title + (t.tm ? " · " + t.tm : ""), 12, WH); x.lineLimit = 1; w.addSpacer(2); });
   }
-  if (!img) { w.addSpacer(3); T(w, "Abra o app uma vez pra desenhar o globo", 8, MU2); }
+  if (!img) { w.addSpacer(3); T(w, "Globo ainda não chegou: no app, Ajustes › Globo do widget › Atualizar agora", 8, MU2); }
   else if (stale) { w.addSpacer(2); T(w, "sem internet · dados das " + new Date(stale).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), 8, MU2); }
   return w;
 }
 function msg(fam, t, s, img) {
-  const w = new ListWidget(); w.url = APP + "#config";
+  const w = new ListWidget();
   if (String(fam).indexOf("accessory") === 0) { const a = w.addText("◉ " + t); a.font = Font.mediumSystemFont(12); return w; }
-  if (img) w.backgroundImage = img; else { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
+  bgCard(w);
   w.setPadding(14, 16, 13, 16);
   T(w, "◉ VOLTA AOS PALCOS", 9, MU, "mono"); w.addSpacer(6);
   const a = T(w, t, 14, WH, "b"); a.lineLimit = 2; w.addSpacer(3);
@@ -227,9 +235,8 @@ async function main() {
   let D = null, stale = 0, err = "";
   try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(11000, false, () => no(new Error("rede"))))]); }
   catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
-  const fam0 = fam === "small" || fam === "large" ? fam : "medium";
   let img = null;
-  if (fam.indexOf("accessory") !== 0) try { img = await getImg(fam0); } catch (e) { }
+  if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   let w;
   if (D) w = build(compute(D), fam, stale, img);
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
@@ -244,7 +251,7 @@ async function main() {
   const i = await a.presentAlert();
   if (i === 3) { if (await setup(true)) await aviso("Pronto", "Código trocado. Toque no script de novo pra ver o widget."); return; }
   if (i < 0) return;
-  const f = ["small", "medium", "large"][i], im = await getImg(f), ww = D ? build(compute(D), f, stale, im) : msg(f, "Sem dados", err, im);
+  const f = ["small", "medium", "large"][i], im = await getImg(), ww = D ? build(compute(D), f, stale, im) : msg(f, "Sem dados", err, im);
   if (f === "small") await ww.presentSmall(); else if (f === "medium") await ww.presentMedium(); else await ww.presentLarge();
 }
 const T0 = Date.now();
