@@ -214,6 +214,8 @@ function rings() {
   RG = RINGS_S.split("|").map(l => { const a = l.split(","); let x = +a[0], y = +a[1]; const o = []; for (let i = 0; ;) { o.push(y / 4 * RAD, x / 4 * RAD); i += 2; if (i >= a.length) break; x += +a[i]; y += +a[i + 1]; } return o; });
   return RG;
 }
+const SCALE = Math.min(3, Math.max(2, Device.screenScale ? Device.screenScale() : 3));
+const px = pt => Math.round(pt * SCALE);
 function zoomMap(S, c, label, deg, faint, center) {
   const ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const g0 = center || (c && c.next && c.next.ge ? c.next.ge : { la: -23.55, lo: -46.63, n: "" });
@@ -398,7 +400,7 @@ function gigInfo(st, c, nameFs, ic, lines, noPin) {
 }
 function head2(st, c, label) { const r = st.addStack(); r.centerAlignContent(); r.spacing = 5; const i = r.addImage(icon("radar", 10, 0.95, c.ac)); i.imageSize = new Size(10, 10); T(r, label, 8.5, MU, "mono"); }
 function circTasks(c) {
-  const S = 144, W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
+  const S = px(70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a)));
   const arc = (r, a0, a1, a, lw) => { const p = new Path(), N = Math.max(2, Math.round(Math.abs(a1 - a0) * 30)); for (let i = 0; i <= N; i++) { const t = a0 + (a1 - a0) * i / N, pt = new Point(H + Math.cos(t) * r, H + Math.sin(t) * r); if (i) p.addLine(pt); else p.move(pt); } ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
   // base: zoom máximo na cidade da próxima gig (3º nível de zoom: globo › continente › cidade)
@@ -649,7 +651,7 @@ function build(c, fam, stale, img) {
   if (fam === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
     const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.addSpacer();
-    const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomMap(144, c, n == null ? "" : n === 0 ? "HOJE" : n + "d", 90)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
+    const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomMap(px(70), c, n == null ? "" : n === 0 ? "HOJE" : n + "d", 90)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
   }
   if (fam === "accessoryRectangular" && /voo/.test(prm)) {
@@ -660,7 +662,7 @@ function build(c, fam, stale, img) {
   }
   if (fam === "accessoryRectangular") {
     const n = c && c.next ? dleft(c.next.at) : null, row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
-    { const g = row.addImage(zoomMap(150, c, "@city", 32)); g.imageSize = new Size(62, 62); }
+    { const g = row.addImage(zoomMap(px(62), c, "@city", 32)); g.imageSize = new Size(62, 62); }
     const s = row.addStack(); s.layoutVertically();
     const top = s.addStack(); top.bottomAlignContent();
     if (n == null) { const a = top.addText("SEM GIG"); a.font = Font.heavySystemFont(16); }
