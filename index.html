@@ -606,6 +606,7 @@ async function gUpd(o){try{var r=await gApi("calendars/primary/events/"+rid(o.k)
 async function getM(login){if(await gTokA())return GCLIENT;if(login)gLogin();return null}
 /* Mesmos dados no PC e no celular: cópia numa pasta escondida do Google Drive (appDataFolder) */
 var CS={busy:false,last:0,err:"",tm:null,pend:0,again:0},DF="volta-aos-palcos-dados.json",LOCALK={gcon:1,demoBH:1};
+function v6fresh(o){return["tasks","events","goals","contacts","pay","posts","gigs","trips"].every(function(k){return!(o[k]&&o[k].length)})}
 function mxk(x,y){var o={};[x||{},y||{}].forEach(function(d){for(var k in d)if(!(o[k]>=d[k]))o[k]=d[k]});return o}
 function canon(o){return JSON.stringify(o,function(k,v){return v&&typeof v=="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce(function(a,x){a[x]=v[x];return a},{}):v})}
 function merge(a,b){var n=(a._t||0)>=(b._t||0)?a:b,o=n===a?b:a,del=mxk(o._del,n._del),r=JSON.parse(JSON.stringify(n)),K=mxk(o._k,n._k);
@@ -636,8 +637,8 @@ async function cloudSync(manual){if(CS.busy){CS.again=Math.max(CS.again||0,manua
     if(!id){var ids=await dFindAll();if(ids.length){id=ids[0];ver=await dVer(id);rem=await dGet(id);
       for(var q=1;q<ids.length;q++){try{rem=merge(rem,await dGet(ids[q]));extra.push(ids[q])}catch(e){}}}}
     if(rem)safeIds(rem);
-    var loc=strip(S),m=rem?merge(loc,rem):loc;normData(m);var ms=canon(m);
-    if(ms!=canon(loc)){var keep={};Object.keys(LOCALK).forEach(function(k){if(k in S)keep[k]=S[k]});S=Object.assign(m,keep);AEV=null;idSnap();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!busyUI())render();else CS.dirty=1}
+    var loc=strip(S),fr_=rem&&!lsg("vp-sync-on")&&v6fresh(loc),m=rem?(fr_?JSON.parse(JSON.stringify(rem)):merge(loc,rem)):loc;normData(m);var ms=canon(m);
+    if(ms!=canon(loc)){var keep={};Object.keys(LOCALK).forEach(function(k){if(k in S)keep[k]=S[k]});S=Object.assign(m,keep);AEV=null;idSnap();if(fr_){try{document.documentElement.style.setProperty("--ac",S.cfg.ac||ACS[0][0]);document.body.classList.remove("glass","solid");document.body.classList.add(S.cfg.style||"solid");if(window.v5apply)v5apply()}catch(e){}if(manual)toast("Seus dados chegaram neste aparelho")}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!busyUI())render();else CS.dirty=1}
     if(!rem||ms!=canon(strip(rem))||extra.length){if(id&&ver){var v2=await dVer(id);if(v2!=ver)continue}id=await dPut(id,m)}
     for(var z=0;z<extra.length;z++){try{await dApi(DRV+extra[z],{method:"DELETE"})}catch(e){}}
     done=true}

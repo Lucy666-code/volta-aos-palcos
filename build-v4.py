@@ -12,5 +12,7 @@ open(p,'w',encoding='utf-8').write(s);print('ok',len(s))
 import json as _j, time as _t
 w=open('src/widget.js',encoding='utf-8').read()
 r=re.search(r'var RINGS=dec\("([^"]*)"\)',s).group(1);c=re.search(r'CITIES="([^"]*)"',s).group(1)
+ia=re.search(r'var V5IATA=(\{[^}]*\})',open('src/v5.js',encoding='utf-8').read()).group(1)
+w=w.replace('"__IATA__"',ia)
 w=w.replace('"__RINGS__"',_j.dumps(r)).replace('"__CITIES__"',_j.dumps(c,ensure_ascii=False)).replace('__VER__',_t.strftime('%Y-%m-%d %H:%M'))
 open('widget-iphone.js','w',encoding='utf-8').write(w);print('widget ok',len(w))

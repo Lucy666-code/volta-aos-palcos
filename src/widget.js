@@ -18,6 +18,7 @@ const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const CITIES_S = "__CITIES__";
 const RINGS_S = "__RINGS__";
+const IATA = "__IATA__";
 const RAD = Math.PI / 180;
 
 /* ================= configuração (1ª vez) ================= */
@@ -63,7 +64,8 @@ function slim(S, G) {
   const td = today(), cfg = S.cfg || {};
   return {
     cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "" },
-    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc })),
+    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc, val: g.val })),
+    trips: (S.trips || []).filter(t => t.at && !t.done && t.at.slice(0, 10) >= td).sort((a, b) => a.at < b.at ? -1 : 1).slice(0, 3).map(t => ({ from: t.from, to: t.to, at: t.at, air: t.air, flight: t.flight, seat: t.seat, gate: t.gate, board: t.board, code: t.code, kind: t.kind })),
     tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
     pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
     tdn: (S.tasks || []).filter(t => t.done && t.due === td).length,
@@ -129,7 +131,7 @@ function look(t) {
 }
 function compute(D) {
   const S = D || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
-  let all = (S.gigs || []).filter(g => g.at).map(g => ({ t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "" }));
+  let all = (S.gigs || []).filter(g => g.at).map(g => ({ t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "", val: +g.val || 0 }));
   all.forEach(g => seen[g.at] = 1);
   (D.G || []).forEach(g => { if (!seen[g.at]) all.push(g); });
   if (cfg.gig && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cfg.gig)) all.push({ t: cfg.place || "Volta aos palcos", at: cfg.gig.slice(0, 16), loc: cfg.place || "" });
@@ -140,7 +142,9 @@ function compute(D) {
   const tasks = (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).sort((a, b) => (a.due + (a.tm || "")) < (b.due + (b.tm || "")) ? -1 : 1);
   let pend = 0, lateP = 0;
   (S.pay || []).forEach(p => { if (p.st === "Recebido") return; const v = Math.max(0, +p.val || 0), s = Math.min(v, Math.max(0, +p.sinal || 0)); pend += v - s; if (p.date && p.date < td) lateP += v - s; });
-  return { tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  const now_ = loc(new Date()), trip = (S.trips || []).filter(t => t.at && t.at.slice(0, 16) >= now_.slice(0, 16) || (t.at && t.at.slice(0, 10) === td))[0] || null;
+  if (trip) { trip.a = look(trip.from); trip.b = look(trip.to); }
+  return { trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -206,9 +210,10 @@ function rings() {
   RG = RINGS_S.split("|").map(l => { const a = l.split(","); let x = +a[0], y = +a[1]; const o = []; for (let i = 0; ;) { o.push(y / 4 * RAD, x / 4 * RAD); i += 2; if (i >= a.length) break; x += +a[i]; y += +a[i + 1]; } return o; });
   return RG;
 }
-function zoomMap(S, c, label, deg, faint) {
+function zoomMap(S, c, label, deg, faint, center) {
   const ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
-  const g0 = c && c.next && c.next.ge ? c.next.ge : { la: -23.55, lo: -46.63, n: "" };
+  const g0 = center || (c && c.next && c.next.ge ? c.next.ge : { la: -23.55, lo: -46.63, n: "" });
+  const PL = faint === "plain";
   const la0 = g0.la * RAD, lo0 = g0.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0), H = S / 2, W = S / 144;
   deg = deg || 15; const full = deg >= 80, span = deg * RAD, Rc = H - 3 * W, R = Rc / Math.sin(Math.min(span, Math.PI / 2));
   const P = (la, lo) => { const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: H + R * cl * Math.sin(dl), y: H - R * (ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
@@ -227,7 +232,7 @@ function zoomMap(S, c, label, deg, faint) {
   const RS = rings().map(A => { let a0 = 9, a1 = -9, o0 = 9, o1 = -9; for (let j = 0; j < A.length; j += 2) { a0 = Math.min(a0, A[j]); a1 = Math.max(a1, A[j]); o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); } return { A, a0, a1, o0, o1 }; }).filter(q => q.o1 - q.o0 < Math.PI && q.a0 > -1.15);
   const near = full ? RS : RS.filter(q => { const cla = Math.max(q.a0, Math.min(q.a1, la0)), clo = Math.max(q.o0, Math.min(q.o1, lo0)); return Math.acos(Math.max(-1, Math.min(1, sa * Math.sin(cla) + ca * Math.cos(cla) * Math.cos(clo - lo0)))) < span * 1.7; });
   const land = (la, lo) => { for (const q of near) { if (la < q.a0 || la > q.a1 || lo < q.o0 || lo > q.o1) continue; const A = q.A; let o = false; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ya = A[i], xa = A[i + 1], yb = A[j], xb = A[j + 1]; if ((ya > la) !== (yb > la) && lo < (xb - xa) * (la - ya) / (yb - ya) + xa) o = !o; } if (o) return true; } return false; };
-  const st = full ? 2.6 : deg > 25 ? 1.35 : deg < 10 ? 0.2 : 0.6, lr = full ? 180 : ext;
+  const st = full ? 2.6 : Math.max(0.18, deg * 0.042), lr = full ? 180 : ext;
   let k = 0;
   for (let la = Math.max(-84, g0.la - lr); la <= Math.min(84, g0.la + lr); la += st) {
     const cosla = Math.cos(la * RAD), stl = st / Math.max(0.2, cosla);
@@ -242,7 +247,7 @@ function zoomMap(S, c, label, deg, faint) {
   // linha da costa
   near.forEach(q => { const pts = []; for (let j = 0; j < q.A.length; j += 2) pts.push(P(q.A[j], q.A[j + 1])); if (pts.length > 2) stroke(pts.concat([pts[0]]), wc_(full ? 0.75 : 0.85), (full ? 1 : 1.25) * W); });
   // rota até as próximas gigs
-  if (c && c.gigs) {
+  if (c && c.gigs && !PL) {
     const vis = c.gigs.filter(g => g.ge).slice(0, 5).map(g => P(g.ge.la * RAD, g.ge.lo * RAD));
     for (let i = 0; i + 1 < vis.length; i++) { const a = vis[i], b = vis[i + 1]; for (let t = 0; t < 1; t += 0.08) { const p1 = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 1 }, p2 = { x: a.x + (b.x - a.x) * (t + 0.04), y: a.y + (b.y - a.y) * (t + 0.04), z: 1 }; stroke([p1, p2], wc_(0.75), 1.2 * W); } }
     vis.slice(1).forEach(p => { if (inC(p, 4)) { dot(p.x, p.y, 4.5 * W, 0.25); dot(p.x, p.y, 2.4 * W, 1); } });
@@ -260,6 +265,7 @@ function zoomMap(S, c, label, deg, faint) {
     ctx.setStrokeColor(wc_(0.75)); ctx.setLineWidth(1.6 * W); ctx.strokeEllipse(new Rect(H - Rc, H - Rc, Rc * 2, Rc * 2));
     return ctx.getImage();
   }
+  if (!PL) {
   // varredura do radar saindo da cidade (gira a cada atualização)
   const a0 = (Date.now() / 6e4 % 60) / 60 * Math.PI * 2;
   for (let i = 0; i < 26; i++) { const a = a0 - i * 0.03, r = Rc - 2 * W; line(H, H, H + Math.cos(a) * r, H + Math.sin(a) * r, 0.32 * (1 - i / 26), 1.6 * W); }
@@ -267,6 +273,7 @@ function zoomMap(S, c, label, deg, faint) {
   [[22, 0.18], [15, 0.4], [9, 0.85]].forEach(r => { ctx.setStrokeColor(wc_(r[1])); ctx.setLineWidth(1.3 * W); ctx.strokeEllipse(new Rect(H - r[0] * W, H - r[0] * W, r[0] * 2 * W, r[0] * 2 * W)); });
   [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(v => line(H + v[0] * 12 * W, H + v[1] * 12 * W, H + v[0] * 18 * W, H + v[1] * 18 * W, 0.9, 1.4 * W));
   dot(H, H, 4.6 * W, 1);
+  }
   // bezel graduado + aro duplo
   for (let d = 0; d < 360; d += 5) { const a = d * RAD, M = d % 30 === 0, r1 = Rc - 0.5 * W, r2 = Rc - (M ? 6 : 3) * W; line(H + Math.cos(a) * r1, H + Math.sin(a) * r1, H + Math.cos(a) * r2, H + Math.sin(a) * r2, M ? 0.7 : 0.3, (M ? 1.3 : 0.9) * W); }
   ctx.setStrokeColor(wc_(0.75)); ctx.setLineWidth(1.6 * W); ctx.strokeEllipse(new Rect(H - Rc, H - Rc, Rc * 2, Rc * 2));
@@ -397,11 +404,94 @@ function circTasks(c) {
   if (c && c.late) { const ax = H, ay = H - rr; ctx.setFillColor(wc_(1)); ctx.fillEllipse(new Rect(ax - 6.5 * W, ay - 6.5 * W, 13 * W, 13 * W)); ctx.setFont(Font.heavySystemFont(10 * W)); ctx.setTextColor(new Color("#000000", 1)); ctx.drawTextInRect("!", new Rect(ax - 6.5 * W, ay - 7 * W, 13 * W, 13 * W)); }
   return ctx.getImage();
 }
+/* ===== projeção igual à do zoomMap, em pontos ===== */
+function projFor(Spt, ge, deg) {
+  const W = Spt / 144, H = Spt / 2, Rc = H - 3 * W, span = deg * RAD, R = Rc / Math.sin(Math.min(span, Math.PI / 2)), la0 = ge.la * RAD, lo0 = ge.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0);
+  return (la, lo) => { la *= RAD; lo *= RAD; const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: H + R * cl * Math.sin(dl), y: H - R * (ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
+}
+function gcDist(a, b) { const x = Math.sin(a.la * RAD) * Math.sin(b.la * RAD) + Math.cos(a.la * RAD) * Math.cos(b.la * RAD) * Math.cos((b.lo - a.lo) * RAD); return Math.acos(Math.max(-1, Math.min(1, x))); }
+function gcPts(a, b, n) {
+  const A = [Math.cos(a.la * RAD) * Math.cos(a.lo * RAD), Math.cos(a.la * RAD) * Math.sin(a.lo * RAD), Math.sin(a.la * RAD)], B = [Math.cos(b.la * RAD) * Math.cos(b.lo * RAD), Math.cos(b.la * RAD) * Math.sin(b.lo * RAD), Math.sin(b.la * RAD)];
+  const om = gcDist(a, b), out = []; if (om < 1e-4) return [{ la: a.la, lo: a.lo, t: 0 }];
+  for (let i = 0; i <= n; i++) { const t = i / n, s1 = Math.sin((1 - t) * om) / Math.sin(om), s2 = Math.sin(t * om) / Math.sin(om), x = s1 * A[0] + s2 * B[0], y = s1 * A[1] + s2 * B[1], z = s1 * A[2] + s2 * B[2]; out.push({ la: Math.atan2(z, Math.hypot(x, y)) / RAD, lo: Math.atan2(y, x) / RAD, t }); }
+  return out;
+}
+function midGe(list) { let x = 0, y = 0, z = 0; list.forEach(g => { x += Math.cos(g.la * RAD) * Math.cos(g.lo * RAD); y += Math.cos(g.la * RAD) * Math.sin(g.lo * RAD); z += Math.sin(g.la * RAD); }); return { la: Math.atan2(z, Math.hypot(x, y)) / RAD, lo: Math.atan2(y, x) / RAD, n: "" }; }
+function iata(city, ge) { const k = nz(ge ? ge.n : city).trim(); if (IATA[k]) return IATA[k]; return (k.replace(/[^a-z]/g, "").slice(0, 3) || "···").toUpperCase(); }
+/* ===== mapa da rota do voo: as duas cidades, arco da rota e o avião ===== */
+function routeMap(Spt, c, tr) {
+  const sc = Math.min(3, Device.screenScale ? Device.screenScale() : 3), Spx = Math.round(Spt * sc);
+  const a = tr.a, b = tr.b;
+  if (!a || !b) return zoomMap(Spx, c, "", 90);
+  const mid = midGe([a, b]), d = gcDist(a, b) / RAD, deg = Math.max(5, Math.min(70, d * 0.72 + 2));
+  const base = zoomMap(Spx, null, "", deg, "plain", mid), P = pen(Spt, Spt), pj = projFor(Spt, mid, deg), W = Spt / 144;
+  P.ctx.drawImageInRect(base, new Rect(0, 0, P.X(Spt), P.X(Spt)));
+  const pts = gcPts(a, b, 40).map(q => { const p = pj(q.la, q.lo), lift = 1 + 0.18 * Math.sin(Math.PI * q.t) * Math.min(1, d / 20); return { x: Spt / 2 + (p.x - Spt / 2) * lift, y: Spt / 2 + (p.y - Spt / 2) * lift, t: q.t }; });
+  for (let i = 0; i + 1 < pts.length; i += 2) P.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, wc(0.95), 1.4 * W * 1.2);
+  // avião no começo da rota, apontando pro destino
+  const k = 7, p0 = pts[k], p1 = pts[k + 1], ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), z = 7 * W;
+  const tri = new Path(), pt = (dx, dy) => new Point(P.X(p0.x + Math.cos(ang) * dx - Math.sin(ang) * dy), P.X(p0.y + Math.sin(ang) * dx + Math.cos(ang) * dy));
+  tri.move(pt(z, 0)); tri.addLine(pt(-z * 0.7, z * 0.62)); tri.addLine(pt(-z * 0.35, 0)); tri.addLine(pt(-z * 0.7, -z * 0.62)); tri.closeSubpath(); P.ctx.addPath(tri); P.ctx.setFillColor(wc(1)); P.ctx.fillPath();
+  [[pts[0], iata(tr.from, a)], [pts[pts.length - 1], iata(tr.to, b)]].forEach((e, i) => { P.circ(e[0].x, e[0].y, 6 * W, wc(0.3), true); P.circ(e[0].x, e[0].y, 3 * W, wc(1), true); P.text(e[1], e[0].x - 20 * W, e[0].y + (i ? 6 : -17) * W, 40 * W, 9 * W, Font.boldMonospacedSystemFont, wc(1), "c"); });
+  return P.img();
+}
+/* ===== MAPA DA TURNÊ (widget grande): globo pontilhado com todas as paradas numeradas e a rota ===== */
+function tourImage(c, Wpt, Hpt) {
+  const P = pen(Wpt, Hpt), AC = c.ac || "#3dff8f", ac = a => new Color(AC, a), M = Font.boldMonospacedSystemFont;
+  const stops = c.gigs.filter(g => g.ge).slice(0, 8);
+  const G = Hpt - 6, gx = 3, gy = 3;
+  // textura: pontos e linhas de varredura
+  for (let y = 4; y < Hpt; y += 7) for (let x = 4; x < Wpt; x += 7) P.circ(x, y, 0.4, wc(0.06), true);
+  for (let y = 2; y < Hpt; y += 3) P.line(G + 8, y, Wpt, y, wc(0.018), 0.6);
+  // globo centrado na turnê
+  const center = stops.length ? midGe(stops.map(g => g.ge)) : { la: -15, lo: -50, n: "" };
+  let mx = 0; stops.forEach(g => mx = Math.max(mx, gcDist(center, g.ge) / RAD));
+  const deg = Math.max(16, Math.min(90, mx * 1.35 + 6)), sc = P.s;
+  const base = zoomMap(Math.round(G * sc), null, "", deg, "plain", center);
+  for (let i = 8; i >= 1; i--) P.circ(gx + G / 2, gy + G / 2, G / 2 * (0.9 + i * 0.03), ac(0.015), true);
+  P.ctx.drawImageInRect(base, new Rect(P.X(gx), P.X(gy), P.X(G), P.X(G)));
+  const pj = projFor(G, center, deg), at = (g) => { const p = pj(g.ge.la, g.ge.lo); return { x: gx + p.x, y: gy + p.y, z: p.z }; };
+  // rota: arcos tracejados na cor do app, na ordem das datas
+  let km = 0;
+  for (let i = 0; i + 1 < stops.length; i++) {
+    const a = stops[i].ge, b = stops[i + 1].ge; if (a.n === b.n) continue; km += gcDist(a, b) * 6371;
+    const pts = gcPts(a, b, 36).map(q => { const p = pj(q.la, q.lo), lift = 1 + 0.12 * Math.sin(Math.PI * q.t); return { x: gx + G / 2 + (p.x - G / 2) * lift, y: gy + G / 2 + (p.y - G / 2) * lift, z: p.z }; });
+    for (let k = 0; k + 1 < pts.length; k += 2) if (pts[k].z > 0) P.line(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y, i === 0 ? ac(1) : ac(0.6), i === 0 ? 1.6 : 1.1);
+  }
+  // paradas numeradas (a próxima com anel de radar)
+  const used = [];
+  stops.forEach((g, i) => {
+    const p = at(g); if (p.z <= 0) return;
+    if (i === 0) [11, 7.5].forEach((r, j) => P.circ(p.x, p.y, r, ac(j ? 0.6 : 0.3), false, 1));
+    P.circ(p.x, p.y, 5.2, i === 0 ? ac(1) : wc(0.95), true);
+    P.text(String(i + 1), p.x - 6, p.y - 4.6, 12, 7, M, new Color("#000000", 1), "c");
+    if (used.some(u => u.city === g.ge.n)) return;
+    const nm = g.ge.n.toUpperCase(), wl = nm.length * 4.3 + 8, hit = (x, y) => x < gx + 2 || x + wl > gx + G + 30 || y < gy + 2 || y + 10 > gy + G - 2 || used.some(u => x < u.x + u.w + 2 && x + wl + 2 > u.x && y < u.y + 12 && y + 12 > u.y);
+    const cand = [[p.x + 9, p.y - 5], [p.x - 9 - wl, p.y - 5], [p.x + 9, p.y + 6], [p.x - 9 - wl, p.y + 6], [p.x + 9, p.y - 17], [p.x - 9 - wl, p.y - 17], [p.x + 9, p.y + 18], [p.x - 9 - wl, p.y + 18]];
+    let pos = cand.find(q => !hit(q[0], q[1])); if (!pos) return;
+    const lx = pos[0], ly = pos[1]; used.push({ x: lx, y: ly, w: wl, city: g.ge.n });
+    if (Math.abs(ly - (p.y - 5)) > 2) P.line(p.x, p.y, lx < p.x ? lx + wl : lx, ly + 5, wc(0.35), 0.6);
+    P.rrect(lx, ly, wl, 10, 3, new Color("#000000", 0.55), true); P.rrect(lx, ly, wl, 10, 3, wc(0.25), false, 0.6);
+    P.text(nm, lx + 4, ly + 1.4, wl, 6.6, M, wc(0.95));
+  });
+  // painel de leitura à direita (HUD)
+  const x0 = G + 14, ww = Wpt - x0 - 4, cities = {}, ctry = {}; stops.forEach(g => { cities[g.ge.n] = 1; ctry[g.ge.co] = 1; });
+  const rows = [["PARADAS", String(c.gigs.length)], ["CIDADES", String(Object.keys(cities).length)], ["PAÍSES", String(Object.keys(ctry).length)], ["ROTA", km ? Math.round(km).toLocaleString("pt-BR") + " KM" : "--"], ["PRÓXIMA", c.next ? (dleft(c.next.at) === 0 ? "HOJE" : dleft(c.next.at) + "D") : "--"]];
+  let y = 8;
+  rows.forEach((r, i) => {
+    P.text(r[0], x0, y, ww, 6.4, M, wc(0.5)); P.text(r[1], x0, y + 8, ww, i === 4 ? 15 : 12.5, Font.heavySystemFont, i === 4 ? ac(1) : wc(1));
+    y += i === 4 ? 30 : 26; if (i < 4) P.line(x0, y - 5, x0 + ww - 4, y - 5, wc(0.12), 0.7);
+  });
+  // cantoneiras
+  [[1, 1, 1, 1], [Wpt - 1, 1, -1, 1], [1, Hpt - 1, 1, -1], [Wpt - 1, Hpt - 1, -1, -1]].forEach(v => { P.line(v[0], v[1], v[0] + 9 * v[2], v[1], wc(0.45), 1); P.line(v[0], v[1], v[0], v[1] + 9 * v[3], wc(0.45), 1); });
+  return P.img();
+}
+function badge(n, z, hot, AC) { const P = pen(z, z); P.circ(z / 2, z / 2, z / 2 - 0.5, hot ? new Color(AC, 1) : wc(0.9), true); P.text(String(n), 0, z / 2 - z * 0.33, z, z * 0.56, Font.boldMonospacedSystemFont, new Color("#000000", 1), "c"); return P.img(); }
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
-  w.url = calUrl(c);
+  w.url = APP + (/tarefa/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#tarefas" : /voo/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : "#painel");
   if (fam === "accessoryInline") {
     const n = c && c.next ? dleft(c.next.at) : null;
     w.addText(c && c.next ? "◉ " + (n === 0 ? "gig hoje" : n === 1 ? "amanhã" : n + " dias") + " · " + c.next.t + " · " + dia(c.next.at) : "◉ sem gig marcada");
@@ -417,6 +507,16 @@ function build(c, fam, stale, img) {
     w.addAccessoryWidgetBackground = true;
     const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.addSpacer();
     const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomMap(144, c, n == null ? "" : n === 0 ? "HOJE" : n + "d", 90)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
+    return w;
+  }
+  if (fam === "accessoryRectangular" && /voo/.test(prm)) {
+    const tr = c && c.trip, row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
+    if (tr) { const g = row.addImage(routeMap(62, c, tr)); g.imageSize = new Size(62, 62); }
+    const s = row.addStack(); s.layoutVertically();
+    if (!tr) { const a = s.addText("✈ SEM VOO"); a.font = Font.heavySystemFont(15); const b = s.addText("Cadastre em Gigs › Logística"); b.font = Font.systemFont(11); b.lineLimit = 2; return w; }
+    const a = s.addText(iata(tr.from, tr.a) + " → " + iata(tr.to, tr.b)); a.font = Font.heavyMonospacedSystemFont ? Font.heavyMonospacedSystemFont(17) : Font.boldMonospacedSystemFont(17); a.lineLimit = 1; a.minimumScaleFactor = 0.7;
+    const b = s.addText([tr.air, tr.flight].filter(Boolean).join(" ") || (tr.kind || "Viagem")); b.font = Font.boldSystemFont(12); b.lineLimit = 1;
+    const nd = dleft(tr.at), d = s.addText(dia(tr.at) + " · " + (tr.board || hora(tr.at)) + " · " + (nd === 0 ? "hoje" : nd === 1 ? "amanhã" : nd + "d")); d.font = Font.systemFont(11); d.lineLimit = 1; d.minimumScaleFactor = 0.8;
     return w;
   }
   if (fam === "accessoryRectangular") {
@@ -436,7 +536,21 @@ function build(c, fam, stale, img) {
   bgCard(w);
   try { w.backgroundImage = frameBg(f); } catch (e) { }
   if (!c) return w;
-  if (f === "small") {
+  if (f === "small" && /voo/.test(prm)) {
+    const tr = c.trip; w.setPadding(12, 12, 11, 11);
+    const top = w.addStack(); top.topAlignContent();
+    const L = top.addStack(); L.layoutVertically(); const hh = L.addStack(); hh.centerAlignContent(); hh.spacing = 4; T(hh, "✈", 9, new Color(c.ac), "b"); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono");
+    L.addSpacer(4);
+    if (tr) { const a = T(L, iata(tr.from, tr.a), 19, WH, "mono"); a.lineLimit = 1; const b = T(L, "→ " + iata(tr.to, tr.b), 19, WH, "mono"); b.lineLimit = 1; }
+    else T(L, "SEM VOO", 15, WH, "h");
+    top.addSpacer(2); if (tr) { const g = top.addImage(routeMap(66, c, tr)); g.imageSize = new Size(66, 66); }
+    w.addSpacer();
+    if (tr) {
+      const fl = T(w, [tr.air, tr.flight].filter(Boolean).join(" ") || (tr.kind || "Viagem"), 11.5, WH, "b"); fl.lineLimit = 1; fl.minimumScaleFactor = 0.7;
+      w.addSpacer(2); rowIcon(w, "cal", dia(tr.at) + " · " + (tr.board ? "emb. " + tr.board : hora(tr.at)), 9);
+      w.addSpacer(3); const nd = dleft(tr.at); T(w, nd === 0 ? "● EMBARQUE HOJE" : "● EM " + nd + (nd === 1 ? " DIA" : " DIAS"), 8.5, new Color(c.ac), "mono");
+    } else T(w, "Cadastre em Gigs › Logística", 10, MU);
+  } else if (f === "small") {
     w.setPadding(12, 12, 11, 10);
     const top = w.addStack(); top.centerAlignContent();
     const L = top.addStack(); L.layoutVertically(); head2(L, c, "RADAR"); L.addSpacer(3); countBig(L, c, 32);
@@ -455,6 +569,29 @@ function build(c, fam, stale, img) {
     const v = L.addImage(vu(c.next ? dleft(c.next.at) : null, W - 21 - G - 14, 5, c.ac)); v.imageSize = new Size(W - 21 - G - 14, 5);
     L.addSpacer(6); gigInfo(L, c, 14, 9, 1, true); L.addSpacer(); chips2(L, c, 2);
     row.addSpacer(); const g = row.addImage(globeHUD(c, img, G, { read: true })); g.imageSize = new Size(G, G);
+  } else if (!/painel/.test(prm)) {
+    // MAPA DA TURNÊ
+    w.setPadding(13, 14, 12, 14);
+    const hd = w.addStack(); hd.centerAlignContent(); hd.spacing = 5; const hi = hd.addImage(icon("radar", 10, 0.95, c.ac)); hi.imageSize = new Size(10, 10); T(hd, "MAPA DA TURNÊ", 8.5, MU, "mono"); hd.addSpacer(); T(hd, c.gigs.length + (c.gigs.length === 1 ? " GIG MARCADA" : " GIGS MARCADAS"), 8, MU2, "mono");
+    w.addSpacer(6);
+    const ti = w.addImage(tourImage(c, W - 28, 172)); ti.imageSize = new Size(W - 28, 172);
+    w.addSpacer(9);
+    const list = c.gigs.slice(0, 4);
+    if (!list.length) T(w, "Nenhuma gig marcada. Crie no app e a rota aparece aqui.", 11, MU);
+    list.forEach((g, i) => {
+      const r = w.addStack(); r.centerAlignContent(); r.spacing = 8;
+      const bi = r.addImage(badge(i + 1, 15, i === 0, c.ac)); bi.imageSize = new Size(15, 15);
+      const a = T(r, g.t, 12, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.8;
+      r.addSpacer();
+      const x = T(r, dia(g.at) + (g.ge ? " · " + g.ge.n : ""), 10, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.8;
+      const nd = dleft(g.at), b = r.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.backgroundColor = i === 0 ? new Color(c.ac, 0.22) : wc(0.08); b.borderWidth = 1; b.borderColor = i === 0 ? new Color(c.ac, 0.9) : wc(0.2); T(b, nd === 0 ? "HOJE" : nd + "D", 8.5, i === 0 ? new Color(c.ac) : WH, "mono");
+      w.addSpacer(5);
+    });
+    w.addSpacer();
+    const tot = c.gigs.reduce((a, g) => a + (+g.val || 0), 0), fr = w.addStack(); fr.centerAlignContent(); fr.spacing = 5;
+    if (tot) chip(fr, "cash", brl(tot) + " em gigs", false);
+    if (c.trip) chip(fr, "pin", "voo " + iata(c.trip.from, c.trip.a) + "→" + iata(c.trip.to, c.trip.b), false);
+    if (c.tasks.length) chip(fr, c.late ? "box" : "check", c.tasks.length + " tarefa" + (c.tasks.length > 1 ? "s" : ""), c.late > 0);
   } else {
     w.setPadding(15, 16, 14, 10);
     const top = w.addStack();
