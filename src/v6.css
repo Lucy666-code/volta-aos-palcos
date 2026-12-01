@@ -78,3 +78,6 @@ body:not(.glass) .aprg{display:none!important}
 /* telas vazias */
 body.v6nogig .gks{display:none!important}
 body.v6nogig.v6notrip .lgk,body.v6nogig.v6notrip .lgbt .btn.g{display:none!important}
+
+.v6steps{margin:6px 0 4px;padding-left:22px;display:grid;gap:10px;line-height:1.4}
+.v6steps li::marker{color:var(--ac);font-weight:700}
