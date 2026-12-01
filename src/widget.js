@@ -213,21 +213,21 @@ function zoomMap(S, c, label, deg, faint) {
   deg = deg || 15; const full = deg >= 80, span = deg * RAD, Rc = H - 3 * W, R = Rc / Math.sin(Math.min(span, Math.PI / 2));
   const P = (la, lo) => { const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: H + R * cl * Math.sin(dl), y: H - R * (ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
   const inC = (p, m) => p.z > 0 && Math.hypot(p.x - H, p.y - H) < Rc - (m || 0);
-  const FA = faint ? 0.17 : 1, wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a * FA)));
+  const TG = faint === "target", FA = faint === true ? 0.17 : 1, wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a * FA)));
   const dot = (x, y, r, a) => { ctx.setFillColor(wc_(a)); ctx.fillEllipse(new Rect(x - r, y - r, r * 2, r * 2)); };
   const stroke = (pts, col, lw) => { const path = new Path(); let pen = false, any = false; pts.forEach(p => { if (inC(p, 0.5)) { if (pen) path.addLine(new Point(p.x, p.y)); else path.move(new Point(p.x, p.y)); pen = true; any = true; } else pen = false; }); if (any) { ctx.addPath(path); ctx.setStrokeColor(col); ctx.setLineWidth(lw); ctx.strokePath(); } };
   const line = (x1, y1, x2, y2, a, lw) => { const p = new Path(); p.move(new Point(x1, y1)); p.addLine(new Point(x2, y2)); ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
   // profundidade: brilho interno da esfera (mais claro no centro)
   for (let i = 10; i >= 1; i--) dot(H - Rc * 0.18, H - Rc * 0.2, Rc * (0.25 + i * 0.075), 0.012);
   // grade de latitude/longitude
-  const gs = full ? 30 : deg > 25 ? 10 : 5, ext = full ? 180 : deg * 1.8, L0 = Math.round(g0.lo / gs) * gs, A0 = Math.round(g0.la / gs) * gs, ls = full ? 3 : 1;
+  const gs = full ? 30 : deg > 25 ? 10 : deg < 10 ? 2 : 5, ext = full ? 180 : deg * 1.8, L0 = Math.round(g0.lo / gs) * gs, A0 = Math.round(g0.la / gs) * gs, ls = full ? 3 : 1;
   for (let lo = L0 - ext; lo <= L0 + ext; lo += gs) { const pts = []; for (let la = Math.max(-88, A0 - ext); la <= Math.min(88, A0 + ext); la += ls) pts.push(P(la * RAD, lo * RAD)); stroke(pts, wc_(0.14), 0.9 * W); }
   for (let la = Math.max(-80, A0 - ext); la <= Math.min(80, A0 + ext); la += gs) { const pts = []; for (let lo = L0 - ext; lo <= L0 + ext; lo += ls) pts.push(P(la * RAD, lo * RAD)); stroke(pts, wc_(0.14), 0.9 * W); }
   // continentes em lat/lon (pontinhos sobre a esfera: maiores e mais claros no centro = profundidade)
   const RS = rings().map(A => { let a0 = 9, a1 = -9, o0 = 9, o1 = -9; for (let j = 0; j < A.length; j += 2) { a0 = Math.min(a0, A[j]); a1 = Math.max(a1, A[j]); o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); } return { A, a0, a1, o0, o1 }; }).filter(q => q.o1 - q.o0 < Math.PI && q.a0 > -1.15);
   const near = full ? RS : RS.filter(q => { const cla = Math.max(q.a0, Math.min(q.a1, la0)), clo = Math.max(q.o0, Math.min(q.o1, lo0)); return Math.acos(Math.max(-1, Math.min(1, sa * Math.sin(cla) + ca * Math.cos(cla) * Math.cos(clo - lo0)))) < span * 1.7; });
   const land = (la, lo) => { for (const q of near) { if (la < q.a0 || la > q.a1 || lo < q.o0 || lo > q.o1) continue; const A = q.A; let o = false; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ya = A[i], xa = A[i + 1], yb = A[j], xb = A[j + 1]; if ((ya > la) !== (yb > la) && lo < (xb - xa) * (la - ya) / (yb - ya) + xa) o = !o; } if (o) return true; } return false; };
-  const st = full ? 2.6 : deg > 25 ? 1.35 : 0.6, lr = full ? 180 : ext;
+  const st = full ? 2.6 : deg > 25 ? 1.35 : deg < 10 ? 0.2 : 0.6, lr = full ? 180 : ext;
   let k = 0;
   for (let la = Math.max(-84, g0.la - lr); la <= Math.min(84, g0.la + lr); la += st) {
     const cosla = Math.cos(la * RAD), stl = st / Math.max(0.2, cosla);
@@ -247,7 +247,19 @@ function zoomMap(S, c, label, deg, faint) {
     for (let i = 0; i + 1 < vis.length; i++) { const a = vis[i], b = vis[i + 1]; for (let t = 0; t < 1; t += 0.08) { const p1 = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 1 }, p2 = { x: a.x + (b.x - a.x) * (t + 0.04), y: a.y + (b.y - a.y) * (t + 0.04), z: 1 }; stroke([p1, p2], wc_(0.75), 1.2 * W); } }
     vis.slice(1).forEach(p => { if (inC(p, 4)) { dot(p.x, p.y, 4.5 * W, 0.25); dot(p.x, p.y, 2.4 * W, 1); } });
   }
-  if (faint) return ctx.getImage();
+  if (faint === true) return ctx.getImage();
+  if (TG) {
+    // zoom máximo: mira travada na cidade
+    const km = R / 6371;
+    [[100, "100"], [300, "300KM"]].forEach(r => { const rr = r[0] * km; if (rr > Rc - 12 * W) return; const N = 48; for (let i = 0; i < N; i += 2) { const a1 = i / N * Math.PI * 2, a2 = (i + 1) / N * Math.PI * 2; line(H + Math.cos(a1) * rr, H + Math.sin(a1) * rr, H + Math.cos(a2) * rr, H + Math.sin(a2) * rr, 0.45, 1 * W); } ctx.setFont(Font.boldMonospacedSystemFont(6.8 * W)); ctx.setTextColor(wc_(0.8)); ctx.setTextAlignedRight(); ctx.drawTextInRect(r[1], new Rect(H + rr - 42 * W, H - 10 * W, 40 * W, 9 * W)); });
+    [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(v => line(H + v[0] * 9 * W, H + v[1] * 9 * W, H + v[0] * (Rc - 6 * W), H + v[1] * (Rc - 6 * W), 0.35, 0.9 * W));
+    const b = 13 * W, l = 6 * W; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(v => { line(H + v[0] * b, H + v[1] * b, H + v[0] * (b - l), H + v[1] * b, 1, 1.6 * W); line(H + v[0] * b, H + v[1] * b, H + v[0] * b, H + v[1] * (b - l), 1, 1.6 * W); });
+    dot(H, H, 6 * W, 0.25); dot(H, H, 3.2 * W, 1);
+    if (g0.n) { ctx.setFont(Font.boldMonospacedSystemFont(8 * W)); ctx.setTextColor(wc_(0.95)); ctx.setTextAlignedCenter(); ctx.drawTextInRect(g0.n.toUpperCase(), new Rect(0, H - 40 * W, S, 11 * W)); }
+    for (let d = 0; d < 360; d += 5) { const a = d * RAD, M = d % 30 === 0, r1 = Rc - 0.5 * W, r2 = Rc - (M ? 6 : 3) * W; line(H + Math.cos(a) * r1, H + Math.sin(a) * r1, H + Math.cos(a) * r2, H + Math.sin(a) * r2, M ? 0.7 : 0.3, (M ? 1.3 : 0.9) * W); }
+    ctx.setStrokeColor(wc_(0.75)); ctx.setLineWidth(1.6 * W); ctx.strokeEllipse(new Rect(H - Rc, H - Rc, Rc * 2, Rc * 2));
+    return ctx.getImage();
+  }
   // varredura do radar saindo da cidade (gira a cada atualização)
   const a0 = (Date.now() / 6e4 % 60) / 60 * Math.PI * 2;
   for (let i = 0; i < 26; i++) { const a = a0 - i * 0.03, r = Rc - 2 * W; line(H, H, H + Math.cos(a) * r, H + Math.sin(a) * r, 0.32 * (1 - i / 26), 1.6 * W); }
@@ -368,31 +380,21 @@ function head2(st, c, label) { const r = st.addStack(); r.centerAlignContent(); 
 function circTasks(c) {
   const S = 144, W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a)));
-  const line = (x1, y1, x2, y2, a, lw) => { const p = new Path(); p.move(new Point(x1, y1)); p.addLine(new Point(x2, y2)); ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
   const arc = (r, a0, a1, a, lw) => { const p = new Path(), N = Math.max(2, Math.round(Math.abs(a1 - a0) * 30)); for (let i = 0; i <= N; i++) { const t = a0 + (a1 - a0) * i / N, pt = new Point(H + Math.cos(t) * r, H + Math.sin(t) * r); if (i) p.addLine(pt); else p.move(pt); } ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
-  // fundo: o globo em marca-d'água
-  ctx.drawImageInRect(zoomMap(S, c, "", 90, true), new Rect(0, 0, S, S));
+  // base: zoom máximo na cidade da próxima gig (3º nível de zoom: globo › continente › cidade)
+  ctx.drawImageInRect(zoomMap(S, c, "", 5, "target"), new Rect(0, 0, S, S));
   const pend = c ? c.tasks.length : 0, done = c ? c.tdn : 0, tot = pend + done, p = tot ? done / tot : 1;
-  // bezel graduado
-  for (let d = 0; d < 360; d += 5) { const a = d * RAD, M = d % 30 === 0, r1 = Rc - 0.5 * W, r2 = Rc - (M ? 6 : 3) * W; line(H + Math.cos(a) * r1, H + Math.sin(a) * r1, H + Math.cos(a) * r2, H + Math.sin(a) * r2, M ? 0.6 : 0.25, (M ? 1.3 : 0.9) * W); }
-  ctx.setStrokeColor(wc_(0.7)); ctx.setLineWidth(1.6 * W); ctx.strokeEllipse(new Rect(H - Rc, H - Rc, Rc * 2, Rc * 2));
-  // anel de progresso: fecha conforme você conclui as tarefas de hoje
-  const rr = Rc - 13 * W, top = -Math.PI / 2;
-  arc(rr, 0, Math.PI * 2, 0.16, 8 * W);
-  if (p > 0) arc(rr, top, top + Math.PI * 2 * p, 1, 8 * W);
-  // centro
+  // anel fino das tarefas, por dentro do bezel
+  const rr = Rc - 10 * W, top = -Math.PI / 2;
+  arc(rr, 0, Math.PI * 2, 0.18, 3.6 * W);
+  if (p > 0) arc(rr, top, top + Math.PI * 2 * p, 1, 3.6 * W);
+  // tarefas embaixo
   ctx.setTextAlignedCenter();
-  if (!pend) {
-    ctx.setFont(Font.heavySystemFont(30 * W)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect("✓", new Rect(0, H - 30 * W, S, 36 * W));
-    ctx.setFont(Font.boldMonospacedSystemFont(12 * W)); ctx.setTextColor(wc_(0.85)); ctx.drawTextInRect(tot ? "FEITO" : "LIVRE", new Rect(0, H + 8 * W, S, 16 * W));
-  } else {
-    // check pequeno em cima
-    const cx = H, cy = H - 27 * W, z = 7 * W, q = new Path(); q.move(new Point(cx - z, cy)); q.addLine(new Point(cx - z * 0.3, cy + z * 0.7)); q.addLine(new Point(cx + z, cy - z * 0.6)); ctx.addPath(q); ctx.setStrokeColor(wc_(0.85)); ctx.setLineWidth(2 * W); ctx.strokePath();
-    const fs = pend > 9 ? 34 : 40; ctx.setFont(Font.heavySystemFont(fs * W)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect(String(pend), new Rect(0, H - fs * 0.55 * W, S, fs * 1.1 * W));
-    ctx.setFont(Font.boldMonospacedSystemFont(10.5 * W)); ctx.setTextColor(wc_(0.8)); ctx.drawTextInRect(pend === 1 ? "TAREFA" : "TAREFAS", new Rect(0, H + fs * 0.5 * W, S, 14 * W));
-  }
-  // alerta de atrasada
-  if (c && c.late) { const ax = H, ay = H - rr; ctx.setFillColor(wc_(1)); ctx.fillEllipse(new Rect(ax - 7 * W, ay - 7 * W, 14 * W, 14 * W)); ctx.setFont(Font.heavySystemFont(11 * W)); ctx.setTextColor(new Color("#000000", 1)); ctx.drawTextInRect("!", new Rect(ax - 7 * W, ay - 7.5 * W, 14 * W, 14 * W)); }
+  const y0 = H + 19 * W;
+  ctx.setFillColor(new Color("#000000", 0.0));
+  if (!pend) { ctx.setFont(Font.heavySystemFont(15 * W)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect(tot ? "✓ FEITO" : "✓ LIVRE", new Rect(0, y0, S, 18 * W)); }
+  else { ctx.setFont(Font.heavySystemFont(22 * W)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect(String(pend), new Rect(0, y0 - 4 * W, S, 24 * W)); ctx.setFont(Font.boldMonospacedSystemFont(7.5 * W)); ctx.setTextColor(wc_(0.85)); ctx.drawTextInRect(pend === 1 ? "TAREFA" : "TAREFAS", new Rect(0, y0 + 19 * W, S, 10 * W)); }
+  if (c && c.late) { const ax = H, ay = H - rr; ctx.setFillColor(wc_(1)); ctx.fillEllipse(new Rect(ax - 6.5 * W, ay - 6.5 * W, 13 * W, 13 * W)); ctx.setFont(Font.heavySystemFont(10 * W)); ctx.setTextColor(new Color("#000000", 1)); ctx.drawTextInRect("!", new Rect(ax - 6.5 * W, ay - 7 * W, 13 * W, 13 * W)); }
   return ctx.getImage();
 }
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
