@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 13:41
+// Versão 2026-12-01 13:49
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -622,6 +622,33 @@ function routeArt(Wpt, Hpt, c, tr, opt) {
   }
   return P.img();
 }
+/* ===== círculo do voo na Tela Bloqueada: mesmo visual do retângulo (terra em pontos, costa, grade, bezel) + rota ===== */
+function flightDial(c, tr) {
+  const Spt = 70, a = tr.a, b = tr.b;
+  if (!a || !b || gcDist(a, b) > 55 * RAD) { const nd = dleft(tr.at); return routeArt(Spt, Spt, c, tr, { circle: true, label: nd === 0 ? "HOJE" : nd + "D" }); }
+  const m0 = midGe([a, b]), d = gcDist(a, b) / RAD, deg = Math.max(5, d * 1.45 + 3), mid = { la: m0.la - deg * 0.1, lo: m0.lo, n: "" };
+  const base = zoomMap(px(Spt), null, "", deg, "plain", mid), P = pen(Spt, Spt), pj = projFor(Spt, mid, deg), W = Spt / 144, H = Spt / 2;
+  P.ctx.drawImageInRect(base, new Rect(0, 0, P.X(Spt), P.X(Spt)));
+  const pa = pj(a.la, a.lo), pb = pj(b.la, b.lo), L = Math.hypot(pb.x - pa.x, pb.y - pa.y) || 1, nx = -(pb.y - pa.y) / L, ny = (pb.x - pa.x) / L, sg = ny > 0 ? -1 : 1, lift = L * 0.3;
+  const cv = t => ({ x: pa.x + (pb.x - pa.x) * t + nx * sg * lift * Math.sin(Math.PI * t), y: pa.y + (pb.y - pa.y) * t + ny * sg * lift * Math.sin(Math.PI * t) });
+  for (let i = 0; i < 30; i++) { const p1 = cv(i / 30), p2 = cv((i + 1) / 30); P.line(p1.x, p1.y, p2.x, p2.y, wc(0.25), 2.6); }
+  for (let i = 0; i < 30; i += 2) { const p1 = cv(i / 30), p2 = cv((i + 1) / 30); P.line(p1.x, p1.y, p2.x, p2.y, wc(1), 1.2); }
+  const p0 = cv(0.5), p1 = cv(0.52), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), z = 4.6;
+  P.circ(p0.x, p0.y, z + 2, new Color("#000000", 0.8), true); P.circ(p0.x, p0.y, z + 2, wc(0.7), false, 0.7);
+  const tri = new Path(), pt = (dx, dy) => new Point(P.X(p0.x + Math.cos(ang) * dx - Math.sin(ang) * dy), P.X(p0.y + Math.sin(ang) * dx + Math.cos(ang) * dy));
+  tri.move(pt(z, 0)); tri.addLine(pt(-z * 0.75, z * 0.65)); tri.addLine(pt(-z * 0.35, 0)); tri.addLine(pt(-z * 0.75, -z * 0.65)); tri.closeSubpath(); P.ctx.addPath(tri); P.ctx.setFillColor(wc(1)); P.ctx.fillPath();
+  const M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, Rc = H - 3 * W;
+  [[pa, pb, iata(tr.from, a)], [pb, pa, iata(tr.to, b)]].forEach(e => {
+    const p = e[0], o = e[1]; P.circ(p.x, p.y, 4.2, wc(0.3), true); P.circ(p.x, p.y, 2.2, wc(1), true);
+    const ux = (p.x - o.x) / L, uy = (p.y - o.y) / L, tw = 19, th = 9.5; let lx = p.x + ux * 7 - tw / 2 + (ux >= 0 ? 7 : -7), ly = p.y + uy * 7 - th / 2;
+    const qx = lx + tw / 2, qy = ly + th / 2, r = Math.hypot(qx - H, qy - H); if (r > Rc - 9) { lx -= (qx - H) * (r - Rc + 9) / r; ly -= (qy - H) * (r - Rc + 9) / r; }
+    P.rrect(lx, ly, tw, th, 2.5, new Color("#000000", 0.82), true); P.text(e[2], lx, ly + 0.8, tw, 7.2, M, wc(1), "c");
+  });
+  // topo: VOO + hora · embaixo: dias
+  const nd = dleft(tr.at), lab = "✈ " + (nd === 0 ? "HOJE" : nd + "D");
+  P.rrect(H - 17, Spt - 18, 34, 11, 5.5, new Color("#000000", 0.85), true); P.rrect(H - 17, Spt - 18, 34, 11, 5.5, wc(0.6), false, 0.6); P.text(lab, H - 17, Spt - 17.3, 34, 8, HV, wc(1), "c");
+  return P.img();
+}
 function km(a, b) { return a && b ? Math.round(gcDist(a, b) * 6371) : 0; }
 function flyTime(k) { if (!k) return ""; const m = Math.round((k / 780 + 0.55) * 60 / 5) * 5; return Math.floor(m / 60) + "h" + (m % 60 ? pad(m % 60) : ""); }
 function badge(n, z, hot, AC) { const P = pen(z, z); P.circ(z / 2, z / 2, z / 2 - 0.5, hot ? new Color(AC, 1) : wc(0.9), true); P.text(String(n), 0, z / 2 - z * 0.33, z, z * 0.56, Font.boldMonospacedSystemFont, new Color("#000000", 1), "c"); return P.img(); }
@@ -637,19 +664,19 @@ function build(c, fam, stale, img) {
   }
   const prm = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
   if (fam === "accessoryCircular" && /voo/.test(prm)) {
-    w.addAccessoryWidgetBackground = true; const tr = c && c.trip;
+    w.addAccessoryWidgetBackground = false; const tr = c && c.trip;
     const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer();
-    if (tr) { const nd = dleft(tr.at); v.addImage(routeArt(72, 72, c, tr, { circle: true, label: nd === 0 ? "HOJE" : nd + "D" })).imageSize = new Size(72, 72); }
+    if (tr) { v.addImage(flightDial(c, tr)).imageSize = new Size(70, 70); }
     else { const a = v.addText("✈"); a.font = Font.heavySystemFont(20); const b = v.addText("sem voo"); b.font = Font.systemFont(9); }
     v.addSpacer(); s.addSpacer(); return w;
   }
   if (fam === "accessoryCircular" && /tarefa|task/.test(prm)) {
-    w.addAccessoryWidgetBackground = true;
+    w.addAccessoryWidgetBackground = false;
     const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(circTasks(c)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
   }
   if (fam === "accessoryCircular") {
-    w.addAccessoryWidgetBackground = true;
+    w.addAccessoryWidgetBackground = false;
     const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.addSpacer();
     const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomMap(px(70), c, n == null ? "" : n === 0 ? "HOJE" : n + "d", 90)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
