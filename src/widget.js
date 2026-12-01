@@ -12,7 +12,8 @@ const KC = "vp-widget-code";
 const FM = FileManager.local();
 const DIR = FM.documentsDirectory();
 const CACHE = FM.joinPath(DIR, "vp-widget-cache.json");
-const FRAMES = FM.joinPath(DIR, "vp-widget-frames.json");
+const IMGMETA = FM.joinPath(DIR, "vp-w-meta.json");
+const imgPath = (f, k) => FM.joinPath(DIR, "vp-w-" + f + "-" + k + ".jpg");
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const CITIES_S = "__CITIES__";
@@ -33,7 +34,7 @@ async function setup(force) {
   const v = (a.textFieldValue(0) || "").trim();
   if (v.indexOf("VP1:") !== 0 || !readCode(v)) { await aviso("Código inválido", "Copie de novo no app e cole aqui."); return false; }
   Keychain.set(KC, v);
-  [CACHE, FRAMES].forEach(f => { if (FM.fileExists(f)) FM.remove(f); });
+  [CACHE, IMGMETA].forEach(f => { if (FM.fileExists(f)) FM.remove(f); });
   return true;
 }
 
@@ -55,26 +56,50 @@ async function api(url, tk) {
   return j;
 }
 function readJ(f) { try { return FM.fileExists(f) ? JSON.parse(FM.readString(f)) : null; } catch (e) { return null; } }
+/* resumo pequeno dos dados (o widget tem pouca memória) */
+function slim(S, G) {
+  const td = today(), cfg = S.cfg || {};
+  return {
+    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "" },
+    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc })),
+    tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
+    pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
+    G: G
+  };
+}
+let TK = null, FILES = [];
 async function load() {
   if (!Keychain.contains(KC)) throw new Error("setup");
   const c = readCode(Keychain.get(KC)); if (!c) throw new Error("setup");
-  const tk = await token(c);
-  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=createdTime&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name='volta-aos-palcos-widget.json'"), tk);
-  const fs = L.files || [], fd = fs.filter(f => f.name === "volta-aos-palcos-dados.json")[0], fw = fs.filter(f => f.name === "volta-aos-palcos-widget.json")[0];
+  TK = await token(c);
+  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-w-'"), TK);
+  FILES = L.files || [];
+  const fd = FILES.filter(f => f.name === "volta-aos-palcos-dados.json")[0];
   if (!fd) throw new Error("sync");
-  const S = await api("https://www.googleapis.com/drive/v3/files/" + fd.id + "?alt=media", tk);
-  // imagens do radar: só baixa de novo quando o app gerou outras
-  if (fw) { const old = readJ(FRAMES); if (!old || old.mt !== fw.modifiedTime) { try { const o = await api("https://www.googleapis.com/drive/v3/files/" + fw.id + "?alt=media", tk); if (o && o.f) { o.mt = fw.modifiedTime; FM.writeString(FRAMES, JSON.stringify(o)); FR_ = undefined; } } catch (e) { } } }
+  let d = await api("https://www.googleapis.com/drive/v3/files/" + fd.id + "?alt=media", TK);
   let G = (readJ(CACHE) || {}).G || [];
-  if (Date.now() - T0 < 9000) try {
+  if (Date.now() - T0 < 7000) try {
     const a = new Date(), b = new Date(Date.now() + 200 * 864e5);
-    const E = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=100&q=GIG&timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(b.toISOString()), tk);
+    const E = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=40&fields=items(summary,start,location)&q=GIG&timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(b.toISOString()), TK);
     G = (E.items || []).filter(e => /\bgig\b/i.test(e.summary || "") && e.start && e.start.dateTime)
       .map(e => ({ t: (e.summary || "").replace(/\bgig\b/ig, "").replace(/\s+/g, " ").trim() || "Gig", at: loc(new Date(e.start.dateTime)), loc: e.location || "" }));
   } catch (e) { }
-  const d = { S: S, G: G, t: Date.now() };
-  try { FM.writeString(CACHE, JSON.stringify(d)); } catch (e) { }
-  return d;
+  const sm = slim(d, G); d = null;
+  sm.t = Date.now();
+  try { FM.writeString(CACHE, JSON.stringify(sm)); } catch (e) { }
+  return sm;
+}
+/* imagem do radar: só a que vai aparecer agora; guarda cópia e só baixa de novo se o app gerou outra */
+async function getImg(fam) {
+  if (!/^(small|medium|large)$/.test(fam)) return null;
+  const k = Math.floor(Date.now() / (15 * 60e3)) % 4, nm = "volta-aos-palcos-w-" + fam + "-" + k + ".jpg", p = imgPath(fam, k), meta = readJ(IMGMETA) || {};
+  const f = FILES.filter(x => x.name === nm)[0];
+  if (f && TK && meta[nm] !== f.modifiedTime && Date.now() - T0 < 13000) {
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; FM.writeString(IMGMETA, JSON.stringify(meta)); return im; } catch (e) { }
+  }
+  if (FM.fileExists(p)) return FM.readImage(p);
+  for (let j = 0; j < 4; j++) { const q = imgPath(fam, j); if (FM.fileExists(q)) return FM.readImage(q); }
+  return null;
 }
 
 /* ================= contas (mesmas regras do app) ================= */
@@ -94,7 +119,7 @@ function look(t) {
   return b;
 }
 function compute(D) {
-  const S = D.S || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
+  const S = D || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
   let all = (S.gigs || []).filter(g => g.at).map(g => ({ t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "" }));
   all.forEach(g => seen[g.at] = 1);
   (D.G || []).forEach(g => { if (!seen[g.at]) all.push(g); });
@@ -107,15 +132,6 @@ function compute(D) {
   let pend = 0, lateP = 0;
   (S.pay || []).forEach(p => { if (p.st === "Recebido") return; const v = Math.max(0, +p.val || 0), s = Math.min(v, Math.max(0, +p.sinal || 0)); pend += v - s; if (p.date && p.date < td) lateP += v - s; });
   return { gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
-}
-
-/* ================= imagem do radar (gerada pelo app) ================= */
-let FR_ = undefined;
-function frame(fam) {
-  if (FR_ === undefined) FR_ = readJ(FRAMES);
-  const o = FR_; if (!o || !o.f || !o.f[fam] || !o.f[fam].length) return null;
-  const L = o.f[fam], k = Math.floor(Date.now() / (15 * 60e3)) % L.length;
-  try { return Image.fromData(Data.fromBase64String(L[k])); } catch (e) { return null; }
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -144,7 +160,7 @@ function parada(st, c, big) {
 function famH(f) { const w = Device.screenSize().width, T_ = w >= 430 ? [170, 382] : w >= 414 ? [169, 379] : w >= 390 ? [158, 354] : w >= 375 ? [148, 324] : [141, 311]; return f === "large" ? T_[1] : T_[0]; }
 function header(st) { T(st, "◉ RADAR DE FESTAS", 9, MU, "mono"); }
 
-function build(c, fam, stale) {
+function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.url = APP + "#painel";
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
@@ -163,7 +179,7 @@ function build(c, fam, stale) {
     const d = s.addText(c && c.next ? ((c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at)) : ""); d.font = Font.systemFont(11); d.lineLimit = 1;
     return w;
   }
-  const f = fam === "small" || fam === "large" ? fam : "medium", img = frame(f);
+  const f = fam === "small" || fam === "large" ? fam : "medium";
   if (img) w.backgroundImage = img; else { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
   w.setPadding(14, 16, 13, 16);
   if (!c) return w;
@@ -193,10 +209,9 @@ function build(c, fam, stale) {
   else if (stale) { w.addSpacer(2); T(w, "sem internet · dados das " + new Date(stale).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), 8, MU2); }
   return w;
 }
-function msg(fam, t, s) {
+function msg(fam, t, s, img) {
   const w = new ListWidget(); w.url = APP + "#config";
   if (String(fam).indexOf("accessory") === 0) { const a = w.addText("◉ " + t); a.font = Font.mediumSystemFont(12); return w; }
-  const f = fam === "small" || fam === "large" ? fam : "medium", img = frame(f);
   if (img) w.backgroundImage = img; else { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
   w.setPadding(14, 16, 13, 16);
   T(w, "◉ VOLTA AOS PALCOS", 9, MU, "mono"); w.addSpacer(6);
@@ -210,23 +225,26 @@ async function main() {
   const fam = config.widgetFamily || "medium";
   if (config.runsInApp && !(await setup(false))) return;
   let D = null, stale = 0, err = "";
-  try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(18000, false, () => no(new Error("rede"))))]); }
+  try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(11000, false, () => no(new Error("rede"))))]); }
   catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
+  const fam0 = fam === "small" || fam === "large" ? fam : "medium";
+  let img = null;
+  if (fam.indexOf("accessory") !== 0) try { img = await getImg(fam0); } catch (e) { }
   let w;
-  if (D) w = build(compute(D), fam, stale);
-  else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.");
-  else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.");
-  else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.");
-  else if (err === "origem") w = msg(fam, "O servidor de login recusou o widget", "Mande um print disso pro Claude ajustar.");
-  else w = msg(fam, "Sem conexão agora", "Tento de novo em alguns minutos.");
+  if (D) w = build(compute(D), fam, stale, img);
+  else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
+  else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.", img);
+  else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.", img);
+  else if (err === "origem") w = msg(fam, "O servidor de login recusou o widget", "Mande um print disso pro Claude ajustar.", img);
+  else w = msg(fam, "Sem conexão agora", "Tento de novo em alguns minutos.", img);
   if (config.runsInWidget) { Script.setWidget(w); return; }
   const a = new Alert(); a.title = "Volta aos Palcos";
-  a.message = D ? (frame("medium") ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: abra o app e toque em Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." : "Não consegui ler os dados: " + (err || "?") + ".";
+  a.message = D ? (img ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: no app, Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." : "Não consegui ler os dados: " + (err || "?") + ".";
   a.addAction("Ver pequeno"); a.addAction("Ver médio"); a.addAction("Ver grande"); a.addAction("Trocar código"); a.addCancelAction("Fechar");
   const i = await a.presentAlert();
   if (i === 3) { if (await setup(true)) await aviso("Pronto", "Código trocado. Toque no script de novo pra ver o widget."); return; }
   if (i < 0) return;
-  const f = ["small", "medium", "large"][i], ww = D ? build(compute(D), f, stale) : w;
+  const f = ["small", "medium", "large"][i], im = await getImg(f), ww = D ? build(compute(D), f, stale, im) : msg(f, "Sem dados", err, im);
   if (f === "small") await ww.presentSmall(); else if (f === "medium") await ww.presentMedium(); else await ww.presentLarge();
 }
 const T0 = Date.now();

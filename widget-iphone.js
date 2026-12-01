@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 10:23
+// Versão 2026-12-01 10:31
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -12,7 +12,8 @@ const KC = "vp-widget-code";
 const FM = FileManager.local();
 const DIR = FM.documentsDirectory();
 const CACHE = FM.joinPath(DIR, "vp-widget-cache.json");
-const FRAMES = FM.joinPath(DIR, "vp-widget-frames.json");
+const IMGMETA = FM.joinPath(DIR, "vp-w-meta.json");
+const imgPath = (f, k) => FM.joinPath(DIR, "vp-w-" + f + "-" + k + ".jpg");
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const CITIES_S = "São Paulo/sampa/guarulhos;-23.55;-46.63;Brasil|Rio de Janeiro;-22.91;-43.17;Brasil|Belo Horizonte;-19.92;-43.94;Brasil|Brasília;-15.79;-47.88;Brasil|Salvador;-12.97;-38.51;Brasil|Fortaleza;-3.73;-38.53;Brasil|Recife;-8.05;-34.88;Brasil|Porto Alegre;-30.03;-51.23;Brasil|Curitiba;-25.43;-49.27;Brasil|Florianópolis;-27.6;-48.55;Brasil|Goiânia;-16.69;-49.26;Brasil|Manaus;-3.12;-60.02;Brasil|Belém;-1.46;-48.5;Brasil|Campinas;-22.91;-47.06;Brasil|Santos;-23.96;-46.33;Brasil|Balneário Camboriú;-26.99;-48.63;Brasil|Ribeirão Preto;-21.18;-47.81;Brasil|Vitória;-20.32;-40.34;Brasil|Natal;-5.79;-35.21;Brasil|Maceió;-9.67;-35.74;Brasil|João Pessoa;-7.12;-34.86;Brasil|Cuiabá;-15.6;-56.1;Brasil|Campo Grande;-20.47;-54.62;Brasil|Uberlândia;-18.92;-48.28;Brasil|Londrina;-23.31;-51.16;Brasil|Joinville;-26.3;-48.85;Brasil|São Luís;-2.53;-44.3;Brasil|Aracaju;-10.91;-37.07;Brasil|Porto Seguro;-16.45;-39.06;Brasil|Jericoacoara;-2.8;-40.51;Brasil|Búzios;-22.75;-41.88;Brasil|Ubatuba;-23.43;-45.08;Brasil|Foz do Iguaçu;-25.55;-54.58;Brasil|Sorocaba;-23.5;-47.46;Brasil|Niterói;-22.88;-43.1;Brasil|Buenos Aires;-34.6;-58.38;Argentina|Santiago;-33.45;-70.67;Chile|Montevidéu/montevideo;-34.9;-56.16;Uruguai|Punta del Este;-34.96;-54.95;Uruguai|Lima;-12.05;-77.04;Peru|Bogotá;4.71;-74.07;Colômbia|Medellín;6.25;-75.56;Colômbia|Cidade do México/mexico city;19.43;-99.13;México|Tulum;20.21;-87.47;México|Cancún;21.16;-86.85;México|Miami;25.76;-80.19;EUA|Nova York/new york/nyc;40.71;-74;EUA|Los Angeles;34.05;-118.24;EUA|Las Vegas;36.17;-115.14;EUA|San Francisco;37.77;-122.42;EUA|Chicago;41.88;-87.63;EUA|Toronto;43.65;-79.38;Canadá|Detroit;42.33;-83.05;EUA|Austin;30.27;-97.74;EUA|Atlanta;33.75;-84.39;EUA|Orlando;28.54;-81.38;EUA|Washington;38.9;-77.04;EUA|Londres/london;51.51;-0.13;Reino Unido|Paris;48.86;2.35;França|Berlim/berlin;52.52;13.4;Alemanha|Amsterdã/amsterdam;52.37;4.9;Países Baixos|Ibiza;38.91;1.43;Espanha|Barcelona;41.39;2.17;Espanha|Madri/madrid;40.42;-3.7;Espanha|Lisboa/lisbon;38.72;-9.14;Portugal|Porto;41.15;-8.61;Portugal|Roma/rome;41.9;12.5;Itália|Milão/milan;45.46;9.19;Itália|Mykonos;37.45;25.33;Grécia|Atenas/athens;37.98;23.73;Grécia|Istambul/istanbul;41.01;28.98;Turquia|Dubai;25.2;55.27;Emirados|Abu Dhabi;24.45;54.38;Emirados|Tel Aviv;32.09;34.78;Israel|Cairo;30.04;31.24;Egito|Marrakech;31.63;-8;Marrocos|Cidade do Cabo/cape town;-33.92;18.42;África do Sul|Joanesburgo/johannesburg;-26.2;28.05;África do Sul|Lagos;6.52;3.38;Nigéria|Nairobi;-1.29;36.82;Quênia|Mumbai;19.08;72.88;Índia|Goa;15.5;73.83;Índia|Nova Délhi/new delhi/delhi;28.61;77.21;Índia|Bangkok;13.76;100.5;Tailândia|Phuket;7.88;98.39;Tailândia|Singapura/singapore;1.35;103.82;Singapura|Bali;-8.41;115.19;Indonésia|Hong Kong;22.32;114.17;China|Xangai/shanghai;31.23;121.47;China|Pequim/beijing;39.9;116.4;China|Seul/seoul;37.57;126.98;Coreia do Sul|Tóquio/tokyo;35.68;139.69;Japão|Osaka;34.69;135.5;Japão|Sydney/sidney;-33.87;151.21;Austrália|Melbourne;-37.81;144.96;Austrália|Auckland;-36.85;174.76;Nova Zelândia|Moscou/moscow;55.76;37.62;Rússia|Estocolmo/stockholm;59.33;18.07;Suécia|Copenhague/copenhagen;55.68;12.57;Dinamarca|Bruxelas/brussels;50.85;4.35;Bélgica|Viena/vienna;48.21;16.37;Áustria|Praga/prague;50.08;14.44;Tchéquia|Budapeste/budapest;47.5;19.04;Hungria|Varsóvia/warsaw;52.23;21.01;Polônia|Zurique/zurich;47.38;8.54;Suíça|Dublin;53.35;-6.26;Irlanda|Manchester;53.48;-2.24;Reino Unido|Lyon;45.76;4.84;França|Nice;43.7;7.27;França|Mônaco/monaco;43.74;7.42;Mônaco|Havana;23.11;-82.37;Cuba|Punta Cana;18.58;-68.4;Rep. Dominicana|Panamá/panama;8.98;-79.52;Panamá|Quito;-0.18;-78.47;Equador|La Paz;-16.5;-68.15;Bolívia|Assunção/asuncion;-25.26;-57.58;Paraguai";
@@ -33,7 +34,7 @@ async function setup(force) {
   const v = (a.textFieldValue(0) || "").trim();
   if (v.indexOf("VP1:") !== 0 || !readCode(v)) { await aviso("Código inválido", "Copie de novo no app e cole aqui."); return false; }
   Keychain.set(KC, v);
-  [CACHE, FRAMES].forEach(f => { if (FM.fileExists(f)) FM.remove(f); });
+  [CACHE, IMGMETA].forEach(f => { if (FM.fileExists(f)) FM.remove(f); });
   return true;
 }
 
@@ -55,26 +56,50 @@ async function api(url, tk) {
   return j;
 }
 function readJ(f) { try { return FM.fileExists(f) ? JSON.parse(FM.readString(f)) : null; } catch (e) { return null; } }
+/* resumo pequeno dos dados (o widget tem pouca memória) */
+function slim(S, G) {
+  const td = today(), cfg = S.cfg || {};
+  return {
+    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "" },
+    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ title: g.title, at: g.at, loc: g.loc })),
+    tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
+    pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
+    G: G
+  };
+}
+let TK = null, FILES = [];
 async function load() {
   if (!Keychain.contains(KC)) throw new Error("setup");
   const c = readCode(Keychain.get(KC)); if (!c) throw new Error("setup");
-  const tk = await token(c);
-  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=createdTime&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name='volta-aos-palcos-widget.json'"), tk);
-  const fs = L.files || [], fd = fs.filter(f => f.name === "volta-aos-palcos-dados.json")[0], fw = fs.filter(f => f.name === "volta-aos-palcos-widget.json")[0];
+  TK = await token(c);
+  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-w-'"), TK);
+  FILES = L.files || [];
+  const fd = FILES.filter(f => f.name === "volta-aos-palcos-dados.json")[0];
   if (!fd) throw new Error("sync");
-  const S = await api("https://www.googleapis.com/drive/v3/files/" + fd.id + "?alt=media", tk);
-  // imagens do radar: só baixa de novo quando o app gerou outras
-  if (fw) { const old = readJ(FRAMES); if (!old || old.mt !== fw.modifiedTime) { try { const o = await api("https://www.googleapis.com/drive/v3/files/" + fw.id + "?alt=media", tk); if (o && o.f) { o.mt = fw.modifiedTime; FM.writeString(FRAMES, JSON.stringify(o)); FR_ = undefined; } } catch (e) { } } }
+  let d = await api("https://www.googleapis.com/drive/v3/files/" + fd.id + "?alt=media", TK);
   let G = (readJ(CACHE) || {}).G || [];
-  if (Date.now() - T0 < 9000) try {
+  if (Date.now() - T0 < 7000) try {
     const a = new Date(), b = new Date(Date.now() + 200 * 864e5);
-    const E = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=100&q=GIG&timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(b.toISOString()), tk);
+    const E = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=40&fields=items(summary,start,location)&q=GIG&timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(b.toISOString()), TK);
     G = (E.items || []).filter(e => /\bgig\b/i.test(e.summary || "") && e.start && e.start.dateTime)
       .map(e => ({ t: (e.summary || "").replace(/\bgig\b/ig, "").replace(/\s+/g, " ").trim() || "Gig", at: loc(new Date(e.start.dateTime)), loc: e.location || "" }));
   } catch (e) { }
-  const d = { S: S, G: G, t: Date.now() };
-  try { FM.writeString(CACHE, JSON.stringify(d)); } catch (e) { }
-  return d;
+  const sm = slim(d, G); d = null;
+  sm.t = Date.now();
+  try { FM.writeString(CACHE, JSON.stringify(sm)); } catch (e) { }
+  return sm;
+}
+/* imagem do radar: só a que vai aparecer agora; guarda cópia e só baixa de novo se o app gerou outra */
+async function getImg(fam) {
+  if (!/^(small|medium|large)$/.test(fam)) return null;
+  const k = Math.floor(Date.now() / (15 * 60e3)) % 4, nm = "volta-aos-palcos-w-" + fam + "-" + k + ".jpg", p = imgPath(fam, k), meta = readJ(IMGMETA) || {};
+  const f = FILES.filter(x => x.name === nm)[0];
+  if (f && TK && meta[nm] !== f.modifiedTime && Date.now() - T0 < 13000) {
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; FM.writeString(IMGMETA, JSON.stringify(meta)); return im; } catch (e) { }
+  }
+  if (FM.fileExists(p)) return FM.readImage(p);
+  for (let j = 0; j < 4; j++) { const q = imgPath(fam, j); if (FM.fileExists(q)) return FM.readImage(q); }
+  return null;
 }
 
 /* ================= contas (mesmas regras do app) ================= */
@@ -94,7 +119,7 @@ function look(t) {
   return b;
 }
 function compute(D) {
-  const S = D.S || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
+  const S = D || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
   let all = (S.gigs || []).filter(g => g.at).map(g => ({ t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "" }));
   all.forEach(g => seen[g.at] = 1);
   (D.G || []).forEach(g => { if (!seen[g.at]) all.push(g); });
@@ -107,15 +132,6 @@ function compute(D) {
   let pend = 0, lateP = 0;
   (S.pay || []).forEach(p => { if (p.st === "Recebido") return; const v = Math.max(0, +p.val || 0), s = Math.min(v, Math.max(0, +p.sinal || 0)); pend += v - s; if (p.date && p.date < td) lateP += v - s; });
   return { gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
-}
-
-/* ================= imagem do radar (gerada pelo app) ================= */
-let FR_ = undefined;
-function frame(fam) {
-  if (FR_ === undefined) FR_ = readJ(FRAMES);
-  const o = FR_; if (!o || !o.f || !o.f[fam] || !o.f[fam].length) return null;
-  const L = o.f[fam], k = Math.floor(Date.now() / (15 * 60e3)) % L.length;
-  try { return Image.fromData(Data.fromBase64String(L[k])); } catch (e) { return null; }
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -144,7 +160,7 @@ function parada(st, c, big) {
 function famH(f) { const w = Device.screenSize().width, T_ = w >= 430 ? [170, 382] : w >= 414 ? [169, 379] : w >= 390 ? [158, 354] : w >= 375 ? [148, 324] : [141, 311]; return f === "large" ? T_[1] : T_[0]; }
 function header(st) { T(st, "◉ RADAR DE FESTAS", 9, MU, "mono"); }
 
-function build(c, fam, stale) {
+function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.url = APP + "#painel";
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
@@ -163,7 +179,7 @@ function build(c, fam, stale) {
     const d = s.addText(c && c.next ? ((c.next.ge ? c.next.ge.n + " · " : "") + dia(c.next.at)) : ""); d.font = Font.systemFont(11); d.lineLimit = 1;
     return w;
   }
-  const f = fam === "small" || fam === "large" ? fam : "medium", img = frame(f);
+  const f = fam === "small" || fam === "large" ? fam : "medium";
   if (img) w.backgroundImage = img; else { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
   w.setPadding(14, 16, 13, 16);
   if (!c) return w;
@@ -193,10 +209,9 @@ function build(c, fam, stale) {
   else if (stale) { w.addSpacer(2); T(w, "sem internet · dados das " + new Date(stale).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), 8, MU2); }
   return w;
 }
-function msg(fam, t, s) {
+function msg(fam, t, s, img) {
   const w = new ListWidget(); w.url = APP + "#config";
   if (String(fam).indexOf("accessory") === 0) { const a = w.addText("◉ " + t); a.font = Font.mediumSystemFont(12); return w; }
-  const f = fam === "small" || fam === "large" ? fam : "medium", img = frame(f);
   if (img) w.backgroundImage = img; else { const g = new LinearGradient(); g.colors = [new Color("#1c1c20"), new Color("#0c0c0e")]; g.locations = [0, 1]; w.backgroundGradient = g; }
   w.setPadding(14, 16, 13, 16);
   T(w, "◉ VOLTA AOS PALCOS", 9, MU, "mono"); w.addSpacer(6);
@@ -210,23 +225,26 @@ async function main() {
   const fam = config.widgetFamily || "medium";
   if (config.runsInApp && !(await setup(false))) return;
   let D = null, stale = 0, err = "";
-  try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(18000, false, () => no(new Error("rede"))))]); }
+  try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(11000, false, () => no(new Error("rede"))))]); }
   catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
+  const fam0 = fam === "small" || fam === "large" ? fam : "medium";
+  let img = null;
+  if (fam.indexOf("accessory") !== 0) try { img = await getImg(fam0); } catch (e) { }
   let w;
-  if (D) w = build(compute(D), fam, stale);
-  else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.");
-  else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.");
-  else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.");
-  else if (err === "origem") w = msg(fam, "O servidor de login recusou o widget", "Mande um print disso pro Claude ajustar.");
-  else w = msg(fam, "Sem conexão agora", "Tento de novo em alguns minutos.");
+  if (D) w = build(compute(D), fam, stale, img);
+  else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
+  else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.", img);
+  else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.", img);
+  else if (err === "origem") w = msg(fam, "O servidor de login recusou o widget", "Mande um print disso pro Claude ajustar.", img);
+  else w = msg(fam, "Sem conexão agora", "Tento de novo em alguns minutos.", img);
   if (config.runsInWidget) { Script.setWidget(w); return; }
   const a = new Alert(); a.title = "Volta aos Palcos";
-  a.message = D ? (frame("medium") ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: abra o app e toque em Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." : "Não consegui ler os dados: " + (err || "?") + ".";
+  a.message = D ? (img ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: no app, Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." : "Não consegui ler os dados: " + (err || "?") + ".";
   a.addAction("Ver pequeno"); a.addAction("Ver médio"); a.addAction("Ver grande"); a.addAction("Trocar código"); a.addCancelAction("Fechar");
   const i = await a.presentAlert();
   if (i === 3) { if (await setup(true)) await aviso("Pronto", "Código trocado. Toque no script de novo pra ver o widget."); return; }
   if (i < 0) return;
-  const f = ["small", "medium", "large"][i], ww = D ? build(compute(D), f, stale) : w;
+  const f = ["small", "medium", "large"][i], im = await getImg(f), ww = D ? build(compute(D), f, stale, im) : msg(f, "Sem dados", err, im);
   if (f === "small") await ww.presentSmall(); else if (f === "medium") await ww.presentMedium(); else await ww.presentLarge();
 }
 const T0 = Date.now();
