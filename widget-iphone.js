@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 12:38
+// Versão 2026-12-01 12:46
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -486,6 +486,70 @@ function tourImage(c, Wpt, Hpt) {
   [[1, 1, 1, 1], [Wpt - 1, 1, -1, 1], [1, Hpt - 1, 1, -1], [Wpt - 1, Hpt - 1, -1, -1]].forEach(v => { P.line(v[0], v[1], v[0] + 9 * v[2], v[1], wc(0.45), 1); P.line(v[0], v[1], v[0], v[1] + 9 * v[3], wc(0.45), 1); });
   return P.img();
 }
+/* ===== mapa largo da rota do voo: costa nítida, arco grosso, partida e chegada grandes (pensado pra ler rápido) ===== */
+function wideRoute(Wpt, Hpt, c, tr, over) {
+  const P = pen(Wpt, Hpt), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, a = tr.a, b = tr.b;
+  if (!a || !b) { P.text("✈ " + iata(tr.from, a) + " → " + iata(tr.to, b), 0, Hpt / 2 - 9, Wpt, 14, HV, wc(1), "c"); return P.img(); }
+  const mid = midGe([a, b]), la0 = mid.la * RAD, lo0 = mid.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0);
+  const pr = (la, lo) => { la *= RAD; lo *= RAD; const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: cl * Math.sin(dl), y: -(ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
+  const A = pr(a.la, a.lo), B = pr(b.la, b.lo), mx = over ? 34 : 30, my = over ? 14 : 22;
+  const dx = Math.max(Math.abs(A.x - B.x), 0.004), dy = Math.max(Math.abs(A.y - B.y), 0.004), k = Math.min((Wpt - mx * 2) / dx, (Hpt - my * 2) / dy, 9000);
+  const ox = Wpt / 2 - (A.x + B.x) / 2 * k, oy = Hpt / 2 - (A.y + B.y) / 2 * k, X = p => ({ x: ox + p.x * k, y: oy + p.y * k, z: p.z });
+  // terra: cinza liso + costa firme
+  const vw = Wpt / k * 1.6;
+  rings().forEach(Rg => {
+    const pts = []; let ok = false;
+    for (let j = 0; j < Rg.length; j += 2) { const q = pr(Rg[j] / RAD, Rg[j + 1] / RAD); if (q.z <= 0.15) continue; const s_ = X(q); pts.push(s_); if (s_.x > -Wpt && s_.x < Wpt * 2 && s_.y > -Hpt && s_.y < Hpt * 2) ok = true; }
+    if (!ok || pts.length < 3) return;
+    const path = new Path(); path.addLines(pts.map(q => new Point(P.X(q.x), P.X(q.y)))); path.closeSubpath();
+    P.ctx.addPath(path); P.ctx.setFillColor(wc(0.2)); P.ctx.fillPath();
+    P.ctx.addPath(path); P.ctx.setStrokeColor(wc(0.85)); P.ctx.setLineWidth(P.X(1.2)); P.ctx.strokePath();
+  });
+  // grade bem leve
+  for (let g = -80; g <= 80; g += 5) { const pts = []; for (let lo = mid.lo - 60; lo <= mid.lo + 60; lo += 2) pts.push(X(pr(g, lo))); for (let i = 0; i + 1 < pts.length; i++) if (pts[i].z > 0) P.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, wc(0.07), 0.6); }
+  for (let g = Math.round(mid.lo / 5) * 5 - 60; g <= mid.lo + 60; g += 5) { const pts = []; for (let la = -80; la <= 80; la += 2) pts.push(X(pr(la, g))); for (let i = 0; i + 1 < pts.length; i++) if (pts[i].z > 0) P.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, wc(0.07), 0.6); }
+  // rota: arco grosso levantado
+  const pa = X(A), pb = X(B), L = Math.hypot(pb.x - pa.x, pb.y - pa.y), nx = -(pb.y - pa.y) / (L || 1), ny = (pb.x - pa.x) / (L || 1), sgn = ny > 0 ? -1 : 1, lift = Math.min(Hpt * 0.28, L * 0.25);
+  const curve = t => ({ x: pa.x + (pb.x - pa.x) * t + nx * sgn * lift * Math.sin(Math.PI * t), y: pa.y + (pb.y - pa.y) * t + ny * sgn * lift * Math.sin(Math.PI * t) });
+  for (let i = 0; i < 30; i++) { if (i % 2) continue; const p1 = curve(i / 30), p2 = curve((i + 1) / 30); P.line(p1.x, p1.y, p2.x, p2.y, wc(1), 2); }
+  // avião
+  const t0 = 0.42, p0 = curve(t0), p1 = curve(t0 + 0.02), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), z = 7;
+  P.circ(p0.x, p0.y, 8, new Color("#000000", 0.55), true);
+  const tri = new Path(), pt = (dx, dy) => new Point(P.X(p0.x + Math.cos(ang) * dx - Math.sin(ang) * dy), P.X(p0.y + Math.sin(ang) * dx + Math.cos(ang) * dy));
+  tri.move(pt(z, 0)); tri.addLine(pt(-z * 0.75, z * 0.65)); tri.addLine(pt(-z * 0.35, 0)); tri.addLine(pt(-z * 0.75, -z * 0.65)); tri.closeSubpath(); P.ctx.addPath(tri); P.ctx.setFillColor(wc(1)); P.ctx.fillPath();
+  // partida e chegada
+  const boxes = [];
+  [[pa, pb, iata(tr.from, a), a.n], [pb, pa, iata(tr.to, b), b.n]].forEach(e => {
+    const p = e[0], o = e[1]; P.circ(p.x, p.y, 7, wc(0.25), true); P.circ(p.x, p.y, 3.6, wc(1), true);
+    // etiqueta pro lado de fora da rota (sem bater na outra nem sair do quadro)
+    const ux = (p.x - o.x) / (Math.hypot(p.x - o.x, p.y - o.y) || 1), uy = (p.y - o.y) / (Math.hypot(p.x - o.x, p.y - o.y) || 1);
+    const dirs = [[ux, uy], [-uy, ux], [uy, -ux], [ux * 0.7 - uy * 0.7, uy * 0.7 + ux * 0.7], [ux * 0.7 + uy * 0.7, uy * 0.7 - ux * 0.7], [-ux, -uy]];
+    let best = null;
+    for (const d of dirs) { const cx = p.x + d[0] * 30, cy = p.y + d[1] * 19, bx = cx - 25, by = cy - 11; const inB = bx >= 1 && by >= 1 && bx + 50 <= Wpt - 1 && by + 22 <= Hpt - 1, hit = boxes.some(q => bx < q[0] + 52 && bx + 52 > q[0] && by < q[1] + 24 && by + 24 > q[1]); if (inB && !hit) { best = [bx, by]; break; } if (!best && !hit) best = [Math.max(1, Math.min(Wpt - 51, bx)), Math.max(1, Math.min(Hpt - 23, by))]; }
+    const lx = best[0], ly = best[1]; boxes.push([lx, ly]);
+    P.rrect(lx, ly, 50, 22, 5, new Color("#000000", 0.6), true);
+    P.text(e[2], lx, ly + 1, 50, 12, HV, wc(1), "c"); P.text(String(e[3]).toUpperCase().slice(0, 12), lx, ly + 14, 50, 5.6, M, wc(0.8), "c");
+  });
+  // moldura
+  [[1, 1, 1, 1], [Wpt - 1, 1, -1, 1], [1, Hpt - 1, 1, -1], [Wpt - 1, Hpt - 1, -1, -1]].forEach(v => { P.line(v[0], v[1], v[0] + 8 * v[2], v[1], wc(0.5), 1); P.line(v[0], v[1], v[0], v[1] + 8 * v[3], wc(0.5), 1); });
+  if (over) {
+    const nd = dleft(tr.at), fl = [tr.air, tr.flight].filter(Boolean).join(" ");
+    P.text("✈ " + (fl || "VOO"), 4, 3, Wpt * 0.6, 7.5, M, wc(0.95));
+    P.text(nd === 0 ? "HOJE" : nd + "D", Wpt - 44, 3, 40, 8.5, M, wc(1), "r");
+    P.text(dia(tr.at) + " · " + (tr.board || hora(tr.at)), Wpt - 74, Hpt - 12, 70, 7, M, wc(0.85), "r");
+  }
+  return P.img();
+}
+function statStrip(c, Wpt, Hpt) {
+  const P = pen(Wpt, Hpt), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, stops = c.gigs.filter(g => g.ge), cities = {}, ctry = {};
+  stops.forEach(g => { cities[g.ge.n] = 1; ctry[g.ge.co] = 1; });
+  let km = 0; for (let i = 0; i + 1 < stops.length; i++) km += gcDist(stops[i].ge, stops[i + 1].ge) * 6371;
+  const cols = [["PARADAS", String(c.gigs.length)], ["CIDADES", String(Object.keys(cities).length)], ["PAÍSES", String(Object.keys(ctry).length)], ["ROTA", km ? Math.round(km).toLocaleString("pt-BR") + " km" : "--"]], cw = Wpt / cols.length;
+  P.rrect(0.5, 0.5, Wpt - 1, Hpt - 1, 7, wc(0.05), true); P.rrect(0.5, 0.5, Wpt - 1, Hpt - 1, 7, wc(0.18), false, 0.8);
+  for (let x = 4; x < Wpt; x += 4) P.line(x, Hpt - 4, x, Hpt - (x % 20 === 0 ? 8 : 6), wc(0.12), 0.6);
+  cols.forEach((k, i) => { const x = i * cw; if (i) P.line(x, 6, x, Hpt - 6, wc(0.15), 0.7); P.text(k[0], x + 8, 4, cw - 10, 6, M, wc(0.5)); P.text(k[1], x + 8, 12, cw - 10, 11.5, HV, wc(1)); });
+  return P.img();
+}
 function badge(n, z, hot, AC) { const P = pen(z, z); P.circ(z / 2, z / 2, z / 2 - 0.5, hot ? new Color(AC, 1) : wc(0.9), true); P.text(String(n), 0, z / 2 - z * 0.33, z, z * 0.56, Font.boldMonospacedSystemFont, new Color("#000000", 1), "c"); return P.img(); }
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
@@ -510,13 +574,9 @@ function build(c, fam, stale, img) {
     return w;
   }
   if (fam === "accessoryRectangular" && /voo/.test(prm)) {
-    const tr = c && c.trip, row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
-    if (tr) { const g = row.addImage(routeMap(62, c, tr)); g.imageSize = new Size(62, 62); }
-    const s = row.addStack(); s.layoutVertically();
-    if (!tr) { const a = s.addText("✈ SEM VOO"); a.font = Font.heavySystemFont(15); const b = s.addText("Cadastre em Gigs › Logística"); b.font = Font.systemFont(11); b.lineLimit = 2; return w; }
-    const a = s.addText(iata(tr.from, tr.a) + " → " + iata(tr.to, tr.b)); a.font = Font.heavyMonospacedSystemFont ? Font.heavyMonospacedSystemFont(17) : Font.boldMonospacedSystemFont(17); a.lineLimit = 1; a.minimumScaleFactor = 0.7;
-    const b = s.addText([tr.air, tr.flight].filter(Boolean).join(" ") || (tr.kind || "Viagem")); b.font = Font.boldSystemFont(12); b.lineLimit = 1;
-    const nd = dleft(tr.at), d = s.addText(dia(tr.at) + " · " + (tr.board || hora(tr.at)) + " · " + (nd === 0 ? "hoje" : nd === 1 ? "amanhã" : nd + "d")); d.font = Font.systemFont(11); d.lineLimit = 1; d.minimumScaleFactor = 0.8;
+    const tr = c && c.trip;
+    if (!tr) { const a = w.addText("✈ SEM VOO"); a.font = Font.heavySystemFont(15); const b = w.addText("Cadastre em Gigs › Logística"); b.font = Font.systemFont(11); return w; }
+    w.setPadding(0, 0, 0, 0); const im = w.addImage(wideRoute(160, 72, c, tr, true)); im.imageSize = new Size(160, 72);
     return w;
   }
   if (fam === "accessoryRectangular") {
@@ -537,19 +597,15 @@ function build(c, fam, stale, img) {
   try { w.backgroundImage = frameBg(f); } catch (e) { }
   if (!c) return w;
   if (f === "small" && /voo/.test(prm)) {
-    const tr = c.trip; w.setPadding(12, 12, 11, 11);
-    const top = w.addStack(); top.topAlignContent();
-    const L = top.addStack(); L.layoutVertically(); const hh = L.addStack(); hh.centerAlignContent(); hh.spacing = 4; T(hh, "✈", 9, new Color(c.ac), "b"); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono");
-    L.addSpacer(4);
-    if (tr) { const a = T(L, iata(tr.from, tr.a), 19, WH, "mono"); a.lineLimit = 1; const b = T(L, "→ " + iata(tr.to, tr.b), 19, WH, "mono"); b.lineLimit = 1; }
-    else T(L, "SEM VOO", 15, WH, "h");
-    top.addSpacer(2); if (tr) { const g = top.addImage(routeMap(66, c, tr)); g.imageSize = new Size(66, 66); }
-    w.addSpacer();
-    if (tr) {
-      const fl = T(w, [tr.air, tr.flight].filter(Boolean).join(" ") || (tr.kind || "Viagem"), 11.5, WH, "b"); fl.lineLimit = 1; fl.minimumScaleFactor = 0.7;
-      w.addSpacer(2); rowIcon(w, "cal", dia(tr.at) + " · " + (tr.board ? "emb. " + tr.board : hora(tr.at)), 9);
-      w.addSpacer(3); const nd = dleft(tr.at); T(w, nd === 0 ? "● EMBARQUE HOJE" : "● EM " + nd + (nd === 1 ? " DIA" : " DIAS"), 8.5, new Color(c.ac), "mono");
-    } else T(w, "Cadastre em Gigs › Logística", 10, MU);
+    const tr = c.trip; w.setPadding(10, 10, 10, 10);
+    if (!tr) { const hh = w.addStack(); hh.spacing = 4; T(hh, "✈", 9, new Color(c.ac), "b"); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono"); w.addSpacer(); T(w, "Sem voo", 16, WH, "h"); T(w, "Cadastre em Gigs › Logística", 10, MU); w.addSpacer(); }
+    else {
+      const im = w.addImage(wideRoute(W - 20, 82, c, tr, false)); im.imageSize = new Size(W - 20, 82);
+      w.addSpacer(6);
+      const fl = T(w, [tr.air, tr.flight].filter(Boolean).join(" ") || (tr.kind || "Viagem"), 13, WH, "b"); fl.lineLimit = 1; fl.minimumScaleFactor = 0.7;
+      w.addSpacer(1); const d2 = T(w, dia(tr.at) + " · " + (tr.board ? "embarque " + tr.board : hora(tr.at)), 10.5, MU); d2.lineLimit = 1; d2.minimumScaleFactor = 0.8;
+      w.addSpacer(); const nd = dleft(tr.at); T(w, nd === 0 ? "● EMBARQUE HOJE" : "● EM " + nd + (nd === 1 ? " DIA" : " DIAS"), 9, new Color(c.ac), "mono");
+    }
   } else if (f === "small") {
     w.setPadding(12, 12, 11, 10);
     const top = w.addStack(); top.centerAlignContent();
@@ -569,29 +625,29 @@ function build(c, fam, stale, img) {
     const v = L.addImage(vu(c.next ? dleft(c.next.at) : null, W - 21 - G - 14, 5, c.ac)); v.imageSize = new Size(W - 21 - G - 14, 5);
     L.addSpacer(6); gigInfo(L, c, 14, 9, 1, true); L.addSpacer(); chips2(L, c, 2);
     row.addSpacer(); const g = row.addImage(globeHUD(c, img, G, { read: true })); g.imageSize = new Size(G, G);
-  } else if (!/painel/.test(prm)) {
-    // MAPA DA TURNÊ
-    w.setPadding(13, 14, 12, 14);
-    const hd = w.addStack(); hd.centerAlignContent(); hd.spacing = 5; const hi = hd.addImage(icon("radar", 10, 0.95, c.ac)); hi.imageSize = new Size(10, 10); T(hd, "MAPA DA TURNÊ", 8.5, MU, "mono"); hd.addSpacer(); T(hd, c.gigs.length + (c.gigs.length === 1 ? " GIG MARCADA" : " GIGS MARCADAS"), 8, MU2, "mono");
-    w.addSpacer(6);
-    const ti = w.addImage(tourImage(c, W - 28, 172)); ti.imageSize = new Size(W - 28, 172);
-    w.addSpacer(9);
-    const list = c.gigs.slice(0, 4);
-    if (!list.length) T(w, "Nenhuma gig marcada. Crie no app e a rota aparece aqui.", 11, MU);
-    list.forEach((g, i) => {
-      const r = w.addStack(); r.centerAlignContent(); r.spacing = 8;
-      const bi = r.addImage(badge(i + 1, 15, i === 0, c.ac)); bi.imageSize = new Size(15, 15);
-      const a = T(r, g.t, 12, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.8;
-      r.addSpacer();
-      const x = T(r, dia(g.at) + (g.ge ? " · " + g.ge.n : ""), 10, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.8;
-      const nd = dleft(g.at), b = r.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.backgroundColor = i === 0 ? new Color(c.ac, 0.22) : wc(0.08); b.borderWidth = 1; b.borderColor = i === 0 ? new Color(c.ac, 0.9) : wc(0.2); T(b, nd === 0 ? "HOJE" : nd + "D", 8.5, i === 0 ? new Color(c.ac) : WH, "mono");
-      w.addSpacer(5);
-    });
+  } else if (!/turne/.test(prm)) {
+    // PAINEL + TURNÊ: globo do app instrumentado, contagem, faixa de leitura e próximas paradas
+    w.setPadding(14, 15, 12, 10);
+    const top = w.addStack();
+    const L = top.addStack(); L.layoutVertically(); L.size = new Size(W - 25 - 158, 158);
+    head2(L, c, "RADAR DE FESTAS"); L.addSpacer(3); countBig(L, c, 46); L.addSpacer(5);
+    const v = L.addImage(vu(c.next ? dleft(c.next.at) : null, W - 25 - 158 - 8, 6, c.ac)); v.imageSize = new Size(W - 25 - 158 - 8, 6);
+    L.addSpacer(7); gigInfo(L, c, 14.5, 9.5, 2); L.addSpacer();
+    top.addSpacer(); const g = top.addImage(globeHUD(c, img, 158, { read: true })); g.imageSize = new Size(158, 158);
+    w.addSpacer(8);
+    const st = w.addImage(statStrip(c, W - 25, 30)); st.imageSize = new Size(W - 25, 30);
+    w.addSpacer(8);
+    const more = c.gigs.slice(1, 4);
+    if (more.length) {
+      const h = w.addStack(); h.centerAlignContent(); h.spacing = 5; const hi = h.addImage(icon("pin", 9, 0.6)); hi.imageSize = new Size(9, 9); T(h, "PRÓXIMAS PARADAS", 8.5, MU, "mono");
+      w.addSpacer(4);
+      more.forEach((g2, i) => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; const bi = r.addImage(badge(i + 2, 14, false, c.ac)); bi.imageSize = new Size(14, 14); const a = T(r, g2.t, 11.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.8; r.addSpacer(); const x = T(r, dia(g2.at) + (g2.ge ? " · " + g2.ge.n : ""), 9.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.8; const b = r.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.backgroundColor = wc(0.08); b.borderWidth = 1; b.borderColor = wc(0.2); T(b, dleft(g2.at) + "D", 8.5, WH, "mono"); w.addSpacer(4); });
+    } else { const r = w.addStack(); T(r, "Só uma gig no radar. Crie as próximas no app e a rota aparece aqui.", 10.5, MU); }
     w.addSpacer();
-    const tot = c.gigs.reduce((a, g) => a + (+g.val || 0), 0), fr = w.addStack(); fr.centerAlignContent(); fr.spacing = 5;
-    if (tot) chip(fr, "cash", brl(tot) + " em gigs", false);
-    if (c.trip) chip(fr, "pin", "voo " + iata(c.trip.from, c.trip.a) + "→" + iata(c.trip.to, c.trip.b), false);
+    const fr = w.addStack(); fr.centerAlignContent(); fr.spacing = 5;
     if (c.tasks.length) chip(fr, c.late ? "box" : "check", c.tasks.length + " tarefa" + (c.tasks.length > 1 ? "s" : ""), c.late > 0);
+    if (c.lateP) chip(fr, "cash", brl(c.lateP), true); else if (c.pend) chip(fr, "cash", brl(c.pend), false);
+    if (c.trip) chip(fr, "pin", "voo " + iata(c.trip.from, c.trip.a) + "→" + iata(c.trip.to, c.trip.b), false);
   } else {
     w.setPadding(15, 16, 14, 10);
     const top = w.addStack();
