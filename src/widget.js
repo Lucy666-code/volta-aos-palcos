@@ -249,6 +249,84 @@ function zoomMap(S, c, label, deg) {
   if (label) { ctx.setTextAlignedCenter(); ctx.setFont(Font.heavySystemFont(19 * W)); ctx.setTextColor(new Color("#ffffff", 1)); ctx.drawTextInRect(label, new Rect(0, S * 0.70, S, 24 * W)); }
   return ctx.getImage();
 }
+/* ================= WIDGET MÉDIO · painel HUD desenhado inteiro (funciona em todos os modos de cor) ================= */
+function famWH(f) {
+  const w = Device.screenSize().width;
+  const T_ = w >= 430 ? [170, 364, 382] : w >= 414 ? [169, 360, 379] : w >= 390 ? [158, 338, 354] : w >= 375 ? [148, 321, 324] : [141, 292, 311];
+  return f === "small" ? [T_[0], T_[0]] : f === "large" ? [T_[1], T_[2]] : [T_[1], T_[0]];
+}
+function fit(t, maxW, fs, k) { t = String(t || ""); const n = Math.max(3, Math.floor(maxW / (fs * (k || 0.56)))); return t.length > n ? t.slice(0, n - 1).trim() + "…" : t; }
+function coord(ge) { if (!ge) return ""; const a = Math.abs(ge.la).toFixed(2) + "°" + (ge.la < 0 ? "S" : "N"), b = Math.abs(ge.lo).toFixed(2) + "°" + (ge.lo < 0 ? "W" : "E"); return a + "  " + b; }
+function drawMedium(c, img, W, H) {
+  const s = Math.min(3, Device.screenScale ? Device.screenScale() : 3), X = v => v * s;
+  const ctx = new DrawContext(); ctx.size = new Size(X(W), X(H)); ctx.opaque = false; ctx.respectScreenScale = false;
+  const AC = c.ac || "#3dff8f", wc = a => new Color("#ffffff", a), ac = a => new Color(AC, a);
+  const line = (x1, y1, x2, y2, col, lw) => { const p = new Path(); p.move(new Point(X(x1), X(y1))); p.addLine(new Point(X(x2), X(y2))); ctx.addPath(p); ctx.setStrokeColor(col); ctx.setLineWidth(X(lw)); ctx.strokePath(); };
+  const circ = (x, y, r, col, fill, lw) => { const R_ = new Rect(X(x - r), X(y - r), X(r * 2), X(r * 2)); if (fill) { ctx.setFillColor(col); ctx.fillEllipse(R_); } else { ctx.setStrokeColor(col); ctx.setLineWidth(X(lw || 1)); ctx.strokeEllipse(R_); } };
+  const rrect = (x, y, w, h, r, col, fill, lw) => { const p = new Path(); p.addRoundedRect(new Rect(X(x), X(y), X(w), X(h)), X(r), X(r)); ctx.addPath(p); if (fill) { ctx.setFillColor(col); ctx.fillPath(); } else { ctx.setStrokeColor(col); ctx.setLineWidth(X(lw || 1)); ctx.strokePath(); } };
+  const text = (t, x, y, w, fs, font, col, al) => { ctx.setFont(font(X(fs))); ctx.setTextColor(col); if (al === "r") ctx.setTextAlignedRight(); else if (al === "c") ctx.setTextAlignedCenter(); else ctx.setTextAlignedLeft(); ctx.drawTextInRect(String(t), new Rect(X(x), X(y), X(w), X(fs * 1.35))); };
+  const MONO = Font.boldMonospacedSystemFont, BOLD = Font.boldSystemFont, HEAVY = Font.heavySystemFont, MED = Font.mediumSystemFont;
+  /* ícones desenhados (linha fina, estilo do app) */
+  const ICON = {
+    cal: (x, y, z, col) => { rrect(x, y + z * 0.15, z, z * 0.85, z * 0.18, col, false, 1.1); line(x, y + z * 0.42, x + z, y + z * 0.42, col, 1.1); line(x + z * 0.3, y, x + z * 0.3, y + z * 0.25, col, 1.1); line(x + z * 0.7, y, x + z * 0.7, y + z * 0.25, col, 1.1); },
+    clock: (x, y, z, col) => { circ(x + z / 2, y + z / 2, z / 2, col, false, 1.1); line(x + z / 2, y + z / 2, x + z / 2, y + z * 0.22, col, 1.1); line(x + z / 2, y + z / 2, x + z * 0.72, y + z * 0.6, col, 1.1); },
+    pin: (x, y, z, col) => { circ(x + z / 2, y + z * 0.38, z * 0.34, col, false, 1.1); circ(x + z / 2, y + z * 0.38, z * 0.1, col, true); line(x + z * 0.26, y + z * 0.62, x + z / 2, y + z, col, 1.1); line(x + z * 0.74, y + z * 0.62, x + z / 2, y + z, col, 1.1); },
+    check: (x, y, z, col) => { rrect(x, y, z, z, z * 0.25, col, false, 1.1); const p = new Path(); p.move(new Point(X(x + z * 0.25), X(y + z * 0.52))); p.addLine(new Point(X(x + z * 0.43), X(y + z * 0.7))); p.addLine(new Point(X(x + z * 0.76), X(y + z * 0.32))); ctx.addPath(p); ctx.setStrokeColor(col); ctx.setLineWidth(X(1.3)); ctx.strokePath(); },
+    cash: (x, y, z, col) => { rrect(x, y + z * 0.18, z, z * 0.64, z * 0.12, col, false, 1.1); circ(x + z / 2, y + z / 2, z * 0.15, col, false, 1); },
+    radar: (x, y, z, col) => { circ(x + z / 2, y + z / 2, z / 2, col, false, 1); circ(x + z / 2, y + z / 2, z * 0.25, col, false, 1); circ(x + z / 2, y + z / 2, z * 0.08, col, true); line(x + z / 2, y + z / 2, x + z * 0.92, y + z * 0.2, col, 1); }
+  };
+  /* textura: grade de pontos e cantoneiras do HUD */
+  for (let yy = 7; yy < H; yy += 9) for (let xx = 7; xx < W; xx += 9) { ctx.setFillColor(wc(0.06)); ctx.fillEllipse(new Rect(X(xx - 0.45), X(yy - 0.45), X(0.9), X(0.9))); }
+  [[7, 7, 1, 1], [W - 7, 7, -1, 1], [7, H - 7, 1, -1], [W - 7, H - 7, -1, -1]].forEach(k => { line(k[0], k[1], k[0] + 10 * k[2], k[1], wc(0.45), 1.1); line(k[0], k[1], k[0], k[1] + 10 * k[3], wc(0.45), 1.1); });
+  /* ===== globo instrumentado (lado direito) ===== */
+  const gr = H * 0.335, gx = W - gr - 27, gy = H / 2 + 1;
+  for (let i = 8; i >= 1; i--) circ(gx, gy, gr * (1 + i * 0.04), ac(0.011), true);
+  circ(gx, gy, gr, wc(0.035), true);
+  // órbita: metade de trás
+  const orb = (front) => { const p = new Path(); let first = true; for (let i = 0; i <= 60; i++) { const a = (front ? 0 : Math.PI) + Math.PI * i / 60, ox = gx + Math.cos(a) * gr * 1.32, oy = gy + Math.sin(a) * gr * 0.34 - Math.cos(a) * gr * 0.1; if (!front && Math.hypot(ox - gx, oy - gy) < gr + 0.5) { first = true; continue; } const pt = new Point(X(ox), X(oy)); if (first) { p.move(pt); first = false; } else p.addLine(pt); } ctx.addPath(p); ctx.setStrokeColor(front ? wc(0.42) : wc(0.14)); ctx.setLineWidth(X(front ? 1.1 : 0.8)); ctx.strokePath(); };
+  orb(false);
+  if (img) { const k = gr * 2.75; ctx.drawImageInRect(img, new Rect(X(gx - k / 2), X(gy - k / 2), X(k), X(k))); }
+  else { const z = zoomMap(300, c, "", 90), k = gr * 2; ctx.drawImageInRect(z, new Rect(X(gx - k / 2), X(gy - k / 2), X(k), X(k))); }
+  circ(gx, gy, gr, wc(0.55), false, 1);
+  // anel de graduação
+  for (let d = 0; d < 360; d += 6) { const a = d * RAD, r1 = gr + 6, r2 = gr + (d % 30 === 0 ? 11 : 8.5); line(gx + Math.cos(a) * r1, gy + Math.sin(a) * r1, gx + Math.cos(a) * r2, gy + Math.sin(a) * r2, wc(d % 30 === 0 ? 0.55 : 0.22), d % 30 === 0 ? 1.1 : 0.8); }
+  // mira
+  [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(v => line(gx + v[0] * (gr + 14), gy + v[1] * (gr + 14), gx + v[0] * (gr + 19), gy + v[1] * (gr + 19), ac(0.9), 1.4));
+  // órbita: metade da frente, com um satélite
+  orb(true);
+  { const a = 0.35 * Math.PI, ox = gx + Math.cos(a) * gr * 1.32, oy = gy + Math.sin(a) * gr * 0.34 - Math.cos(a) * gr * 0.1; circ(ox, oy, 4, ac(0.25), true); circ(ox, oy, 1.8, wc(1), true); }
+  // leituras nos cantos da área do globo
+  const RX = W - 12;
+  if (c.next && c.next.ge) { const k = coord(c.next.ge).split("  "); text(k[0], RX - 52, H - 27, 52, 6.6, MONO, wc(0.55), "r"); text(k[1], RX - 52, H - 18, 52, 6.6, MONO, wc(0.55), "r"); }
+  text(c.gigs.length + (c.gigs.length === 1 ? " GIG" : " GIGS"), RX - 46, 11, 46, 6.8, MONO, wc(0.6), "r"); text("NO RADAR", RX - 46, 20, 46, 6.2, MONO, wc(0.4), "r");
+  /* ===== lado esquerdo ===== */
+  const x0 = 17, LW = gx - gr - 30 - x0;
+  ICON.radar(x0, 13, 9, ac(0.95)); text("RADAR DE FESTAS", x0 + 13, 13.2, LW, 7.8, MONO, wc(0.6));
+  const n = c.next ? dleft(c.next.at) : null;
+  if (n == null) { text("SEM GIG", x0, 31, LW, 26, HEAVY, wc(1)); }
+  else if (n <= 1) { text(n === 0 ? "HOJE" : "AMANHÃ", x0 - 1, 28, LW + 20, n === 0 ? 38 : 30, HEAVY, wc(1)); }
+  else {
+    const fs = n > 99 ? 40 : 44, nw = String(n).length * fs * 0.6;
+    text(String(n), x0 - 1, 24, nw + 10, fs, HEAVY, wc(1));
+    text("FALTAM", x0 + nw + 4, 36, 60, 7, MONO, wc(0.5)); text("DIAS", x0 + nw + 3, 45, 60, 12, MONO, ac(1));
+  }
+  // medidor de LEDs (VU) da contagem: acende conforme a gig chega (120 dias = vazio)
+  const segs = 20, gap = 1.6, sw = (LW - gap * (segs - 1)) / segs, lit = n == null ? 0 : Math.max(1, Math.round(segs * (1 - Math.min(n, 120) / 120)));
+  for (let i = 0; i < segs; i++) rrect(x0 + i * (sw + gap), 78, sw, 5, 1.2, i < lit ? ac(0.45 + 0.55 * i / segs) : wc(0.13), true);
+  // nome da gig + quando + onde
+  if (c.next) {
+    text(fit(c.next.t, LW + 14, 14, 0.5), x0, 89, LW + 40, 14, BOLD, wc(1));
+    ICON.cal(x0, 110, 8.5, wc(0.75)); text(semana(c.next.at) + ", " + dia(c.next.at), x0 + 12, 109.2, 80, 9.5, MED, wc(0.75));
+    const tx = x0 + 12 + (semana(c.next.at) + ", " + dia(c.next.at)).length * 5.2 + 8;
+    ICON.clock(tx, 110, 8.5, wc(0.75)); text(hora(c.next.at), tx + 12, 109.2, 40, 9.5, MED, wc(0.75));
+    ICON.pin(x0, 124, 8.5, wc(0.75)); text(fit(c.next.ge ? c.next.ge.n : c.next.loc || "", LW - 10, 9.5, 0.55), x0 + 12, 123.2, LW, 9.5, MED, wc(0.75));
+  } else text("Crie a próxima gig no app", x0, 92, LW + 30, 11, MED, wc(0.7));
+  // chips do dia (embaixo): tarefas e cachê
+  let cx_ = x0; const chip = (ic, t, warn) => { const w_ = t.length * 4.7 + 22; rrect(cx_, H - 21, w_, 14, 7, warn ? ac(0.0) : wc(0.08), true); rrect(cx_, H - 21, w_, 14, 7, warn ? new Color("#ff6b6b", 0.9) : wc(0.22), false, 0.8); ICON[ic](cx_ + 5, H - 18, 8, warn ? new Color("#ff6b6b", 1) : wc(0.85)); text(t, cx_ + 16, H - 19.6, w_, 8.4, BOLD, warn ? new Color("#ff6b6b", 1) : wc(0.9)); cx_ += w_ + 5; };
+  if (c.tasks.length) chip("check", c.tasks.length + " tarefa" + (c.tasks.length > 1 ? "s" : ""), c.late > 0);
+  if (c.lateP) chip("cash", brl(c.lateP), true); else if (c.pend) chip("cash", brl(c.pend), false);
+  return ctx.getImage();
+}
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
@@ -289,6 +367,10 @@ function build(c, fam, stale, img) {
     top.addSpacer(); globe(top, H - 84);
     w.addSpacer();
     gigLines(w, c, 13, 2);
+  } else if (f === "medium" && c) {
+    const wh = famWH("medium"); w.setPadding(0, 0, 0, 0);
+    const im = w.addImage(drawMedium(c, img, wh[0], wh[1])); im.imageSize = new Size(wh[0], wh[1]);
+    return w;
   } else if (f === "medium") {
     w.setPadding(13, 15, 12, 8);
     const row = w.addStack();
