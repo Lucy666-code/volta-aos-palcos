@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 12:46
+// Versão 2026-12-01 13:03
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -550,6 +550,61 @@ function statStrip(c, Wpt, Hpt) {
   cols.forEach((k, i) => { const x = i * cw; if (i) P.line(x, 6, x, Hpt - 6, wc(0.15), 0.7); P.text(k[0], x + 8, 4, cw - 10, 6, M, wc(0.5)); P.text(k[1], x + 8, 12, cw - 10, 11.5, HV, wc(1)); });
   return P.img();
 }
+/* ===== arte da rota sem bordas: costa em linha, terra em pontos, tudo some suave nas bordas (ou no círculo) ===== */
+function routeArt(Wpt, Hpt, c, tr, opt) {
+  opt = opt || {}; const P = pen(Wpt, Hpt), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, a = tr.a, b = tr.b, CIR = !!opt.circle;
+  const cx = Wpt / 2, cy = Hpt / 2, Rc = Math.min(Wpt, Hpt) / 2 - 1.5;
+  if (!a || !b) { P.text("✈", 0, Hpt / 2 - 10, Wpt, 16, HV, wc(1), "c"); return P.img(); }
+  const mid = midGe([a, b]), la0 = mid.la * RAD, lo0 = mid.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0);
+  const pr = (la, lo) => { la *= RAD; lo *= RAD; const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: cl * Math.sin(dl), y: -(ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
+  const A = pr(a.la, a.lo), B = pr(b.la, b.lo);
+  const dx = Math.max(Math.abs(A.x - B.x), 0.002), dy = Math.max(Math.abs(A.y - B.y), 0.002), dd = Math.hypot(dx, dy);
+  const k = CIR ? Math.min(Rc * 0.95 / dd, 9000) : Math.min((Wpt - 44) / dx, (Hpt - 22) / dy, 9000);
+  const ox = cx - (A.x + B.x) / 2 * k, oy = cy - (CIR ? 5 : 0) - (A.y + B.y) / 2 * k, X = p => ({ x: ox + p.x * k, y: oy + p.y * k, z: p.z });
+  // fator de borda: 1 no meio, 0 na borda (círculo ou retângulo com cantos suaves)
+  const fade = (x, y) => { if (CIR) { const r = Math.hypot(x - cx, y - cy) / Rc; return Math.max(0, Math.min(1, (0.97 - r) / 0.2)); } const e = Math.min(x, Wpt - x, y, Hpt - y); return Math.max(0, Math.min(1, e / 14)); };
+  // polígonos da terra na tela
+  const polys = [];
+  rings().forEach(Rg => { const pts = []; let ok = false; for (let j = 0; j < Rg.length; j += 2) { const q = pr(Rg[j] / RAD, Rg[j + 1] / RAD); if (q.z <= 0.15) continue; const s_ = X(q); pts.push(s_); if (s_.x > -20 && s_.x < Wpt + 20 && s_.y > -20 && s_.y < Hpt + 20) ok = true; } if (ok && pts.length > 2) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); polys.push({ pts, x0, x1, y0, y1 }); } });
+  const inside = (x, y) => polys.some(q => { if (x < q.x0 || x > q.x1 || y < q.y0 || y > q.y1) return false; let o = false; const Q = q.pts; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const u = Q[i], v = Q[j]; if ((u.y > y) !== (v.y > y) && x < (v.x - u.x) * (y - u.y) / (v.y - u.y) + u.x) o = !o; } return o; });
+  // grade leve
+  const gs = 5; for (let g = Math.round(mid.la / gs) * gs - 40; g <= mid.la + 40; g += gs) for (let lo = mid.lo - 60; lo < mid.lo + 60; lo += 1.5) { const p1 = X(pr(g, lo)), p2 = X(pr(g, lo + 1.5)), f = fade(p1.x, p1.y); if (f > 0 && p1.z > 0) P.line(p1.x, p1.y, p2.x, p2.y, wc(0.09 * f), 0.6); }
+  for (let g = Math.round(mid.lo / gs) * gs - 60; g <= mid.lo + 60; g += gs) for (let la = mid.la - 40; la < mid.la + 40; la += 1.5) { const p1 = X(pr(la, g)), p2 = X(pr(la + 1.5, g)), f = fade(p1.x, p1.y); if (f > 0 && p1.z > 0) P.line(p1.x, p1.y, p2.x, p2.y, wc(0.09 * f), 0.6); }
+  // terra em pontos (textura)
+  const st = CIR ? 2.6 : 3;
+  for (let y = st / 2; y < Hpt; y += st) for (let x = st / 2; x < Wpt; x += st) { const f = fade(x, y); if (f <= 0) continue; if (inside(x, y)) P.circ(x, y, CIR ? 0.6 : 0.7, wc(0.45 * f), true); }
+  // costa
+  polys.forEach(q => { const Q = q.pts; for (let i = 0; i < Q.length; i++) { const u = Q[i], v = Q[(i + 1) % Q.length], f = Math.min(fade(u.x, u.y), fade(v.x, v.y)); if (f > 0 && Math.hypot(u.x - v.x, u.y - v.y) < 40) P.line(u.x, u.y, v.x, v.y, wc(0.9 * f), CIR ? 0.9 : 1.1); } });
+  // rota levantada + brilho
+  const pa = X(A), pb = X(B), L = Math.hypot(pb.x - pa.x, pb.y - pa.y), nx = -(pb.y - pa.y) / (L || 1), ny = (pb.x - pa.x) / (L || 1), sgn = ny > 0 ? -1 : 1, lift = L * 0.28;
+  const curve = t => ({ x: pa.x + (pb.x - pa.x) * t + nx * sgn * lift * Math.sin(Math.PI * t), y: pa.y + (pb.y - pa.y) * t + ny * sgn * lift * Math.sin(Math.PI * t) });
+  for (let i = 0; i < 40; i++) { const p1 = curve(i / 40), p2 = curve((i + 1) / 40); P.line(p1.x, p1.y, p2.x, p2.y, wc(0.18), CIR ? 3.4 : 4.2); }
+  for (let i = 0; i < 40; i += 2) { const p1 = curve(i / 40), p2 = curve((i + 1) / 40); P.line(p1.x, p1.y, p2.x, p2.y, wc(1), CIR ? 1.5 : 1.8); }
+  // avião
+  const t0 = 0.5, p0 = curve(t0), p1 = curve(t0 + 0.02), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), z = CIR ? 5.5 : 6.5;
+  P.circ(p0.x, p0.y, z + 2.5, new Color("#000000", 0.75), true); P.circ(p0.x, p0.y, z + 2.5, wc(0.5), false, 0.8);
+  const tri = new Path(), pt = (dx, dy) => new Point(P.X(p0.x + Math.cos(ang) * dx - Math.sin(ang) * dy), P.X(p0.y + Math.sin(ang) * dx + Math.cos(ang) * dy));
+  tri.move(pt(z, 0)); tri.addLine(pt(-z * 0.75, z * 0.65)); tri.addLine(pt(-z * 0.35, 0)); tri.addLine(pt(-z * 0.75, -z * 0.65)); tri.closeSubpath(); P.ctx.addPath(tri); P.ctx.setFillColor(wc(1)); P.ctx.fillPath();
+  // pontos de partida e chegada + códigos
+  [[pa, pb, iata(tr.from, a)], [pb, pa, iata(tr.to, b)]].forEach(e => {
+    const p = e[0], o = e[1]; [7, 4.5].forEach((r, j) => P.circ(p.x, p.y, r, wc(j ? 0.6 : 0.25), !j)); P.circ(p.x, p.y, 2.6, wc(1), true);
+    if (opt.codes === false) return;
+    const ux = (p.x - o.x) / (L || 1), uy = (p.y - o.y) / (L || 1), fs = CIR ? 9 : 11, tw = fs * 2.2, th = fs + 3;
+    let lx = p.x + ux * 9 - tw / 2 + (ux > 0 ? tw / 2 : -tw / 2), ly = p.y + uy * 9 - th / 2;
+    lx = Math.max(2, Math.min(Wpt - tw - 2, lx)); ly = Math.max(2, Math.min(Hpt - th - 2, ly));
+    if (CIR) { const qx = lx + tw / 2, qy = ly + th / 2, r = Math.hypot(qx - cx, qy - cy); if (r > Rc - 14) { lx -= (qx - cx) * (r - Rc + 14) / r; ly -= (qy - cy) * (r - Rc + 14) / r; } }
+    P.rrect(lx, ly, tw, th, 3, new Color("#000000", 0.7), true);
+    P.text(e[2], lx, ly + 1, tw, fs, M, wc(1), "c");
+  });
+  if (CIR) {
+    for (let d = 0; d < 360; d += 6) { const an = d * RAD, Mj = d % 30 === 0, r1 = Rc - 0.4, r2 = Rc - (Mj ? 5 : 2.8); P.line(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1, cx + Math.cos(an) * r2, cy + Math.sin(an) * r2, wc(Mj ? 0.75 : 0.32), Mj ? 1.1 : 0.7); }
+    P.circ(cx, cy, Rc, wc(0.8), false, 1.3);
+    if (opt.label) { const fs = 9.5; P.rrect(cx - 16, Hpt - 17, 32, 12, 6, new Color("#000000", 0.8), true); P.rrect(cx - 16, Hpt - 17, 32, 12, 6, wc(0.5), false, 0.7); P.text(opt.label, cx - 16, Hpt - 16.2, 32, fs, HV, wc(1), "c"); }
+  }
+  return P.img();
+}
+function km(a, b) { return a && b ? Math.round(gcDist(a, b) * 6371) : 0; }
+function flyTime(k) { if (!k) return ""; const m = Math.round((k / 780 + 0.55) * 60 / 5) * 5; return Math.floor(m / 60) + "h" + (m % 60 ? pad(m % 60) : ""); }
 function badge(n, z, hot, AC) { const P = pen(z, z); P.circ(z / 2, z / 2, z / 2 - 0.5, hot ? new Color(AC, 1) : wc(0.9), true); P.text(String(n), 0, z / 2 - z * 0.33, z, z * 0.56, Font.boldMonospacedSystemFont, new Color("#000000", 1), "c"); return P.img(); }
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
@@ -562,6 +617,13 @@ function build(c, fam, stale, img) {
     return w;
   }
   const prm = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
+  if (fam === "accessoryCircular" && /voo/.test(prm)) {
+    w.addAccessoryWidgetBackground = true; const tr = c && c.trip;
+    const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer();
+    if (tr) { const nd = dleft(tr.at); v.addImage(routeArt(72, 72, c, tr, { circle: true, label: nd === 0 ? "HOJE" : nd + "D" })).imageSize = new Size(72, 72); }
+    else { const a = v.addText("✈"); a.font = Font.heavySystemFont(20); const b = v.addText("sem voo"); b.font = Font.systemFont(9); }
+    v.addSpacer(); s.addSpacer(); return w;
+  }
   if (fam === "accessoryCircular" && /tarefa|task/.test(prm)) {
     w.addAccessoryWidgetBackground = true;
     const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(circTasks(c)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
@@ -597,15 +659,17 @@ function build(c, fam, stale, img) {
   try { w.backgroundImage = frameBg(f); } catch (e) { }
   if (!c) return w;
   if (f === "small" && /voo/.test(prm)) {
-    const tr = c.trip; w.setPadding(10, 10, 10, 10);
-    if (!tr) { const hh = w.addStack(); hh.spacing = 4; T(hh, "✈", 9, new Color(c.ac), "b"); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono"); w.addSpacer(); T(w, "Sem voo", 16, WH, "h"); T(w, "Cadastre em Gigs › Logística", 10, MU); w.addSpacer(); }
-    else {
-      const im = w.addImage(wideRoute(W - 20, 82, c, tr, false)); im.imageSize = new Size(W - 20, 82);
-      w.addSpacer(6);
-      const fl = T(w, [tr.air, tr.flight].filter(Boolean).join(" ") || (tr.kind || "Viagem"), 13, WH, "b"); fl.lineLimit = 1; fl.minimumScaleFactor = 0.7;
-      w.addSpacer(1); const d2 = T(w, dia(tr.at) + " · " + (tr.board ? "embarque " + tr.board : hora(tr.at)), 10.5, MU); d2.lineLimit = 1; d2.minimumScaleFactor = 0.8;
-      w.addSpacer(); const nd = dleft(tr.at); T(w, nd === 0 ? "● EMBARQUE HOJE" : "● EM " + nd + (nd === 1 ? " DIA" : " DIAS"), 9, new Color(c.ac), "mono");
-    }
+    const tr = c.trip; w.setPadding(11, 12, 11, 12);
+    const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icon("radar", 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono"); hh.addSpacer();
+    if (!tr) { w.addSpacer(); T(w, "Sem voo", 17, WH, "h"); w.addSpacer(2); const x = T(w, "Cadastre em Gigs › Logística", 10, MU); x.lineLimit = 2; w.addSpacer(); return w; }
+    const nd = dleft(tr.at), b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, nd === 0 ? "HOJE" : nd + "D", 8, new Color(c.ac), "mono");
+    w.addSpacer(2);
+    const im = w.addImage(routeArt(W - 24, 70, c, tr, { codes: false })); im.imageSize = new Size(W - 24, 70);
+    w.addSpacer(3);
+    const rr = w.addStack(); rr.centerAlignContent(); rr.spacing = 6; const a1 = T(rr, iata(tr.from, tr.a), 20, WH, "mono"); T(rr, "→", 13, MU, "b"); const a2 = T(rr, iata(tr.to, tr.b), 20, WH, "mono");
+    const fl = [tr.air, tr.flight].filter(Boolean).join(" "), k_ = km(tr.a, tr.b);
+    const l2 = T(w, fl || (k_ ? k_.toLocaleString("pt-BR") + " km · ~" + flyTime(k_) + " de voo" : (tr.kind || "Viagem")), 9.5, MU); l2.lineLimit = 1; l2.minimumScaleFactor = 0.75;
+    w.addSpacer(2); rowIcon(w, "cal", dia(tr.at) + " · " + (tr.board ? "embarque " + tr.board : hora(tr.at)), 9);
   } else if (f === "small") {
     w.setPadding(12, 12, 11, 10);
     const top = w.addStack(); top.centerAlignContent();
