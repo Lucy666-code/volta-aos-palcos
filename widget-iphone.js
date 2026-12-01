@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 13:03
+// Versão 2026-12-01 13:25
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -79,13 +79,13 @@ async function load() {
   if (!Keychain.contains(KC)) throw new Error("setup");
   const c = readCode(Keychain.get(KC)); if (!c) throw new Error("setup");
   TK = await token(c);
-  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-'"), TK);
+  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-'"), TK);
   FILES = L.files || [];
   const fd = FILES.filter(f => f.name === "volta-aos-palcos-dados.json")[0];
   if (!fd) throw new Error("sync");
   let d = await api("https://www.googleapis.com/drive/v3/files/" + fd.id + "?alt=media", TK);
   let G = (readJ(CACHE) || {}).G || [];
-  if (Date.now() - T0 < 7000) try {
+  if (Date.now() - T0 < 5000) try {
     const a = new Date(), b = new Date(Date.now() + 200 * 864e5);
     const E = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=40&fields=items(summary,start,location)&q=GIG&timeMin=" + encodeURIComponent(a.toISOString()) + "&timeMax=" + encodeURIComponent(b.toISOString()), TK);
     G = (E.items || []).filter(e => /\bgig\b/i.test(e.summary || "") && e.start && e.start.dateTime)
@@ -100,8 +100,8 @@ async function load() {
 async function getImg() {
   const k = Math.floor(Date.now() / (15 * 60e3)) % 4, nm = "volta-aos-palcos-g-" + k + ".png", p = imgPath(k), meta = readJ(IMGMETA) || {};
   const f = FILES.filter(x => x.name === nm)[0];
-  if (f && TK && meta[nm] !== f.modifiedTime && Date.now() - T0 < 13000) {
-    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; FM.writeString(IMGMETA, JSON.stringify(meta)); return im; } catch (e) { }
+  if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 10000) {
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 6; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; FM.writeString(IMGMETA, JSON.stringify(meta)); return im; } catch (e) { }
   }
   if (FM.fileExists(p)) return FM.readImage(p);
   for (let j = 0; j < 4; j++) { const q = imgPath(j); if (FM.fileExists(q)) return FM.readImage(q); }
@@ -114,7 +114,8 @@ function loc(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + p
 function today() { return loc(new Date()).slice(0, 10); }
 function dleft(at) { return Math.max(0, Math.round((new Date(at.slice(0, 10) + "T12:00") - new Date(today() + "T12:00")) / 864e5)); }
 function brl(v) { return "R$ " + Math.round(+v || 0).toLocaleString("pt-BR"); }
-function dia(at) { const d = new Date(at); return d.getDate() + " " + MES[d.getMonth()]; }
+function pd(at) { at = String(at || ""); return new Date(at.length >= 16 ? at.slice(0, 16) : at.slice(0, 10) + "T12:00"); }
+function dia(at) { const d = pd(at); return isNaN(d) ? "" : d.getDate() + " " + MES[d.getMonth()]; }
 function limpa(t, ge) {
   let s = String(t || "").trim();
   if (ge) { const k = ge.k || [nz(ge.n)]; const m = s.match(/^(.*?)\s*[\/\-–·,|]\s*([^\/\-–·,|]+)$/); if (m && k.indexOf(nz(m[2]).trim()) >= 0) s = m[1].trim(); }
@@ -133,8 +134,10 @@ function compute(D) {
   const S = D || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
   let all = (S.gigs || []).filter(g => g.at).map(g => ({ t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "", val: +g.val || 0 }));
   all.forEach(g => seen[g.at] = 1);
-  (D.G || []).forEach(g => { if (!seen[g.at]) all.push(g); });
-  if (cfg.gig && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cfg.gig)) all.push({ t: cfg.place || "Volta aos palcos", at: cfg.gig.slice(0, 16), loc: cfg.place || "" });
+  const kk = g => g.at.slice(0, 10) + nz(String(g.t || "").replace(/\bgig\b/ig, "")).replace(/[^a-z0-9]/g, "");
+  all.forEach(g => seen[kk(g)] = 1);
+  (D.G || []).forEach(g => { if (!seen[g.at] && !seen[kk(g)]) all.push(Object.assign({}, g)); });
+  if (cfg.gig && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cfg.gig) && !all.some(g => g.at.slice(0, 10) === cfg.gig.slice(0, 10))) all.push({ t: cfg.place || "Volta aos palcos", at: cfg.gig.slice(0, 16), loc: cfg.place || "" });
   all.forEach(g => { g.ge = look(g.loc) || look(g.t); g.t = limpa(g.t, g.ge); });
   all.sort((a, b) => a.at < b.at ? -1 : 1);
   const gigs = all.filter(g => g.at >= now), co = {};
@@ -142,7 +145,8 @@ function compute(D) {
   const tasks = (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).sort((a, b) => (a.due + (a.tm || "")) < (b.due + (b.tm || "")) ? -1 : 1);
   let pend = 0, lateP = 0;
   (S.pay || []).forEach(p => { if (p.st === "Recebido") return; const v = Math.max(0, +p.val || 0), s = Math.min(v, Math.max(0, +p.sinal || 0)); pend += v - s; if (p.date && p.date < td) lateP += v - s; });
-  const now_ = loc(new Date()), trip = (S.trips || []).filter(t => t.at && t.at.slice(0, 16) >= now_.slice(0, 16) || (t.at && t.at.slice(0, 10) === td))[0] || null;
+  const now_ = loc(new Date()), tl_ = (S.trips || []).filter(t => t.at), fut_ = tl_.filter(t => t.at.slice(0, 16) >= now_), hj_ = tl_.filter(t => t.at.slice(0, 10) === td);
+  const trip = fut_.find(t => t.at.slice(0, 10) === td) || fut_[0] || hj_[hj_.length - 1] || null;
   if (trip) { trip.a = look(trip.from); trip.b = look(trip.to); }
   return { trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
@@ -155,8 +159,8 @@ function T(st, s, size, color, kind) {
   t.textColor = color;
   return t;
 }
-function hora(at) { const d = new Date(at); return pad(d.getHours()) + "h" + (d.getMinutes() ? pad(d.getMinutes()) : ""); }
-function semana(at) { const d = new Date(at); return DIAS[d.getDay()]; }
+function hora(at) { const d = pd(at); return isNaN(d) ? "" : pad(d.getHours()) + "h" + (d.getMinutes() ? pad(d.getMinutes()) : ""); }
+function semana(at) { const d = pd(at); return isNaN(d) ? "" : DIAS[d.getDay()]; }
 /* contagem grande: "103 DIAS", "AMANHÃ", "HOJE" com relógio */
 function big(st, c, size) {
   const A = new Color(c.ac);
@@ -235,12 +239,16 @@ function zoomMap(S, c, label, deg, faint, center) {
   const st = full ? 2.6 : Math.max(0.18, deg * 0.042), lr = full ? 180 : ext;
   let k = 0;
   for (let la = Math.max(-84, g0.la - lr); la <= Math.min(84, g0.la + lr); la += st) {
-    const cosla = Math.cos(la * RAD), stl = st / Math.max(0.2, cosla);
+    const cosla = Math.cos(la * RAD), stl = st / Math.max(0.2, cosla), LR = la * RAD, xs = [];
+    // linha de varredura: onde a terra começa e termina nesta latitude (uma conta por linha, não por ponto)
+    for (const q of near) { if (LR < q.a0 || LR > q.a1) continue; const A = q.A; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ya = A[i], yb = A[j]; if ((ya > LR) !== (yb > LR)) xs.push(((A[j + 1] - A[i + 1]) * (LR - ya) / (yb - ya) + A[i + 1]) / RAD); } }
+    xs.sort((u, v) => u - v);
+    const isLand = L => { let n_ = 0; for (let i = 0; i < xs.length && xs[i] < L; i++) n_++; return n_ % 2 === 1; };
     for (let lo = g0.lo - lr; lo <= g0.lo + lr; lo += stl) {
       const p = P(la * RAD, lo * RAD); if (!inC(p, 1.5 * W)) continue; k++;
       const dz = full ? p.z : 1 - Math.hypot(p.x - H, p.y - H) / Rc;
       let L = lo; while (L > 180) L -= 360; while (L < -180) L += 360;
-      if (land(la * RAD, L * RAD)) dot(p.x, p.y, (full ? 0.75 + 0.85 * p.z : 1.05 + 0.35 * dz) * W, 0.28 + 0.62 * dz);
+      if (isLand(L)) dot(p.x, p.y, (full ? 0.75 + 0.85 * p.z : 1.05 + 0.35 * dz) * W, 0.28 + 0.62 * dz);
       else if (k % 3 === 0) dot(p.x, p.y, 0.45 * W, 0.05 + 0.1 * dz);
     }
   }
@@ -363,7 +371,12 @@ function rowIcon(st, ic, t, size, col) { const r = st.addStack(); r.centerAlignC
 function countBig(st, c, fs) {
   const n = c.next ? dleft(c.next.at) : null, r = st.addStack(); r.bottomAlignContent(); r.spacing = 5;
   if (n == null) { const a = T(r, "SEM GIG", fs * 0.6, WH, "h"); a.lineLimit = 1; return; }
-  if (n <= 1) { const a = T(r, n === 0 ? "HOJE" : "AMANHÃ", fs * (n === 0 ? 0.85 : 0.7), WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (n === 0 && new Date(c.next.at) > new Date()) { const d = r.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs * 0.3); d.textColor = new Color(c.ac); } return; }
+  if (n <= 1) {
+    const a = T(r, n === 0 ? "HOJE" : "AMANHÃ", fs <= 34 ? (n === 0 ? 20 : 15) : fs * (n === 0 ? 0.8 : 0.62), WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5;
+    if (n === 0 && new Date(c.next.at) > new Date()) { const q = st.addStack(); q.centerAlignContent(); q.spacing = 4; T(q, "EM", fs * 0.2, MU2, "mono"); const d = q.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs * 0.3); d.textColor = new Color(c.ac); d.lineLimit = 1; }
+    else if (n === 0) T(st, "AGORA", fs * 0.24, new Color(c.ac), "mono");
+    return;
+  }
   const a = T(r, String(n), fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5;
   const v = r.addStack(); v.layoutVertically(); T(v, "FALTAM", fs * 0.17, MU2, "mono"); T(v, "DIAS", fs * 0.29, new Color(c.ac), "mono"); v.addSpacer(fs * 0.12);
 }
@@ -429,7 +442,8 @@ function routeMap(Spt, c, tr) {
   const pts = gcPts(a, b, 40).map(q => { const p = pj(q.la, q.lo), lift = 1 + 0.18 * Math.sin(Math.PI * q.t) * Math.min(1, d / 20); return { x: Spt / 2 + (p.x - Spt / 2) * lift, y: Spt / 2 + (p.y - Spt / 2) * lift, t: q.t }; });
   for (let i = 0; i + 1 < pts.length; i += 2) P.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, wc(0.95), 1.4 * W * 1.2);
   // avião no começo da rota, apontando pro destino
-  const k = 7, p0 = pts[k], p1 = pts[k + 1], ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), z = 7 * W;
+  if (pts.length < 3) return P.img();
+  const k = Math.min(7, pts.length - 2), p0 = pts[k], p1 = pts[k + 1], ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), z = 7 * W;
   const tri = new Path(), pt = (dx, dy) => new Point(P.X(p0.x + Math.cos(ang) * dx - Math.sin(ang) * dy), P.X(p0.y + Math.sin(ang) * dx + Math.cos(ang) * dy));
   tri.move(pt(z, 0)); tri.addLine(pt(-z * 0.7, z * 0.62)); tri.addLine(pt(-z * 0.35, 0)); tri.addLine(pt(-z * 0.7, -z * 0.62)); tri.closeSubpath(); P.ctx.addPath(tri); P.ctx.setFillColor(wc(1)); P.ctx.fillPath();
   [[pts[0], iata(tr.from, a)], [pts[pts.length - 1], iata(tr.to, b)]].forEach((e, i) => { P.circ(e[0].x, e[0].y, 6 * W, wc(0.3), true); P.circ(e[0].x, e[0].y, 3 * W, wc(1), true); P.text(e[1], e[0].x - 20 * W, e[0].y + (i ? 6 : -17) * W, 40 * W, 9 * W, Font.boldMonospacedSystemFont, wc(1), "c"); });
@@ -509,7 +523,7 @@ function wideRoute(Wpt, Hpt, c, tr, over) {
   for (let g = -80; g <= 80; g += 5) { const pts = []; for (let lo = mid.lo - 60; lo <= mid.lo + 60; lo += 2) pts.push(X(pr(g, lo))); for (let i = 0; i + 1 < pts.length; i++) if (pts[i].z > 0) P.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, wc(0.07), 0.6); }
   for (let g = Math.round(mid.lo / 5) * 5 - 60; g <= mid.lo + 60; g += 5) { const pts = []; for (let la = -80; la <= 80; la += 2) pts.push(X(pr(la, g))); for (let i = 0; i + 1 < pts.length; i++) if (pts[i].z > 0) P.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, wc(0.07), 0.6); }
   // rota: arco grosso levantado
-  const pa = X(A), pb = X(B), L = Math.hypot(pb.x - pa.x, pb.y - pa.y), nx = -(pb.y - pa.y) / (L || 1), ny = (pb.x - pa.x) / (L || 1), sgn = ny > 0 ? -1 : 1, lift = Math.min(Hpt * 0.28, L * 0.25);
+  const pa = X(A), pb = X(B), L = Math.hypot(pb.x - pa.x, pb.y - pa.y) || 1, nx = -(pb.y - pa.y) / L, ny = (pb.x - pa.x) / L, sgn = ny > 0 ? -1 : 1, lift = Math.min(Hpt * 0.28, L * 0.25);
   const curve = t => ({ x: pa.x + (pb.x - pa.x) * t + nx * sgn * lift * Math.sin(Math.PI * t), y: pa.y + (pb.y - pa.y) * t + ny * sgn * lift * Math.sin(Math.PI * t) });
   for (let i = 0; i < 30; i++) { if (i % 2) continue; const p1 = curve(i / 30), p2 = curve((i + 1) / 30); P.line(p1.x, p1.y, p2.x, p2.y, wc(1), 2); }
   // avião
@@ -526,6 +540,7 @@ function wideRoute(Wpt, Hpt, c, tr, over) {
     const dirs = [[ux, uy], [-uy, ux], [uy, -ux], [ux * 0.7 - uy * 0.7, uy * 0.7 + ux * 0.7], [ux * 0.7 + uy * 0.7, uy * 0.7 - ux * 0.7], [-ux, -uy]];
     let best = null;
     for (const d of dirs) { const cx = p.x + d[0] * 30, cy = p.y + d[1] * 19, bx = cx - 25, by = cy - 11; const inB = bx >= 1 && by >= 1 && bx + 50 <= Wpt - 1 && by + 22 <= Hpt - 1, hit = boxes.some(q => bx < q[0] + 52 && bx + 52 > q[0] && by < q[1] + 24 && by + 24 > q[1]); if (inB && !hit) { best = [bx, by]; break; } if (!best && !hit) best = [Math.max(1, Math.min(Wpt - 51, bx)), Math.max(1, Math.min(Hpt - 23, by))]; }
+    if (!best) best = [Math.max(1, Math.min(Wpt - 51, p.x - 25)), Math.max(1, Math.min(Hpt - 23, p.y + 8))];
     const lx = best[0], ly = best[1]; boxes.push([lx, ly]);
     P.rrect(lx, ly, 50, 22, 5, new Color("#000000", 0.6), true);
     P.text(e[2], lx, ly + 1, 50, 12, HV, wc(1), "c"); P.text(String(e[3]).toUpperCase().slice(0, 12), lx, ly + 14, 50, 5.6, M, wc(0.8), "c");
@@ -555,8 +570,10 @@ function routeArt(Wpt, Hpt, c, tr, opt) {
   opt = opt || {}; const P = pen(Wpt, Hpt), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, a = tr.a, b = tr.b, CIR = !!opt.circle;
   const cx = Wpt / 2, cy = Hpt / 2, Rc = Math.min(Wpt, Hpt) / 2 - 1.5;
   if (!a || !b) { P.text("✈", 0, Hpt / 2 - 10, Wpt, 16, HV, wc(1), "c"); return P.img(); }
-  const mid = midGe([a, b]), la0 = mid.la * RAD, lo0 = mid.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0);
-  const pr = (la, lo) => { la *= RAD; lo *= RAD; const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: cl * Math.sin(dl), y: -(ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
+  const mid = midGe([a, b]), la0 = mid.la * RAD, lo0 = mid.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0), FAR = gcDist(a, b) > 55 * RAD;
+  const wrapL = v => { while (v > Math.PI) v -= 2 * Math.PI; while (v < -Math.PI) v += 2 * Math.PI; return v; };
+  const pr = FAR ? (la, lo) => ({ x: wrapL(lo * RAD - lo0), y: -la * RAD, z: 1 })
+    : (la, lo) => { la *= RAD; lo *= RAD; const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: cl * Math.sin(dl), y: -(ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
   const A = pr(a.la, a.lo), B = pr(b.la, b.lo);
   const dx = Math.max(Math.abs(A.x - B.x), 0.002), dy = Math.max(Math.abs(A.y - B.y), 0.002), dd = Math.hypot(dx, dy);
   const k = CIR ? Math.min(Rc * 0.95 / dd, 9000) : Math.min((Wpt - 44) / dx, (Hpt - 22) / dy, 9000);
@@ -565,11 +582,11 @@ function routeArt(Wpt, Hpt, c, tr, opt) {
   const fade = (x, y) => { if (CIR) { const r = Math.hypot(x - cx, y - cy) / Rc; return Math.max(0, Math.min(1, (0.97 - r) / 0.2)); } const e = Math.min(x, Wpt - x, y, Hpt - y); return Math.max(0, Math.min(1, e / 14)); };
   // polígonos da terra na tela
   const polys = [];
-  rings().forEach(Rg => { const pts = []; let ok = false; for (let j = 0; j < Rg.length; j += 2) { const q = pr(Rg[j] / RAD, Rg[j + 1] / RAD); if (q.z <= 0.15) continue; const s_ = X(q); pts.push(s_); if (s_.x > -20 && s_.x < Wpt + 20 && s_.y > -20 && s_.y < Hpt + 20) ok = true; } if (ok && pts.length > 2) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); polys.push({ pts, x0, x1, y0, y1 }); } });
+  rings().forEach(Rg => { const pts = []; let ok = false, jump = false, px_ = null; for (let j = 0; j < Rg.length; j += 2) { const q = pr(Rg[j] / RAD, Rg[j + 1] / RAD); if (q.z <= 0.15 && !FAR) { if (q.z <= 0) continue; } if (FAR && px_ != null && Math.abs(q.x - px_) > Math.PI) jump = true; px_ = q.x; const s_ = X(q); pts.push(s_); if (s_.x > -20 && s_.x < Wpt + 20 && s_.y > -20 && s_.y < Hpt + 20) ok = true; } if (jump) return; if (ok && pts.length > 2) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); polys.push({ pts, x0, x1, y0, y1 }); } });
   const inside = (x, y) => polys.some(q => { if (x < q.x0 || x > q.x1 || y < q.y0 || y > q.y1) return false; let o = false; const Q = q.pts; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const u = Q[i], v = Q[j]; if ((u.y > y) !== (v.y > y) && x < (v.x - u.x) * (y - u.y) / (v.y - u.y) + u.x) o = !o; } return o; });
   // grade leve
-  const gs = 5; for (let g = Math.round(mid.la / gs) * gs - 40; g <= mid.la + 40; g += gs) for (let lo = mid.lo - 60; lo < mid.lo + 60; lo += 1.5) { const p1 = X(pr(g, lo)), p2 = X(pr(g, lo + 1.5)), f = fade(p1.x, p1.y); if (f > 0 && p1.z > 0) P.line(p1.x, p1.y, p2.x, p2.y, wc(0.09 * f), 0.6); }
-  for (let g = Math.round(mid.lo / gs) * gs - 60; g <= mid.lo + 60; g += gs) for (let la = mid.la - 40; la < mid.la + 40; la += 1.5) { const p1 = X(pr(la, g)), p2 = X(pr(la + 1.5, g)), f = fade(p1.x, p1.y); if (f > 0 && p1.z > 0) P.line(p1.x, p1.y, p2.x, p2.y, wc(0.09 * f), 0.6); }
+  const gs = FAR ? 30 : 5; for (let g = Math.round(mid.la / gs) * gs - (FAR ? 90 : 40); g <= mid.la + (FAR ? 90 : 40); g += gs) for (let lo = mid.lo - (FAR ? 180 : 60); lo < mid.lo + (FAR ? 180 : 60); lo += 1.5) { const p1 = X(pr(g, lo)), p2 = X(pr(g, lo + 1.5)), f = fade(p1.x, p1.y); if (f > 0 && p1.z > 0) P.line(p1.x, p1.y, p2.x, p2.y, wc(0.09 * f), 0.6); }
+  for (let g = Math.round(mid.lo / gs) * gs - (FAR ? 180 : 60); g <= mid.lo + (FAR ? 180 : 60); g += gs) for (let la = mid.la - (FAR ? 85 : 40); la < mid.la + (FAR ? 85 : 40); la += 1.5) { const p1 = X(pr(la, g)), p2 = X(pr(la + 1.5, g)), f = fade(p1.x, p1.y); if (f > 0 && p1.z > 0) P.line(p1.x, p1.y, p2.x, p2.y, wc(0.09 * f), 0.6); }
   // terra em pontos (textura)
   const st = CIR ? 2.6 : 3;
   for (let y = st / 2; y < Hpt; y += st) for (let x = st / 2; x < Wpt; x += st) { const f = fade(x, y); if (f <= 0) continue; if (inside(x, y)) P.circ(x, y, CIR ? 0.6 : 0.7, wc(0.45 * f), true); }
@@ -731,11 +748,11 @@ function build(c, fam, stale, img) {
     const h = w.addStack(); h.centerAlignContent(); h.spacing = 5; const hi = h.addImage(icon("check", 9, 0.6)); hi.imageSize = new Size(9, 9); T(h, "HOJE", 8.5, MU, "mono"); if (c.late) { h.addSpacer(3); T(h, c.late + " ATRASADA" + (c.late > 1 ? "S" : ""), 8.5, RED, "mono"); }
     w.addSpacer(5);
     if (!c.tasks.length) T(w, "Nada pendente, dia livre", 12, MU);
-    c.tasks.slice(0, more.length ? 2 : 4).forEach(t => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; const i = r.addImage(icon("box", 10, t.due < today() ? 0.95 : 0.6, t.due < today() ? "#ff6b6b" : "#ffffff")); i.imageSize = new Size(10, 10); const x = T(r, t.title + (t.tm ? " · " + t.tm : ""), 12, WH); x.lineLimit = 1; w.addSpacer(4); });
+    c.tasks.slice(0, more.length ? 1 : 3).forEach(t => { const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; const i = r.addImage(icon("box", 10, t.due < today() ? 0.95 : 0.6, t.due < today() ? "#ff6b6b" : "#ffffff")); i.imageSize = new Size(10, 10); const x = T(r, t.title + (t.tm ? " · " + t.tm : ""), 12, WH); x.lineLimit = 1; w.addSpacer(4); });
     w.addSpacer();
     chips2(w, c, 4);
   }
-  if (stale) { w.addSpacer(2); T(w, "sem internet · dados das " + new Date(stale).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), 8, MU2); }
+  if (stale) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); }
   return w;
 }
 function msg(fam, t, s, img) {
@@ -755,7 +772,7 @@ async function main() {
   if (config.runsInApp && !(await setup(false))) return;
   let D = null, stale = 0, err = "";
   try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(11000, false, () => no(new Error("rede"))))]); }
-  catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
+  catch (e) { err = String(e && e.message || e); if (!/^(setup|login|origem|sync)$/.test(err)) { D = readJ(CACHE); if (D) stale = D.t; } }
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   let w;
