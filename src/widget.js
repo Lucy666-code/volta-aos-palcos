@@ -17,6 +17,8 @@ const imgPath = k => FM.joinPath(DIR, "vp-g-" + k + ".png");
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const CITIES_S = "__CITIES__";
+const RINGS_S = "__RINGS__";
+const RAD = Math.PI / 180;
 
 /* ================= configuração (1ª vez) ================= */
 async function aviso(t, m) { const a = new Alert(); a.title = t; a.message = m; a.addAction("OK"); await a.presentAlert(); }
@@ -119,7 +121,7 @@ function nz(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
 let CT = null;
 function look(t) {
   t = nz(t); if (!t) return null;
-  if (!CT) CT = CITIES_S.split("|").map(x => { const p = x.split(";"), n = p[0].split("/"); return { n: n[0], k: n.map(nz), co: p[3] || "" }; });
+  if (!CT) CT = CITIES_S.split("|").map(x => { const p = x.split(";"), n = p[0].split("/"); return { n: n[0], k: n.map(nz), la: +p[1], lo: +p[2], co: p[3] || "" }; });
   let b = null, bl = 0;
   CT.forEach(c => c.k.forEach(k => { const i = t.indexOf(k); if (i < 0 || k.length <= bl) return; const a = i === 0 || !/[a-z]/.test(t.charAt(i - 1)), z = i + k.length >= t.length || !/[a-z]/.test(t.charAt(i + k.length)); if (a && z) { b = c; bl = k.length; } }));
   return b;
@@ -196,6 +198,55 @@ function ring(n) {
   if (n !== 0) { ctx.setFont(Font.boldMonospacedSystemFont(15)); ctx.setTextColor(new Color("#ffffff", 0.8)); ctx.drawTextInRect(n === 1 ? "DIA" : "DIAS", new Rect(0, cx + fs * 0.38, S, 20)); }
   return ctx.getImage();
 }
+/* ===== mapa com zoom na cidade da gig (Tela Bloqueada): desenhado aqui mesmo, linhas e pontos brancos ===== */
+let RG = null;
+function rings() {
+  if (RG) return RG;
+  RG = RINGS_S.split("|").map(l => { const a = l.split(","); let x = +a[0], y = +a[1]; const o = []; for (let i = 0; ;) { o.push(y / 4 * RAD, x / 4 * RAD); i += 2; if (i >= a.length) break; x += +a[i]; y += +a[i + 1]; } return o; });
+  return RG;
+}
+function zoomMap(S, c, label) {
+  const ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
+  const g0 = c && c.next && c.next.ge ? c.next.ge : { la: -23.55, lo: -46.63, n: "" };
+  const la0 = g0.la * RAD, lo0 = g0.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0), H = S / 2, Rc = H - 2, span = 15 * RAD, R = Rc / Math.sin(span), W = S / 144;
+  const P = (la, lo) => { const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: H + R * cl * Math.sin(dl), y: H - R * (ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
+  const inC = (p, m) => p.z > 0 && Math.hypot(p.x - H, p.y - H) < Rc - (m || 0);
+  const stroke = (pts, col, lw) => { const path = new Path(); let pen = false, any = false; pts.forEach(p => { if (inC(p, 0.5)) { if (pen) path.addLine(new Point(p.x, p.y)); else path.move(new Point(p.x, p.y)); pen = true; any = true; } else pen = false; }); if (any) { ctx.addPath(path); ctx.setStrokeColor(col); ctx.setLineWidth(lw); ctx.strokePath(); } };
+  // grade a cada 5°
+  const L0 = Math.round(g0.lo / 5) * 5, A0 = Math.round(g0.la / 5) * 5, gc = new Color("#ffffff", 0.16);
+  for (let lo = L0 - 25; lo <= L0 + 25; lo += 5) { const pts = []; for (let la = A0 - 25; la <= A0 + 25; la += 1) pts.push(P(la * RAD, lo * RAD)); stroke(pts, gc, 1 * W); }
+  for (let la = A0 - 25; la <= A0 + 25; la += 5) { const pts = []; for (let lo = L0 - 25; lo <= L0 + 25; lo += 1) pts.push(P(la * RAD, lo * RAD)); stroke(pts, gc, 1 * W); }
+  // continentes perto: contorno + pontinhos por dentro
+  const polys = [];
+  rings().forEach(A => {
+    let near = false; for (let j = 0; j < A.length; j += 2) { const cosd = sa * Math.sin(A[j]) + ca * Math.cos(A[j]) * Math.cos(A[j + 1] - lo0); if (cosd > Math.cos(span * 1.8)) { near = true; break; } }
+    if (!near) return;
+    const pts = []; for (let j = 0; j < A.length; j += 2) { const p = P(A[j], A[j + 1]); if (p.z > 0) pts.push(p); }
+    if (pts.length < 3) return;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+    polys.push({ pts, x0, x1, y0, y1 });
+  });
+  const inside = (x, y, q) => { if (x < q.x0 || x > q.x1 || y < q.y0 || y > q.y1) return false; let o = false; const P_ = q.pts; for (let i = 0, j = P_.length - 1; i < P_.length; j = i++) { const a = P_[i], b = P_[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) o = !o; } return o; };
+  const st = S / 30, dc = new Color("#ffffff", 0.62);
+  for (let y = st / 2; y < S; y += st) for (let x = st / 2; x < S; x += st) {
+    if (Math.hypot(x - H, y - H) > Rc - st * 0.6) continue;
+    if (polys.some(q => inside(x, y, q))) { ctx.setFillColor(dc); ctx.fillEllipse(new Rect(x - 1.15 * W, y - 1.15 * W, 2.3 * W, 2.3 * W)); }
+  }
+  polys.forEach(q => stroke(q.pts.concat([q.pts[0]]), new Color("#ffffff", 0.85), 1.3 * W));
+  // outras gigs perto: rota e pontos
+  if (c && c.gigs) {
+    const vis = c.gigs.filter(g => g.ge).slice(0, 5).map(g => P(g.ge.la * RAD, g.ge.lo * RAD));
+    for (let i = 0; i + 1 < vis.length; i++) { const a = vis[i], b = vis[i + 1], seg = []; for (let k = 0; k <= 20; k++) seg.push({ x: a.x + (b.x - a.x) * k / 20, y: a.y + (b.y - a.y) * k / 20, z: 1 }); for (let k = 0; k < 20; k += 2) stroke([seg[k], seg[k + 1]], new Color("#ffffff", 0.7), 1.2 * W); }
+    vis.slice(1).forEach(p => { if (inC(p, 4)) { ctx.setFillColor(new Color("#ffffff", 1)); ctx.fillEllipse(new Rect(p.x - 2.6 * W, p.y - 2.6 * W, 5.2 * W, 5.2 * W)); } });
+  }
+  // a cidade da próxima gig no centro, com ondas de radar
+  [[20, 0.22], [14, 0.45], [8.5, 0.85]].forEach(r => { ctx.setStrokeColor(new Color("#ffffff", r[1])); ctx.setLineWidth(1.4 * W); ctx.strokeEllipse(new Rect(H - r[0] * W, H - r[0] * W, r[0] * 2 * W, r[0] * 2 * W)); });
+  ctx.setFillColor(new Color("#ffffff", 1)); ctx.fillEllipse(new Rect(H - 4.2 * W, H - 4.2 * W, 8.4 * W, 8.4 * W));
+  // borda
+  ctx.setStrokeColor(new Color("#ffffff", 0.55)); ctx.setLineWidth(1.6 * W); ctx.strokeEllipse(new Rect(H - Rc, H - Rc, Rc * 2, Rc * 2));
+  if (label) { ctx.setTextAlignedCenter(); ctx.setFont(Font.heavySystemFont(19 * W)); ctx.setTextColor(new Color("#ffffff", 1)); ctx.drawTextInRect(label, new Rect(0, S * 0.70, S, 24 * W)); }
+  return ctx.getImage();
+}
 function calUrl(c) { return c && c.next ? "calshow:" + Math.floor((new Date(c.next.at) - Date.UTC(2001, 0, 1)) / 1000) : "calshow:"; }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
@@ -209,12 +260,12 @@ function build(c, fam, stale, img) {
   if (fam === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
     const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.addSpacer();
-    const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(ring(n)).imageSize = new Size(64, 64); v.addSpacer(); s.addSpacer();
+    const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomMap(144, c, n == null ? "" : n === 0 ? "HOJE" : n + "d")).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
   }
   if (fam === "accessoryRectangular") {
     const n = c && c.next ? dleft(c.next.at) : null, row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
-    if (img) { const g = row.addImage(img); g.imageSize = new Size(52, 52); }
+    { const g = row.addImage(zoomMap(120, c, "")); g.imageSize = new Size(58, 58); }
     const s = row.addStack(); s.layoutVertically();
     const top = s.addStack(); top.bottomAlignContent();
     if (n == null) { const a = top.addText("SEM GIG"); a.font = Font.heavySystemFont(16); }
@@ -294,7 +345,7 @@ async function main() {
   try { D = await Promise.race([load(), new Promise((_, no) => Timer.schedule(11000, false, () => no(new Error("rede"))))]); }
   catch (e) { err = String(e && e.message || e); D = readJ(CACHE); if (D) stale = D.t; }
   let img = null;
-  if (fam.indexOf("accessory") !== 0 || fam === "accessoryRectangular") try { img = await getImg(); } catch (e) { }
+  if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   let w;
   if (D) w = build(compute(D), fam, stale, img);
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
