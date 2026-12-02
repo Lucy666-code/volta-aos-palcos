@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-02 10:05
+// Versão 2026-12-02 10:47
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -848,12 +848,119 @@ function aztec(Spt, seed) {
   }
   return P.img();
 }
+/* ================= TELA BLOQUEADA · NOVOS (Parameter noturno · constelacao · jog · semana · canhoto) ================= */
+/* terra por latitude: linhas de 1° com os cruzamentos dos contornos (calcula 1 vez) */
+let LROWS = null;
+function landRows() {
+  if (LROWS) return LROWS; LROWS = {};
+  const polys = rings().map(A => { let o0 = 9, o1 = -9, a0 = 9; for (let j = 0; j < A.length; j += 2) { o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); a0 = Math.min(a0, A[j]); } return { A, ok: o1 - o0 < Math.PI && a0 > -1.15 }; }).filter(q => q.ok);
+  for (let la = -60; la <= 84; la++) { const L = la * RAD, xs = []; polys.forEach(q => { const A = q.A; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ya = A[i], yb = A[j]; if ((ya > L) !== (yb > L)) xs.push(((A[j + 1] - A[i + 1]) * (L - ya) / (yb - ya) + A[i + 1]) / RAD); } }); xs.sort((a, b) => a - b); LROWS[la] = xs; }
+  return LROWS;
+}
+function isLandLL(la, lo) { const xs = landRows()[Math.round(la)]; if (!xs) return false; lo = ((lo + 540) % 360) - 180; let n = 0; for (let i = 0; i < xs.length && xs[i] < lo; i++) n++; return n % 2 === 1; }
+function orthoF(la0, lo0, R, cx, cy) { const sa = Math.sin(la0 * RAD), ca = Math.cos(la0 * RAD); return { P: (la, lo) => { const l = la * RAD, dl = (lo - lo0) * RAD, cl = Math.cos(l); return { x: cx + R * cl * Math.sin(dl), y: cy - R * (ca * Math.sin(l) - sa * cl * Math.cos(dl)), z: sa * Math.sin(l) + ca * cl * Math.cos(dl) }; }, I: (x, y) => { const X = (x - cx) / R, Y = -(y - cy) / R, r2 = X * X + Y * Y; if (r2 > 1) return null; const Z = Math.sqrt(1 - r2); return [Math.asin(Y * ca + Z * sa) / RAD, lo0 + Math.atan2(X, Z * ca - Y * sa) / RAD]; } }; }
+function glowAt(P, x, y, r, a) { for (let i = 6; i >= 1; i--) P.circ(x, y, r * i / 6, wc(a * 0.16), true); }
+function coastPen(P, F, a, lw) { rings().forEach(A => { const p = new Path(); let pen_ = false, any = false; for (let j = 0; j < A.length; j += 2) { const q = F.P(A[j] / RAD, A[j + 1] / RAD); if (q.z > 0) { const pt = new Point(P.X(q.x), P.X(q.y)); if (pen_) p.addLine(pt); else p.move(pt); pen_ = true; any = true; } else pen_ = false; } if (any) { P.ctx.addPath(p); P.ctx.setStrokeColor(wc(a)); P.ctx.setLineWidth(P.X(lw)); P.ctx.strokePath(); } }); }
+function starPen(P, x, y, r, a) { const p = new Path(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r, t = i * Math.PI / 4 - Math.PI / 2, pt = new Point(P.X(x + Math.cos(t) * rr), P.X(y + Math.sin(t) * rr)); if (i) p.addLine(pt); else p.move(pt); } p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(a)); P.ctx.fillPath(); }
+/* 1. GLOBO NOTURNO: o planeta na hora do set, noite com luzes de cidade, a gig brilhando */
+function circNight(c) {
+  const S = 70, P = pen(S, S), H = S / 2, R = H - 3, g = setGig(c), ge = g && g.ge ? g.ge : { la: -23.55, lo: -46.63 };
+  const F = orthoF(Math.max(-35, Math.min(35, ge.la * 0.45)), ge.lo + 8, R, H, H), t = g && String(g.at).length >= 16 ? pd(g.at) : new Date();
+  const doy = (t - new Date(t.getFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI / 365 * (doy + 10)), slo = -((t.getUTCHours() + t.getUTCMinutes() / 60) - 12) * 15, sd = [Math.sin(dec * RAD), Math.cos(dec * RAD)], R_ = rnd(5);
+  P.circ(H, H, R, wc(0.05), true);
+  for (let y = H - R; y < H + R; y += 0.85) for (let x = H - R; x < H + R; x += 0.85) { const q = F.I(x, y); if (!q || !isLandLL(q[0], q[1])) continue; const day = Math.sin(q[0] * RAD) * sd[0] + Math.cos(q[0] * RAD) * sd[1] * Math.cos((q[1] - slo) * RAD), r = R_(); if (day > 0.05) { if (r < 0.3) P.circ(x, y, 0.3, wc(0.22), true); } else if (r < 0.5) P.circ(x, y, 0.3, wc(0.4 + R_() * 0.6), true); }
+  for (let lo = 0; lo < 360; lo += 4) { const la = Math.atan(-Math.cos((lo - slo) * RAD) / Math.tan((dec || 0.01) * RAD)) / RAD, q = F.P(la, lo); if (q.z > 0.15) P.circ(q.x, q.y, 0.45, wc(0.45), true); } // linha do anoitecer em pontinhos
+  (c && c.gigs ? c.gigs : []).filter(x => x.ge).slice(0, 5).forEach((x, i) => { const q = F.P(x.ge.la, x.ge.lo); if (q.z <= 0) return; const main = x === g || (!g && i === 0); glowAt(P, q.x, q.y, main ? 8 : 4.5, main ? 0.9 : 0.55); P.circ(q.x, q.y, main ? 1.7 : 1, wc(1), true); });
+  P.circ(H, H, R, wc(0.55), false, 1);
+  return P.img();
+}
+/* ESTILO CONSTELAÇÃO pra qualquer zoom: contorno fino da costa, céu estrelado, gigs como estrelas ligadas (opt: center, deg, trip, label) */
+function starGlobe(c, Spt, deg, opt) {
+  opt = opt || {}; const S = Spt, P = pen(S, S), H = S / 2, Rc = H - 3, g0 = opt.center || (c && c.next && c.next.ge) || { la: -23.55, lo: -46.63, n: "" };
+  const span = Math.min(deg, 90) * RAD, R = deg >= 80 ? Rc * (opt.far || 1) : Rc / Math.sin(span), F = orthoF(deg >= 80 ? Math.max(-35, Math.min(35, g0.la)) : g0.la, g0.lo, R, H, H), R_ = rnd(9);
+  const inC = q => q.z > 0 && Math.hypot(q.x - H, q.y - H) < Rc - 0.5;
+  P.circ(H, H, Rc, wc(0.04), true);
+  for (let i = 0; i < 55; i++) { const a = R_() * 7, r = R_() * Rc; P.circ(H + Math.cos(a) * r, H + Math.sin(a) * r, 0.3, wc(0.15 + R_() * 0.3), true); }
+  rings().forEach(A => { const p = new Path(); let on = false, any = false; for (let j = 0; j < A.length; j += 2) { const q = F.P(A[j] / RAD, A[j + 1] / RAD); if (inC(q)) { const pt = new Point(P.X(q.x), P.X(q.y)); if (on) p.addLine(pt); else p.move(pt); on = true; any = true; } else on = false; } if (any) { P.ctx.addPath(p); P.ctx.setStrokeColor(wc(deg >= 80 ? 0.16 : 0.3)); P.ctx.setLineWidth(P.X(deg >= 80 ? 0.45 : 0.6)); P.ctx.strokePath(); } });
+  const line = pts => { if (pts.length < 2) return; const p = new Path(); pts.forEach((q, i) => { const pt = new Point(P.X(q.x), P.X(q.y)); if (i) p.addLine(pt); else p.move(pt); }); P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.55)); P.ctx.setLineWidth(P.X(0.6)); P.ctx.strokePath(); };
+  if (opt.trip && opt.trip.a && opt.trip.b) {
+    const a = opt.trip.a, b = opt.trip.b, pts = gcPts(a, b, 40).map(q => F.P(q.la, q.lo)).filter(inC); line(pts);
+    [a, b].forEach((x, i) => { const q = F.P(x.la, x.lo); if (!inC(q)) return; if (i) glowAt(P, q.x, q.y, 8, 0.5); starPen(P, q.x, q.y, i ? 5.5 : 3.4, i ? 1 : 0.8); });
+    if (pts.length > 2) { const m = pts[Math.floor(pts.length / 2)]; P.circ(m.x, m.y, 4.2, new Color("#000000", 0.7), true); P.ctx.drawImageInRect(planeIc(6, 1), new Rect(P.X(m.x - 3), P.X(m.y - 3), P.X(6), P.X(6))); }
+  } else {
+    const gs = (c && c.gigs ? c.gigs : []).filter(x => x.ge).slice(0, 6), pts = gs.map(x => F.P(x.ge.la, x.ge.lo)).filter(inC); line(pts);
+    pts.forEach((q, i) => { if (i === 0) glowAt(P, q.x, q.y, 9, 0.5); starPen(P, q.x, q.y, i === 0 ? 6 : 3.4, i === 0 ? 1 : 0.8); });
+  }
+  if (opt.label) P.text(opt.label.toUpperCase(), 0, H + Rc * 0.42, S, 6.8, Font.boldMonospacedSystemFont, wc(1), "c");
+  P.circ(H, H, Rc, wc(0.4), false, 0.8);
+  return P.img();
+}
+/* 4. CONSTELAÇÃO: a turnê como estrelas ligadas sobre um globo apagado */
+function circConst(c) {
+  const S = 70, P = pen(S, S), H = S / 2, R = H - 3, gs = (c && c.gigs ? c.gigs : []).filter(x => x.ge).slice(0, 6), m = gs.length > 1 ? midGe(gs.map(x => x.ge)) : gs[0] ? gs[0].ge : { la: -15, lo: -40 };
+  const F = orthoF(Math.max(-40, Math.min(40, m.la)), m.lo, R, H, H), R_ = rnd(9);
+  P.circ(H, H, R, wc(0.04), true); coastPen(P, F, 0.16, 0.45);
+  for (let i = 0; i < 55; i++) { const a = R_() * 7, r = R_() * R; P.circ(H + Math.cos(a) * r, H + Math.sin(a) * r, 0.3, wc(0.15 + R_() * 0.3), true); }
+  const pts = gs.map(x => F.P(x.ge.la, x.ge.lo)).filter(q => q.z > 0);
+  if (pts.length > 1) { const p = new Path(); pts.forEach((q, i) => { const pt = new Point(P.X(q.x), P.X(q.y)); if (i) p.addLine(pt); else p.move(pt); }); P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.55)); P.ctx.setLineWidth(P.X(0.6)); P.ctx.strokePath(); }
+  pts.forEach((q, i) => { if (i === 0) glowAt(P, q.x, q.y, 9, 0.5); starPen(P, q.x, q.y, i === 0 ? 6 : 3.4, i === 0 ? 1 : 0.8); });
+  P.circ(H, H, R, wc(0.4), false, 0.8);
+  return P.img();
+}
+/* 5. JOG DA CDJ: serrilhado, prato, marcador que gira até a gig (volta inteira = 30 dias) e o display com os dias */
+function circJog(c) {
+  const S = 70, P = pen(S, S), H = S / 2, g = setGig(c), s = setState(g), n = g ? dleft(g.at) : null;
+  for (let d = 0; d < 360; d += 4) { const t = d * RAD; P.line(H + Math.cos(t) * (H - 1), H + Math.sin(t) * (H - 1), H + Math.cos(t) * (H - 5), H + Math.sin(t) * (H - 5), wc(0.55), 0.9); }
+  P.circ(H, H, H - 6, wc(0.8), false, 1.2); P.circ(H, H, H - 9, wc(0.08), true);
+  const f = n == null ? 0 : s && s.live ? 1 : 1 - Math.min(n, 30) / 30, a = -Math.PI / 2 + f * Math.PI * 2;
+  if (f > 0) { const p = new Path(), k = Math.max(2, Math.round(60 * f)); for (let i = 0; i <= k; i++) { const t = -Math.PI / 2 + f * Math.PI * 2 * i / k, pt = new Point(P.X(H + Math.cos(t) * (H - 9)), P.X(H + Math.sin(t) * (H - 9))); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.35)); P.ctx.setLineWidth(P.X(3)); P.ctx.strokePath(); }
+  { const ca = Math.cos(a), sa = Math.sin(a), px_ = -sa, py_ = ca, r1 = H - 7, r2 = H - 19, p = new Path(); [[r1, 2.2], [r1, -2.2], [r2, -1.2], [r2, 1.2]].forEach((q, i) => { const pt = new Point(P.X(H + ca * q[0] + px_ * q[1]), P.X(H + sa * q[0] + py_ * q[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
+  P.circ(H, H, H * 0.42, new Color("#000000", 0.55), true); P.circ(H, H, H * 0.42, wc(0.5), false, 0.8);
+  const big = n == null ? "—" : s && s.live ? "ON" : n === 0 ? hm(s ? s.a : pd(g.at)) : String(n), fs = big.length > 3 ? 9.5 : big.length > 2 ? 12 : 16;
+  P.text(big, H - 20, H - fs * 0.68, 40, fs, Font.heavySystemFont, wc(1), "c");
+  return P.img();
+}
+/* 8. WAVEFORM DA SEMANA: a semana como a visão geral da faixa na CDJ; gigs = hot cues, agulha = agora */
+function rectWave(c) {
+  const Wd = 160, Hd = 72, P = pen(Wd, Hd), now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+  const span = 7 * 864e5, X = t => 4 + (Wd - 8) * (t - d0) / span, mid = Hd * 0.47, R_ = rnd(Math.floor(d0 / 864e5));
+  const cues = (c && c.gigs ? c.gigs : []).map(g => ({ g, t: pd(g.at) })).filter(q => q.t >= d0 && q.t < d0.getTime() + span).slice(0, 4);
+  const xn = X(now);
+  for (let x = 4; x < Wd - 4; x += 1.2) { let amp = 3.5 + R_() * 5.5 + Math.sin(x * 0.3) * 1.8; cues.forEach(q => { amp += 17 * Math.exp(-Math.pow((x - X(q.t)) / 9, 2)); }); amp = Math.min(amp, Hd * 0.36); P.rrect(x, mid - amp, 0.75, amp * 2, 0, wc(x < xn ? 0.3 : 0.85), true); }
+  "STQQSSD".split("").forEach((l, k) => { const x = 4 + (Wd - 8) * (k + 0.5) / 7; P.text(l, x - 5, Hd - 9, 10, 5.6, Font.boldMonospacedSystemFont, wc(k === (now.getDay() + 6) % 7 ? 1 : 0.55), "c"); if (k) P.line(4 + (Wd - 8) * k / 7, Hd - 12, 4 + (Wd - 8) * k / 7, Hd - 9.5, wc(0.35), 0.6); });
+  cues.forEach((q, i) => { const x = X(q.t), p = new Path(); [[x - 4, 1], [x + 4, 1], [x, 6]].forEach((v, k) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (k) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); P.text("ABCD"[i], x + 4.5, 0, 10, 6.5, Font.boldMonospacedSystemFont, wc(1)); });
+  P.rrect(xn - 0.6, 3, 1.2, Hd - 15, 0, wc(1), true);
+  if (!cues.length) { const g = c && c.next; P.text(g ? "PRÓXIMA: " + (g.ge ? iata(g.ge.n, g.ge) : g.t.slice(0, 10).toUpperCase()) + " " + dleft(g.at) + "D" : "SEMANA LIVRE", Wd - 84, 0, 80, 6.5, Font.boldMonospacedSystemFont, wc(0.9), "r"); }
+  return P.img();
+}
+/* 10. CANHOTO DA PASSAGEM: a passagem em miniatura com picote e código */
+function rectStub(c) {
+  const Wd = 160, Hd = 72, P = pen(Wd, Hd), tr = c && c.trip, M = Font.boldMonospacedSystemFont, px_ = Wd - 44;
+  const sh = passShape(Wd - 1, Hd - 1, 8, px_, 0, 5).map(q => [q[0] + 0.5, q[1] + 0.5]), p = new Path(); sh.forEach((q, i) => { const pt = new Point(P.X(q[0]), P.X(q[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath();
+  P.ctx.addPath(p); P.ctx.setFillColor(wc(0.1)); P.ctx.fillPath(); P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.6)); P.ctx.setLineWidth(P.X(0.8)); P.ctx.strokePath();
+  for (let y = 9; y < Hd - 8; y += 3.5) P.circ(px_ + 0.5, y, 0.6, wc(0.6), true);
+  if (!tr) { P.text("SEM VIAGEM", 8, 16, px_ - 14, 11, M, wc(1)); P.text("Gigs › Logística", 8, 34, px_ - 14, 7.5, Font.mediumSystemFont, wc(0.7)); return P.img(); }
+  const A = iata(tr.from, tr.a), B = iata(tr.to, tr.b), bd = tripBoard(tr), nd = dleft(tr.at);
+  P.text(A, 8, 9, 40, 15, M, wc(1)); P.text(B, px_ - 48, 9, 40, 15, M, wc(1), "r"); P.ctx.drawImageInRect(planeIc(9, 0.9), new Rect(P.X((8 + px_) / 2 - 4.5), P.X(14), P.X(9), P.X(9)));
+  [["PORTÃO", tr.gate], ["ASSENTO", tr.seat], ["EMB.", hm(bd)]].forEach((f, i) => { const x = 8 + i * 37; P.text(f[0], x, 34, 36, 5.3, M, wc(0.6)); P.text(f[1] || "—", x, 41, 36, 9.5, M, wc(1)); });
+  P.text([tr.flight, dia(tr.at).toUpperCase()].filter(Boolean).join(" · "), 8, 57, px_ - 14, 5.8, M, wc(0.6));
+  P.ctx.drawImageInRect(aztec(28, hashS((tr.code || "") + A + B)), new Rect(P.X(px_ + 8), P.X(8), P.X(28), P.X(28)));
+  P.text(nd === 0 ? "HOJE" : nd + "d", px_ + 2, 44, 40, 10, M, wc(1), "c");
+  return P.img();
+}
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   w.url = APP + (/contin|cidade|noite/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : /tarefa/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#tarefas" : /voo/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : "#painel");
   /* ===== WIDGET EM LINHA (Tela Bloqueada, acima do relógio): mostra o que importa AGORA, com ícone do iPhone ===== */
   if (fam === "accessoryInline") { inlineW(w, c, String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()); return w; }
+  /* ===== Tela Bloqueada · novos: noturno · constelacao · jog (círculos) e semana · canhoto (retângulos) ===== */
+  { const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
+    const circ = fam === "accessoryCircular" ? (/noturn/.test(pq) ? circNight : /constela/.test(pq) ? circConst : /^\s*jog/.test(pq) ? circJog : null) : null;
+    const rect = fam === "accessoryRectangular" ? (/semana|wave/.test(pq) ? rectWave : /canhoto|passagem/.test(pq) ? rectStub : null) : null;
+    if (circ) { w.addAccessoryWidgetBackground = false; w.url = APP + "#gigs"; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(circ(c)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
+    if (rect) { w.setPadding(0, 0, 0, 0); w.url = APP + (rect === rectWave ? "#semana" : "#gigs"); const im = w.addImage(rect(c)); im.imageSize = new Size(160, 72); return w; }
+  }
   /* ===== Tela Bloqueada: HORA DO SET (Parameter set) e VIAGEM (Parameter viagem) ===== */
   const prm0 = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
   if (isSetP(prm0) && String(fam).indexOf("accessory") === 0) {
