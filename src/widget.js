@@ -81,7 +81,7 @@ async function load() {
   if (!Keychain.contains(KC)) throw new Error("setup");
   const c = readCode(Keychain.get(KC)); if (!c) throw new Error("setup");
   TK = await token(c);
-  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,appProperties)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-' or name='volta-aos-palcos-c.png'"), TK);
+  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,appProperties)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-' or name contains 'volta-aos-palcos-m-' or name='volta-aos-palcos-c.png'"), TK);
   FILES = L.files || [];
   const fd = FILES.filter(f => f.name === "volta-aos-palcos-dados.json")[0];
   if (!fd) throw new Error("sync");
@@ -115,12 +115,27 @@ let CITY = null, CERR = "";
 async function getCity() {
   const nm = "volta-aos-palcos-c.png", p = FM.joinPath(DIR, "vp-c.png"), meta = readJ(IMGMETA) || {}, f = FILES.filter(x => x.name === nm)[0];
   if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 18000) {
-    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta.cAt = (f.appProperties || {}).at || ""; meta.cK = (f.appProperties || {}).k || ""; FM.writeString(IMGMETA, JSON.stringify(meta)); return { img: im, at: meta.cAt, k: meta.cK }; } catch (e) { CERR = "baixar"; }
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta.cAt = (f.appProperties || {}).at || ""; meta.cK = (f.appProperties || {}).k || ""; meta.cAp = f.appProperties || {}; FM.writeString(IMGMETA, JSON.stringify(meta)); return { img: im, at: meta.cAt, k: meta.cK, ap: meta.cAp }; } catch (e) { CERR = "baixar"; }
   }
   if (!f && !FM.fileExists(p)) CERR = "app";
-  return FM.fileExists(p) ? { img: FM.readImage(p), at: meta.cAt || "", k: meta.cK || "" } : null;
+  if (f && f.appProperties) { meta.cAp = f.appProperties; } // hotel/aeroporto podem mudar sem a imagem mudar
+  return FM.fileExists(p) ? { img: FM.readImage(p), at: meta.cAt || "", k: meta.cK || "", ap: meta.cAp || {} } : null;
 }
 
+
+/* globo novo: bases desenhadas pelo app (volta-aos-palcos-m-<modelo>-<L|M|G>.png) + projeção em appProperties */
+const MOD = {};
+async function getModel(md, vk) {
+  const nm = "volta-aos-palcos-m-" + md + "-" + vk + ".png", p = FM.joinPath(DIR, "vp-m-" + md + "-" + vk + ".png"), meta = readJ(IMGMETA) || {}, f = FILES.filter(x => x.name === nm)[0];
+  let im = null;
+  if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 20000) {
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta["ap:" + nm] = f.appProperties || {}; FM.writeString(IMGMETA, JSON.stringify(meta)); } catch (e) { im = null; }
+  }
+  if (!im && FM.fileExists(p) && (!f || meta[nm] === f.modifiedTime || Date.now() - T0 >= 20000)) im = FM.readImage(p);
+  const ap = (f && f.appProperties) || meta["ap:" + nm];
+  if (!im || !ap || !ap.la) return;
+  MOD[md] = { img: im, la: +ap.la, lo: +ap.lo, deg: +ap.deg, rc: +ap.rc };
+}
 /* ================= contas (mesmas regras do app) ================= */
 const pad = n => String(n).padStart(2, "0");
 function loc(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
@@ -212,7 +227,12 @@ function header(st) { T(st, "◉ RADAR DE FESTAS", 9, MU, "mono"); }
 let RG = null;
 function rings() {
   if (RG) return RG;
-  RG = RINGS_S.split("|").map(l => { const a = l.split(","); let x = +a[0], y = +a[1]; const o = []; for (let i = 0; ;) { o.push(y / 4 * RAD, x / 4 * RAD); i += 2; if (i >= a.length) break; x += +a[i]; y += +a[i + 1]; } return o; });
+  // longitude "desembrulhada" em cada contorno (Eurásia, África e Alasca cruzam os 180°) + cópia deslocada de 360° quando passa da borda:
+  // assim todo teste de terra e todo contorno funcionam sem pular continentes
+  RG = [];
+  RINGS_S.split("|").forEach(l => { const a = l.split(","); let x = +a[0], y = +a[1], prev = null, off = 0; const o = []; for (let i = 0; ;) { let lo = x / 4 * RAD; if (prev !== null) { const d = lo + off - prev; if (d > Math.PI) off -= 2 * Math.PI; else if (d < -Math.PI) off += 2 * Math.PI; } lo += off; prev = lo; o.push(y / 4 * RAD, lo); i += 2; if (i >= a.length) break; x += +a[i]; y += +a[i + 1]; }
+    RG.push(o); let mn = 9, mx = -9; for (let j = 1; j < o.length; j += 2) { mn = Math.min(mn, o[j]); mx = Math.max(mx, o[j]); }
+    if (mx > Math.PI) RG.push(o.map((v, j) => j % 2 ? v - 2 * Math.PI : v)); if (mn < -Math.PI) RG.push(o.map((v, j) => j % 2 ? v + 2 * Math.PI : v)); });
   return RG;
 }
 const SCALE = Math.min(3, Math.max(2, Device.screenScale ? Device.screenScale() : 3));
@@ -238,7 +258,7 @@ function zoomMap(S, c, label, deg, faint, center, opt) {
   for (let lo = L0 - ext; lo <= L0 + ext; lo += gs) { const pts = []; for (let la = Math.max(-88, A0 - ext); la <= Math.min(88, A0 + ext); la += ls) pts.push(P(la * RAD, lo * RAD)); stroke(pts, wc_(0.14), 0.9 * W); }
   for (let la = Math.max(-80, A0 - ext); la <= Math.min(80, A0 + ext); la += gs) { const pts = []; for (let lo = L0 - ext; lo <= L0 + ext; lo += ls) pts.push(P(la * RAD, lo * RAD)); stroke(pts, wc_(0.14), 0.9 * W); }
   // continentes em lat/lon (pontinhos sobre a esfera: maiores e mais claros no centro = profundidade)
-  const RS = rings().map(A => { let a0 = 9, a1 = -9, o0 = 9, o1 = -9; for (let j = 0; j < A.length; j += 2) { a0 = Math.min(a0, A[j]); a1 = Math.max(a1, A[j]); o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); } return { A, a0, a1, o0, o1 }; }).filter(q => q.o1 - q.o0 < Math.PI && q.a0 > -1.15);
+  const RS = rings().map(A => { let a0 = 9, a1 = -9, o0 = 9, o1 = -9; for (let j = 0; j < A.length; j += 2) { a0 = Math.min(a0, A[j]); a1 = Math.max(a1, A[j]); o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); } return { A, a0, a1, o0, o1 }; }).filter(q => q.a0 > -1.15);
   const near = full ? RS : RS.filter(q => { const cla = Math.max(q.a0, Math.min(q.a1, la0)), clo = Math.max(q.o0, Math.min(q.o1, lo0)); return Math.acos(Math.max(-1, Math.min(1, sa * Math.sin(cla) + ca * Math.cos(cla) * Math.cos(clo - lo0)))) < span * 1.7; });
   const land = (la, lo) => { for (const q of near) { if (la < q.a0 || la > q.a1 || lo < q.o0 || lo > q.o1) continue; const A = q.A; let o = false; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ya = A[i], xa = A[i + 1], yb = A[j], xb = A[j + 1]; if ((ya > la) !== (yb > la) && lo < (xb - xa) * (la - ya) / (yb - ya) + xa) o = !o; } if (o) return true; } return false; };
   const st = full ? 2.6 : Math.max(0.18, deg * 0.042), lr = full ? 180 : ext;
@@ -346,6 +366,7 @@ function vu(n, wpt, hpt, ac) {
   return P.img();
 }
 /* globo instrumentado: globo do app + anel de graduação + mira + órbita com profundidade + leituras */
+function globeAny(c, img, S, opt) { return lensNew(c, "mundo", S, S >= 150 ? 3 : S >= 100 ? 2 : 1) || globeHUD(c, img, S, opt); }
 function globeHUD(c, img, S, opt) {
   opt = opt || {}; const P = pen(S, S), k = S / 150, AC = c.ac || "#3dff8f", ac = a => new Color(AC, a);
   const gr = S / 2 - 21 * k, gx = S / 2, gy = S / 2;
@@ -564,6 +585,7 @@ function routeArt(Wpt, Hpt, c, tr, opt) {
 }
 /* ===== círculo do voo na Tela Bloqueada: mesmo visual do retângulo (terra em pontos, costa, grade, bezel) + rota ===== */
 function flightDial(c, tr, Spt_, bare) {
+  { const nw = tr && tr.a && tr.b ? lensNew(c, "voo", Spt_ || 70, bare ? lvOf(Spt_ || 70) : 0) : null; if (nw) { if (bare) return nw; const nd = dleft(tr.at); return dialFx(nw, { pt: Spt_ || 70, big: nd === 0 ? "HOJE" : nd + "d", icon: "plane" }); } }
   const Spt = Spt_ || 70, a = tr.a, b = tr.b;
   if (!a || !b || gcDist(a, b) > 55 * RAD) { const nd = dleft(tr.at); return routeArt(Spt, Spt, c, tr, { circle: true, label: nd === 0 ? "HOJE" : nd + "D" }); }
   const m0 = midGe([a, b]), d = gcDist(a, b) / RAD, deg = Math.max(5, d * 1.45 + 3), mid = { la: m0.la - deg * 0.14, lo: m0.lo, n: "" };
@@ -626,23 +648,122 @@ function dialFx(base, o) {
   return ctx.getImage();
 }
 function nDays(c, at) { const n = at ? dleft(at) : null; return n == null ? { big: "—", unit: "SEM GIG" } : n === 0 ? { big: "HOJE", unit: hora(at) } : n === 1 ? { big: "1", unit: "DIA" } : { big: String(n), unit: "DIAS" }; }
+/* ================= GLOBO NOVO: desenho por cima da base do app (rota, avião, pinos, nomes, dias) ================= */
+/* tracejado feito à mão (o Scriptable não tem tracejado) */
+function dashPts(P, pts, on, off, col, lw) {
+  let draw = true, left = on;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = 0;
+    while (t < d - 1e-6) { const s = Math.min(left, d - t), x1 = a[0] + (b[0] - a[0]) * t / d, y1 = a[1] + (b[1] - a[1]) * t / d, x2 = a[0] + (b[0] - a[0]) * (t + s) / d, y2 = a[1] + (b[1] - a[1]) * (t + s) / d; if (draw) P.line(x1, y1, x2, y2, col, lw); t += s; left -= s; if (left <= 1e-6) { draw = !draw; left = draw ? on : off; } }
+  }
+}
+function polyPts(P, pts, col, lw) { if (pts.length < 2) return; const p = new Path(); pts.forEach((q, i) => { const pt = new Point(P.X(q[0]), P.X(q[1])); if (i) p.addLine(pt); else p.move(pt); }); P.ctx.addPath(p); P.ctx.setStrokeColor(col); P.ctx.setLineWidth(P.X(lw)); P.ctx.strokePath(); }
+function tagBox(P, t, x, y, fs, a, sub, subA) { // etiqueta com fundo escuro (largura estimada da fonte mono)
+  const tw = String(t).length * fs * 0.62; P.rrect(x - 2, y - fs * 0.7, tw + 4, fs * 1.4, 1.5, new Color("#0a0a0e", 0.82), true); P.text(t, x, y - fs * 0.68, tw + 6, fs, Font.heavyMonospacedSystemFont || Font.boldMonospacedSystemFont, wc(a == null ? 1 : a));
+  if (sub) { const sf = fs * 0.58, sw = String(sub).length * sf * 0.62; P.rrect(x - 2, y + fs * 0.72, sw + 4, sf * 1.4, 1.2, new Color("#0a0a0e", 0.78), true); P.text(sub, x, y + fs * 0.74, sw + 6, sf, Font.boldMonospacedSystemFont, wc(subA || 0.82)); }
+  return tw;
+}
+function pinMain(P, x, y, r, lv) { [3.2, 5.4, 7.8].forEach((m, j) => P.circ(x, y, r * m * (lv ? 1 : 0.8), wc(0.75 - j * 0.22), false, 0.6)); const cr = r * 10 * (lv ? 1 : 0.75); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(v => P.line(x + v[0] * cr * 0.6, y + v[1] * cr * 0.6, x + v[0] * cr, y + v[1] * cr, wc(0.95), 0.8)); glowAt(P, x, y, r * 4, 0.9); P.circ(x, y, r, wc(1), true); }
+function planeAt(P, x, y, sc, ang, col) { const p = new Path(); [[1, 0], [0.25, -0.12], [-0.1, -0.85], [-0.28, -0.85], [-0.15, -0.12], [-0.6, -0.1], [-0.78, -0.4], [-0.9, -0.4], [-0.8, 0], [-0.9, 0.4], [-0.78, 0.4], [-0.6, 0.1], [-0.15, 0.12], [-0.28, 0.85], [-0.1, 0.85], [0.25, 0.12]].forEach((q, i) => { const X_ = x + (q[0] * Math.cos(ang) - q[1] * Math.sin(ang)) * sc, Y_ = y + (q[0] * Math.sin(ang) + q[1] * Math.cos(ang)) * sc, pt = new Point(P.X(X_), P.X(Y_)); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(col); P.ctx.fillPath(); }
+/* lv: 0 Bloqueada · 1 pequeno · 2 médio · 3 grande. Volta null se a base ainda não existe (aí o widget usa o desenho antigo) */
+function lensNew(c, md, Spt, lv, opt) {
+  opt = opt || {}; const m = MOD[md]; if (!m || !m.img) return null;
+  const P = pen(Spt, Spt), H = Spt / 2, Rc = m.rc * Spt, R = m.deg >= 89 ? Rc : Rc / Math.sin(m.deg * RAD), F = orthoF(m.la, m.lo, R, H, H), M = Font.boldMonospacedSystemFont;
+  P.ctx.drawImageInRect(m.img, new Rect(0, 0, P.X(Spt), P.X(Spt)));
+  const ins = q => q.z > 0 && Math.hypot(q.x - H, q.y - H) < Rc - 1, r = lv === 0 ? 1.4 : lv === 1 ? 1.8 : 2.3, fs = lv >= 3 ? H * 0.075 : lv === 2 ? H * 0.09 : H * 0.12;
+  const gigs = ((c && c.gigs) || []).filter(g => g.ge), tags = [];
+  const place = (x, y, w_, h_) => { let ty = y; while (tags.some(b => Math.abs(b[1] - ty) < h_ && x < b[0] + b[2] && x + w_ > b[0])) ty += h_; tags.push([x, ty, w_]); return ty; };
+  const legs = (pts, perp, lw, lvShow) => { // arco levantado + trilha no chão + linhas de altura
+    const N = pts.length - 1, g0 = pts[0], g1 = pts[N], cx_ = g1[0] - g0[0], cy_ = g1[1] - g0[1], cl_ = Math.hypot(cx_, cy_) || 1; let nx = -cy_ / cl_, ny = cx_ / cl_; if (ny > 0 || (Math.abs(ny) < 0.2 && nx > 0)) { nx = -nx; ny = -ny; }
+    const hgt = Math.min(Rc * (lv === 0 ? 0.17 : 0.22), cl_ * (perp ? 0.6 : 0.35)), up = pts.map(q => [q[0] + nx * hgt * Math.sin(q[2] * Math.PI), q[1] + ny * hgt * Math.sin(q[2] * Math.PI), q[2]]);
+    if (lv >= lvShow) { dashPts(P, pts, 1.2, 2, wc(0.55), lv >= 2 ? 0.9 : 0.7); for (let i = 6; i < N; i += 6) { P.line(pts[i][0], pts[i][1], up[i][0], up[i][1], wc(0.35), 0.5); P.circ(pts[i][0], pts[i][1], 0.6, wc(0.45), true); } }
+    polyPts(P, up, wc(0.12), (lv >= 2 ? lw * 1.2 : lw) * 3); dashPts(P, up, lv ? 3 : 2, lv ? 2.3 : 1.7, wc(1), lv >= 2 ? lw * 1.2 : lw);
+    return up;
+  };
+  if (md === "voo" && c && c.trip && c.trip.a && c.trip.b) {
+    const tr = c.trip, A = tr.a, B = tr.b, N = 60, pts = gcPts(A, B, N).map(g => { const q = F.P(g.la, g.lo); return [q.x, q.y, g.t]; }), up = legs(pts, true, 1.1, 1);
+    const mm = up[N / 2], m2 = up[N / 2 + 2], gm = pts[N / 2], ang = Math.atan2(m2[1] - mm[1], m2[0] - mm[0]), z = lv === 0 ? 9 : lv === 1 ? 12 : lv === 2 ? 15 : 21;
+    planeAt(P, gm[0], gm[1], z * 0.4, ang, wc(0.4));
+    glowAt(P, mm[0], mm[1], z * 1.2, 0.35); P.circ(mm[0], mm[1], z * 0.72, new Color("#08080c", 0.9), true); P.circ(mm[0], mm[1], z * 0.72, wc(0.95), false, lv ? 1 : 0.8); planeAt(P, mm[0], mm[1], z * 0.52, ang, wc(1));
+    const pa = F.P(A.la, A.lo), pb = F.P(B.la, B.lo);
+    [r * 1.6, r * 2.7].forEach((rr, j) => P.circ(pa.x, pa.y, rr, wc(j ? 0.5 : 1), false, j ? 0.6 : 1.1)); P.circ(pa.x, pa.y, r * 0.6, wc(1), true);
+    pinMain(P, pb.x, pb.y, r, lv);
+    if (lv >= 1) {
+      const bd = tripBoard(tr), dep = pd(tr.at), k_ = km(A, B), arr = k_ ? new Date(dep.getTime() + Math.round((k_ / 780 + 0.55) * 12) * 5 * 6e4) : null;
+      [[pa, iata(tr.from, A), "SAI " + hm(dep).toUpperCase() + (lv >= 3 ? " · " + A.n.toUpperCase() : "")], [pb, iata(tr.to, B), arr ? "CHEGA ~" + hm(arr).toUpperCase() + (lv >= 3 ? " · " + B.n.toUpperCase() : "") : ""]].forEach(q => {
+        const tw = q[1].length * fs * 0.62, sub = lv >= 2 ? q[2] : "", sw = sub.length * fs * 0.58 * 0.62, ww = Math.max(tw, sw) + 6; let x = q[0].x + r * 3.2; if (x + ww > Spt - 2) x = q[0].x - r * 3.2 - ww; const y = place(x, q[0].y - r * 3, ww, fs * (sub ? 2.3 : 1.5)); tagBox(P, q[1], x, y, fs, 1, sub);
+      });
+      if (lv >= 3 && k_) { P.text(k_.toLocaleString("pt-BR") + " KM", Spt - 82, 2, 80, H * 0.05, M, wc(0.6), "r"); P.text("~" + flyTime(k_).toUpperCase() + " DE VOO", Spt - 82, 2 + H * 0.065, 80, H * 0.05, M, wc(0.6), "r"); }
+    }
+  } else if (md === "cont") {
+    const vis = gigs.slice(0, 6), seq = vis.map(g => ({ g, q: F.P(g.ge.la, g.ge.lo) }));
+    for (let k = 0; k < seq.length - 1; k++) {
+      const A = seq[k].g.ge, B = seq[k + 1].g.ge; if (gcDist(A, B) < 0.2 * RAD) continue;
+      const pts = gcPts(A, B, 40).map(g => { const q = F.P(g.la, g.lo); return [q.x, q.y, g.t, q.z]; }).filter(q => q[3] > 0 && Math.hypot(q[0] - H, q[1] - H) < Rc - 1); if (pts.length < 6) continue;
+      const up = legs(pts, false, 0.9, 1);
+      if (lv >= 1) [0.33, 0.66].forEach(t => { const i = Math.round(t * (up.length - 1)), q = up[i], q2 = up[Math.min(up.length - 1, i + 1)], an = Math.atan2(q2[1] - q[1], q2[0] - q[0]), s_ = lv >= 2 ? 3 : 2.2, p = new Path(); [[s_, 0], [-s_ * 0.7, -s_ * 0.7], [-s_ * 0.3, 0], [-s_ * 0.7, s_ * 0.7]].forEach((v, j) => { const pt = new Point(P.X(q[0] + v[0] * Math.cos(an) - v[1] * Math.sin(an)), P.X(q[1] + v[0] * Math.sin(an) + v[1] * Math.cos(an))); if (j) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); });
+    }
+    seq.forEach((s, i) => { const q = s.q;
+      if (!ins(q)) { if (lv >= 1) { const an = Math.atan2(q.y - H, q.x - H), ex = H + Math.cos(an) * (Rc - 5), ey = H + Math.sin(an) * (Rc - 5), s_ = lv >= 2 ? 4 : 3, p = new Path(); [[s_, 0], [-s_, -s_ * 0.9], [-s_, s_ * 0.9]].forEach((v, j) => { const pt = new Point(P.X(ex + v[0] * Math.cos(an) - v[1] * Math.sin(an)), P.X(ey + v[0] * Math.sin(an) + v[1] * Math.cos(an))); if (j) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath();
+          if (lv >= 2) { const t_ = iata(s.g.ge.n, s.g.ge) + " " + dleft(s.g.at) + "D", ff = H * (lv >= 3 ? 0.05 : 0.065), tw = t_.length * ff * 0.62, tx = Math.min(Spt - tw - 6, Math.max(4, ex - Math.cos(an) * ff * 2 - tw / 2)), ty = place(tx, ey - Math.sin(an) * ff * 1.6, tw, ff * 1.5); tagBox(P, t_, tx, ty, ff, 0.95); } } return; }
+      if (i === 0) pinMain(P, q.x, q.y, r, lv); else if (lv >= 1) { const br = r * 2.3; P.circ(q.x, q.y, br, wc(1), true); P.text(String(i + 1), q.x - br, q.y - br * 0.66, br * 2, br * 1.3, Font.heavyMonospacedSystemFont || M, new Color("#0b0b10", 1), "c"); } else P.circ(q.x, q.y, r, wc(1), true);
+      if (lv >= 2) { const t_ = iata(s.g.ge.n, s.g.ge), sub = dleft(s.g.at) + "D" + (lv >= 3 ? " · " + semana(s.g.at).toUpperCase() + " " + dia(s.g.at).toUpperCase() + " · " + s.g.ge.n.toUpperCase() : ""), tw = Math.max(t_.length * fs * 0.62, sub.length * fs * 0.58 * 0.62) + 6; let x = q.x + r * 3.2; if (x + tw > Spt - 2) x = q.x - r * 3.2 - tw; const y0 = q.y - r * 3, y = place(x, y0, tw, fs * 2.3); if (Math.abs(y - y0) > 1) { P.line(q.x + r, q.y + r, x - 3, y, wc(0.7), 0.6); P.circ(x - 3, y, 0.9, wc(0.9), true); } tagBox(P, t_, x, y, fs, 1, sub); }
+    });
+    if (lv >= 3) { const n = seq.filter(s => ins(s.q)).length, out = gigs.length - n; P.text(n + (n === 1 ? " GIG AQUI" : " GIGS AQUI"), Spt - 82, 2, 80, H * 0.05, M, wc(0.6), "r"); if (out > 0) P.text("+" + out + " FORA", Spt - 82, 2 + H * 0.065, 80, H * 0.05, M, wc(0.6), "r"); }
+  } else { // MUNDO: rota da turnê (arcos que saem do globo), pinos, próxima com mira
+    const vis = gigs.slice(0, 5);
+    for (let k = 0; k < vis.length - 1; k++) { const A = vis[k].ge, B = vis[k + 1].ge; if (gcDist(A, B) < 0.5 * RAD) continue; const span = gcDist(A, B), pts = gcPts(A, B, 40).map(g => { const q = F.P(g.la, g.lo), l = 1 + 0.12 * Math.sin(g.t * Math.PI) * Math.min(1, span / (60 * RAD)); return [H + (q.x - H) * l, H + (q.y - H) * l, q.z]; }); const seg = []; pts.forEach(q => { if (q[2] > 0) seg.push(q); }); dashPts(P, seg, lv ? 2 : 1.4, lv ? 2.2 : 1.6, wc(0.95), lv >= 2 ? 1 : 0.8); }
+    vis.forEach((g, i) => { const q = F.P(g.ge.la, g.ge.lo); if (q.z <= 0) return; if (i === 0) pinMain(P, q.x, q.y, r, lv); else { glowAt(P, q.x, q.y, r * 3, 0.5); P.circ(q.x, q.y, r, wc(1), true); }
+      if (lv >= 2 && (i === 0 || lv >= 3)) { const t_ = iata(g.ge.n, g.ge), tw = t_.length * fs * 0.62 + 6; let x = q.x + r * 3.2; if (x + tw > Spt - 2) x = q.x - r * 3.2 - tw; tagBox(P, t_, x, place(x, q.y - r * 3.2, tw, fs * 1.5), fs, 1); } });
+    if (lv >= 3) { const n = gigs.length, cs = {}; gigs.forEach(g => cs[g.ge.n] = 1); P.text(n + (n === 1 ? " GIG" : " GIGS"), Spt - 82, 2, 80, H * 0.05, M, wc(0.6), "r"); P.text(Object.keys(cs).length + " CIDADES", Spt - 82, 2 + H * 0.065, 80, H * 0.05, M, wc(0.6), "r"); }
+  }
+  if (lv >= 3) { const g0 = (md === "voo" && c && c.trip && c.trip.b) || (gigs[0] && gigs[0].ge); if (g0) { const q = coord(g0); P.text(q[0], 3, Spt - 22, 70, H * 0.05, M, wc(0.6)); P.text(q[1], 3, Spt - 12, 70, H * 0.05, M, wc(0.6)); } }
+  return P.img();
+}
+/* CIDADE no estilo novo: ruas reais do app na lente + mira + hotel/aeroporto com caminho + anéis de km + lua */
+function cityLens(c, nx, Spt, lv) {
+  const P = pen(Spt, Spt), H = Spt / 2, Rc = H - (lv >= 2 ? H * 0.16 : 2), M = Font.boldMonospacedSystemFont, kmPt = Rc / 10, kq = CITY.k ? CITY.k.split(",").map(Number) : [nx.ge ? nx.ge.la : 0, nx.ge ? nx.ge.lo : 0], la0 = kq[0], lo0 = kq[1], cl = Math.cos(la0 * RAD);
+  if (lv >= 2) { for (let d = 0; d < 360; d += 2) { const t = d * RAD, Mj = d % 30 === 0, mj = d % 10 === 0, r1 = Rc + H * 0.05, r2 = r1 + (Mj ? H * 0.06 : mj ? H * 0.04 : H * 0.022); P.line(H + Math.cos(t) * r1, H + Math.sin(t) * r1, H + Math.cos(t) * r2, H + Math.sin(t) * r2, wc(Mj ? 0.7 : mj ? 0.4 : 0.2), Mj ? 0.9 : 0.5); }
+    if (lv >= 3) [["N", -90], ["L", 0], ["S", 90], ["O", 180]].forEach(q => { const t = q[1] * RAD, rr = Rc + H * 0.135, ff = H * 0.055; P.text(q[0], H + Math.cos(t) * rr - ff, H + Math.sin(t) * rr - ff * 0.68, ff * 2, ff, M, wc(0.85), "c"); }); }
+  for (let i = 1; i <= 7; i++) P.circ(H, H, Rc + i * (lv ? 0.9 : 0.5), wc(0.05 - i * 0.006), false, 1);
+  P.circ(H, H, Rc, wc(0.035), true);
+  P.ctx.drawImageInRect(CITY.img, new Rect(P.X(H - Rc), P.X(H - Rc), P.X(Rc * 2), P.X(Rc * 2)));
+  for (let i = 0; i < 8; i++) P.circ(H, H, Rc - i * Rc * 0.012, new Color("#000000", 0.08 - i * 0.008), false, Rc * 0.014);
+  const ap = CITY.ap || {}, toXY = s => { const q = String(s || "").split(",").map(Number); return q.length === 2 && !isNaN(q[0]) ? [H + (q[1] - lo0) * cl * 111.32 * kmPt, H - (q[0] - la0) * 110.57 * kmPt, q] : null; }, kmBetween = (a, b) => Math.hypot((a[1] - b[1]) * cl * 111.32, (a[0] - b[0]) * 110.57);
+  const vq = [la0, lo0], pois = [["apt", toXY(ap.aa), ap.an || "AEROPORTO", ap.ax || ""], ["hot", toXY(ap.ha), "HOTEL", ap.hn || ""]].filter(q => q[1] && Math.hypot(q[1][0] - H, q[1][1] - H) < Rc - 4), chain = pois.map(q => q[1]).concat([[H, H, vq]]);
+  if (lv >= 1) for (let k = 0; k < chain.length - 1; k++) { P.line(chain[k][0], chain[k][1], chain[k + 1][0], chain[k + 1][1], new Color("#000000", 0.6), lv >= 2 ? 3.2 : 2.4); dashPts(P, [chain[k], chain[k + 1]], 2.4, 1.8, wc(1), lv >= 2 ? 1.4 : 1); }
+  if (lv >= 1) [1, 3, 5].forEach(k => { const rr = k * kmPt; if (rr > Rc - 3) return; const pts = []; for (let a = 0; a <= 360; a += 4) pts.push([H + Math.cos(a * RAD) * rr, H + Math.sin(a * RAD) * rr]); dashPts(P, pts, 1.5, 2, wc(0.55), 0.6); if (lv >= 2 && k > 1) { const t_ = k + " KM", ff = H * 0.045; tagBox(P, t_, H - rr * 0.72 - t_.length * ff * 0.62 - 3, H + rr * 0.72, ff, 0.9); } });
+  pinMain(P, H, H, lv === 0 ? 1.4 : lv === 1 ? 1.8 : 2.3, lv);
+  pois.forEach(q => { const s_ = lv === 0 ? 3.4 : lv === 1 ? 4.6 : lv === 2 ? 5.6 : 7.4, x = q[1][0], y = q[1][1]; P.circ(x, y, s_, new Color("#08080c", 0.9), true); P.circ(x, y, s_, wc(1), false, lv ? 0.9 : 0.7);
+    if (q[0] === "apt") planeAt(P, x, y, s_ * 0.7, -Math.PI / 4, wc(1)); else P.text("H", x - s_, y - s_ * 0.78, s_ * 2, s_ * 1.15, Font.heavySystemFont, wc(1), "c");
+    if (lv >= 2) { const ff = H * (lv >= 3 ? 0.05 : 0.065), dk = kmBetween(q[1][2], chain[chain.indexOf(q[1]) + 1][2]).toFixed(1).replace(".", ","), t_ = q[2] + (lv >= 3 ? " · " + dk + " KM" : ""), ww = t_.length * ff * 0.62; let tx = x + s_ + 3; if (tx + ww > Spt - 2) tx = x - s_ - 3 - ww; tagBox(P, t_, tx, y, ff, 1, lv >= 3 ? q[3] : ""); } });
+  if (lv >= 2) { const ff = H * (lv >= 3 ? 0.06 : 0.07), nm = (nx.t || "").split(/\s+/)[0].toUpperCase().slice(0, 10), tw = nm.length * ff * 0.62; tagBox(P, nm, H - 9 - tw, H - 9, ff, 1); }
+  if (lv >= 2) { const s = setState(nx), mx = Spt - H * 0.16, my = Spt - H * 0.18, mr = H * 0.055; if (!s || s.night) { P.circ(mx, my, mr, wc(1), true); P.circ(mx + mr * 0.45, my - mr * 0.35, mr * 0.88, new Color("#0e0e12", 1), true); } else { P.circ(mx, my, mr * 0.6, wc(1), true); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; P.line(mx + Math.cos(a) * mr * 0.85, my + Math.sin(a) * mr * 0.85, mx + Math.cos(a) * mr * 1.2, my + Math.sin(a) * mr * 1.2, wc(1), 0.8); } } }
+  if (lv >= 3) { const s = setState(nx); if (s) { P.text("SET " + hm(s.a).toUpperCase(), Spt - 82, 2, 80, H * 0.05, M, wc(0.6), "r"); P.text("ATÉ " + hm(s.e).toUpperCase(), Spt - 82, 2 + H * 0.065, 80, H * 0.05, M, wc(0.6), "r"); } const q = coord({ la: la0, lo: lo0 }); P.text(q[0], 3, Spt - 22, 70, H * 0.05, M, wc(0.6)); P.text(q[1], 3, Spt - 12, 70, H * 0.05, M, wc(0.6)); }
+  { const sx = H - Rc * 0.42, sy = H - Rc * 0.45; for (let i = 6; i >= 1; i--) P.circ(sx, sy, Rc * 0.14 * i, wc(0.012), true); }
+  P.circ(H, H, Rc, wc(lv ? 0.7 : 0.6), false, lv ? 0.9 : 0.7);
+  return P.img();
+}
+const lvOf = pt => pt <= 80 ? 0 : pt < 120 ? 1 : pt < 175 ? 2 : 3;
 function circGlobe(c) {
-  const S = px(70), base = zoomMap(S, c, "", 90, false, null, { far: 0.84 }), n = c && c.gigs ? c.gigs.length : 0, d = nDays(c, c && c.next && c.next.at);
+  const S = px(70), base = lensNew(c, "mundo", 70, 0) || zoomMap(S, c, "", 90, false, null, { far: 0.84 }), n = c && c.gigs ? c.gigs.length : 0, d = nDays(c, c && c.next && c.next.at);
   return dialFx(base, { top: n ? "RADAR · " + n + (n === 1 ? " GIG" : " GIGS") : "RADAR", big: d.big, unit: d.unit });
 }
 
 /* ===== círculo CONTINENTE: o zoom do retângulo (32°) + anel da contagem (120 dias = vazio) ===== */
 function circCont(c, pt, bare) {
+  { const nw = lensNew(c, "cont", pt || 70, bare ? lvOf(pt || 70) : 0); if (nw) { if (bare) return nw; const g0_ = c && c.next && c.next.ge; return dialFx(nw, { pt, big: String(g0_ ? c.gigs.filter(g => g.ge && gcDist(g.ge, g0_) < 30 * RAD).length : (c && c.gigs ? c.gigs.length : 0)), icon: "pin" }); } }
   const S = px(pt || 70), n = c && c.gigs ? c.gigs.length : 0, g0 = c && c.next && c.next.ge, gs = g0 ? c.gigs.filter(g => g.ge && gcDist(g.ge, g0) < 30 * RAD).slice(0, 5).map(g => g.ge) : [];
   const ctr = gs.length > 1 ? midGe(gs) : null;
   if (bare) return dialFx(zoomMap(S, c, "", 32, false, ctr, { noSweep: true }), { pt });
   return dialFx(zoomMap(S, c, "", 32, false, ctr, { noSweep: true }), { pt, big: String(g0 ? c.gigs.filter(g => g.ge && gcDist(g.ge, g0) < 30 * RAD).length : n), icon: "pin" });
 }
 /* ===== círculo CIDADE: zoom na cidade da gig e o aro vira relógio com o ponteiro na hora do set ===== */
-function circCity(c, pt, bare) {
+function circCity(c, pt, bare, opt_) {
   const S = px(pt || 70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a))), nx = c && c.next, kq = CITY && CITY.k ? CITY.k.split(",").map(Number) : [], ok = CITY && CITY.img && nx && (nx.ge && kq.length === 2 && !isNaN(kq[0]) ? Math.abs(kq[0] - nx.ge.la) < 0.7 && Math.abs(kq[1] - nx.ge.lo) < 0.7 : (CITY.at === nx.at.slice(0, 16) || (CITY.at && CITY.at.slice(0, 10) === nx.at.slice(0, 10)))); // com cidade conhecida, só aceita o mapa se ele for DESSA cidade
   if (CITY && CITY.img && nx && !ok) CERR = "outra";
+  if (ok && !(typeof opt_ === "object" && opt_ && opt_.old)) { const im = cityLens(c, nx, pt || 70, bare ? lvOf(pt || 70) : 0); if (bare) return im; const hasT_ = nx.at.length >= 16, at_ = pd(nx.at), night_ = hasT_ && (at_.getHours() >= 18 || at_.getHours() < 6); return dialFx(im, hasT_ ? { pt, big: hora(nx.at), icon: night_ ? "moon" : "sun" } : { pt, big: "—" }); }
   if (ok) {
     // textura de pontos leve (mesma da família) + mapa real centrado no local da gig
     for (let y = 4 * W; y < S; y += 6 * W) for (let x = 4 * W; x < S; x += 6 * W) if (Math.hypot(x - H, y - H) < Rc - 1.5 * W) { ctx.setFillColor(wc_(0.05)); ctx.fillEllipse(new Rect(x - 0.6 * W, y - 0.6 * W, 1.2 * W, 1.2 * W)); }
@@ -853,7 +974,7 @@ function aztec(Spt, seed) {
 let LROWS = null;
 function landRows() {
   if (LROWS) return LROWS; LROWS = {};
-  const polys = rings().map(A => { let o0 = 9, o1 = -9, a0 = 9; for (let j = 0; j < A.length; j += 2) { o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); a0 = Math.min(a0, A[j]); } return { A, ok: o1 - o0 < Math.PI && a0 > -1.15 }; }).filter(q => q.ok);
+  const polys = rings().map(A => { let o0 = 9, o1 = -9, a0 = 9; for (let j = 0; j < A.length; j += 2) { o0 = Math.min(o0, A[j + 1]); o1 = Math.max(o1, A[j + 1]); a0 = Math.min(a0, A[j]); } return { A, ok: a0 > -1.15 }; }).filter(q => q.ok);
   for (let la = -60; la <= 84; la++) { const L = la * RAD, xs = []; polys.forEach(q => { const A = q.A; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ya = A[i], yb = A[j]; if ((ya > L) !== (yb > L)) xs.push(((A[j + 1] - A[i + 1]) * (L - ya) / (yb - ya) + A[i + 1]) / RAD); } }); xs.sort((a, b) => a - b); LROWS[la] = xs; }
   return LROWS;
 }
@@ -1003,6 +1124,18 @@ function rectStub(c, z) {
   P.text(nd === 0 ? "HOJE" : nd + "d", px_ + 2, 44, 40, 10, M, wc(1), "c");
   return P.img();
 }
+/* o que acontece ao tocar no widget (vale pra todos os tamanhos e pra Tela Bloqueada) */
+function tapUrl(c, prm) {
+  prm = String(prm || "").toLowerCase().trim(); const g = c ? setGig(c) : null, place = g ? (g.addr || g.loc || (g.ge ? g.ge.n : "")) : "";
+  if (/cidade|noite/.test(prm)) return place ? mapsLink(place) : APP + "#gigs";        // cidade: abre o Mapas no local da gig
+  if (/voo|viagem|canhoto|passagem/.test(prm)) return "shoebox://";                     // voo/passagem: abre a Carteira (Wallet) com as passagens
+  if (/^\s*(set|hora)/.test(prm)) return place ? mapsLink(place) : APP + "#gigs";      // hora do set: como chegar na casa
+  if (/semana|wave/.test(prm)) return APP + "#semana";
+  if (/tarefa|task/.test(prm)) return APP + "#tarefas";
+  if (/cobrar/.test(prm)) return null;                                                    // cobrar já abre o WhatsApp certo
+  if (/contin|noturn|constela|jog|poster/.test(prm)) return APP + "#gigs";
+  return null;
+}
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
@@ -1052,7 +1185,7 @@ function build(c, fam, stale, img) {
       if (s && (s.live || s.ms < 864e5)) { const d = R.addDate(s.a); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(17); d.lineLimit = 1; d.minimumScaleFactor = 0.7; }
       else { const a = R.addText(s ? dhm(s.ms) : dleft(g.at) + "d"); a.font = Font.heavySystemFont(18); a.lineLimit = 1; a.minimumScaleFactor = 0.7; }
       const nm = R.addText(g.t); nm.font = Font.boldSystemFont(12); nm.lineLimit = 1; nm.minimumScaleFactor = 0.65;
-      const d2 = R.addText(s ? (s.night ? "☾ " : "☀ ") + hm(s.a) + "–" + hm(s.e) + (g.ge ? " · " + g.ge.n : "") : dia(g.at)); d2.font = Font.systemFont(11); d2.lineLimit = 1; d2.minimumScaleFactor = 0.8; d2.textOpacity = 0.8;
+      const d2 = R.addText(s ? (s.night ? "☾ " : "☀ ") + hm(s.a) + "–" + hm(s.e) + (g.ge ? " · " + g.ge.n : "") : dia(g.at)); d2.font = Font.systemFont(11); d2.lineLimit = 1; d2.minimumScaleFactor = 0.65; d2.textOpacity = 0.8;
       return w;
     }
   }
@@ -1108,15 +1241,15 @@ function build(c, fam, stale, img) {
   }
   if (fam === "accessoryRectangular") {
     const n = c && c.next ? dleft(c.next.at) : null, row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
-    { const g = row.addImage(zoomMap(px(62), c, "@city", 32)); g.imageSize = new Size(62, 62); }
+    { const g = row.addImage(lensNew(c, "cont", 62, 0) || zoomMap(px(62), c, "@city", 32)); g.imageSize = new Size(62, 62); }
     const s = row.addStack(); s.layoutVertically();
     const top = s.addStack(); top.bottomAlignContent();
     if (n == null) { const a = top.addText("SEM GIG"); a.font = Font.heavySystemFont(16); }
-    else if (n === 0) { const a = top.addText("HOJE"); a.font = Font.heavySystemFont(18); if (new Date(c.next.at) > new Date()) { top.addSpacer(5); const d = top.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(12); } }
+    else if (n === 0) { if (new Date(c.next.at) > new Date()) { const a = top.addText("EM "); a.font = Font.boldMonospacedSystemFont(9); a.textOpacity = 0.7; const d = top.addDate(new Date(c.next.at)); d.applyTimerStyle(); d.font = Font.heavyMonospacedSystemFont ? Font.heavyMonospacedSystemFont(16) : Font.boldMonospacedSystemFont(16); d.lineLimit = 1; d.minimumScaleFactor = 0.7; } else { const a = top.addText("HOJE"); a.font = Font.heavySystemFont(18); } }
     else if (n === 1) { const a = top.addText("AMANHÃ"); a.font = Font.heavySystemFont(18); }
     else { const a = top.addText(String(n)); a.font = Font.heavySystemFont(20); top.addSpacer(3); const b = top.addText("DIAS"); b.font = Font.boldMonospacedSystemFont(10); b.textOpacity = 0.75; }
-    const nm = s.addText(c && c.next ? c.next.t : "Crie a próxima no app"); nm.font = Font.boldSystemFont(12); nm.lineLimit = 1; nm.minimumScaleFactor = 0.8;
-    if (c && c.next) { const d = s.addText(semana(c.next.at) + ", " + dia(c.next.at) + " · " + hora(c.next.at) + (c.next.ge ? " · " + c.next.ge.n : "")); d.font = Font.systemFont(11); d.lineLimit = 1; d.minimumScaleFactor = 0.8; d.textOpacity = 0.8; }
+    const nm = s.addText(c && c.next ? c.next.t : "Crie a próxima no app"); nm.font = Font.boldSystemFont(12); nm.lineLimit = 1; nm.minimumScaleFactor = 0.65;
+    if (c && c.next) { const d = s.addText(dia(c.next.at) + " · " + hora(c.next.at) + (c.next.ge ? " · " + c.next.ge.n : "")); d.font = Font.systemFont(11); d.lineLimit = 1; d.minimumScaleFactor = 0.65; d.textOpacity = 0.8; }
     return w;
   }
   const f = fam === "small" || fam === "large" ? fam : "medium", wh = famWH(f), W = wh[0], H = wh[1];
@@ -1137,7 +1270,7 @@ function build(c, fam, stale, img) {
     T(r, "SET EM", fs * 0.7, MU2, "mono"); const d = r.addDate(new Date(g.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1;
   };
   /* ===== HORA DO SET · PÔSTER · VIAGEM na Tela de Início (Parameter set · poster · viagem) ===== */
-  const xHead = (st, ic, label, badgeT, icImg) => { const hh = st.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icImg || icon(ic, 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, label, 8, MU, "mono"); if (badgeT) { hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, badgeT, 8, AC, "mono"); } return hh; };
+  const xHead = (st, ic, label, badgeT, icImg) => { const hh = st.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icImg || icon(ic, 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); { const lb_ = T(hh, label, 8, MU, "mono"); lb_.lineLimit = 1; lb_.minimumScaleFactor = 0.6; } if (badgeT) { hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, badgeT, 8, AC, "mono"); } return hh; };
   const xBadge = at => { const n = dleft(at); return n === 0 ? "HOJE" : n === 1 ? "AMANHÃ" : n + "D"; };
   const cell = (st, k, v, fs, col) => { const s2 = st.addStack(); s2.layoutVertically(); T(s2, k, 7, MU2, "mono"); const x = T(s2, v || "—", fs || 13, col || WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; return s2; };
   const staleNote = () => { if (stale) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); } };
@@ -1154,17 +1287,17 @@ function build(c, fam, stale, img) {
   const sunMoon = (st, s, fs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, hm(s.a), fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; const v = r.addStack(); v.layoutVertically(); T(v, s.night ? "☾ DE NOITE" : "☀ DE DIA", fs * 0.24, AC, "mono"); T(v, "ATÉ " + hm(s.e).toUpperCase(), fs * 0.24, MU2, "mono"); v.addSpacer(fs * 0.12); return r; };
   /* ===== Tela de Início: versões pequena e média dos widgets da Tela Bloqueada (noturno · constelacao · jog · semana · canhoto · tarefas) ===== */
   const LK = /noturn/.test(prm) ? "not" : /constela/.test(prm) ? "con" : /^\s*jog/.test(prm) ? "jog" : /semana|wave/.test(prm) ? "sem" : /canhoto|passagem/.test(prm) ? "can" : /tarefa|task/.test(prm) ? "tar" : "";
-  if (LK && f !== "large") {
+  if (LK) {
     const g = setGig(c), s = setState(g), gs = c.gigs.filter(x => x.ge), nd = g ? dleft(g.at) : null, tr = c.trip;
     w.url = APP + (LK === "sem" ? "#semana" : LK === "tar" ? "#tarefas" : "#gigs");
     const art = sz => LK === "not" ? circNight(c, sz / 70) : LK === "con" ? circConst(c, sz / 70) : LK === "jog" ? circJog(c, sz / 70) : circTasks(c, sz);
     const head = LK === "not" ? ["clock", "NA HORA DO SET"] : LK === "con" ? ["radar", "SUA TURNÊ"] : LK === "jog" ? ["radar", "JOG"] : LK === "sem" ? ["cal", "SEMANA"] : LK === "can" ? ["", "EMBARQUE"] : ["check", "HOJE"];
     const badgeT = LK === "can" ? (tr ? xBadge(tr.at) : "") : LK === "tar" ? (c.late ? c.late + " ATRASADA" + (c.late > 1 ? "S" : "") : "") : LK === "con" ? (gs.length ? gs.length + (gs.length === 1 ? " GIG" : " GIGS") : "") : (g ? (s && s.live ? "NO AR" : xBadge(g.at)) : "");
     const bl = (st, big, unit, fs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (unit) { const v = r.addStack(); v.layoutVertically(); T(v, unit, fs * 0.27, AC, "mono"); v.addSpacer(fs * 0.12); } return r; };
-    const mg = (st, x, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; const b = r.addStack(); b.setPadding(2, 6, 2, 6); b.cornerRadius = 6; b.backgroundColor = wc(0.1); b.borderWidth = 1; b.borderColor = wc(0.2); T(b, dleft(x.at) + "d", fs - 2, WH, "mono"); const a = T(r, x.t + (x.ge ? " · " + x.ge.n : ""), fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.75; return r; };
+    const mg = (st, x, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; const b = r.addStack(); b.setPadding(2, 6, 2, 6); b.cornerRadius = 6; b.backgroundColor = wc(0.1); b.borderWidth = 1; b.borderColor = wc(0.2); T(b, dleft(x.at) + "d", fs - 2, WH, "mono"); const a = T(r, x.t + (x.ge && (x.t.length + x.ge.n.length) < 26 ? " · " + x.ge.n : ""), fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; return r; };
     const hd = st => xHead(st, head[0], head[1], badgeT, LK === "can" ? planeIc(9, 0.95, c.ac) : null);
     const cues = () => { const now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7)); return c.gigs.filter(x => { const t = pd(x.at); return t >= d0 && t < d0.getTime() + 7 * 864e5; }).slice(0, 4); };
-    const cueRow = (st, x, i, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 6; const b = r.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.backgroundColor = wc(0.12); b.borderWidth = 1; b.borderColor = wc(0.3); T(b, "ABCD"[i], fs - 2, WH, "mono"); const a = T(r, semana(x.at) + " " + hora(x.at) + " · " + x.t, fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; return r; };
+    const cueRow = (st, x, i, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 6; const b = r.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.backgroundColor = wc(0.12); b.borderWidth = 1; b.borderColor = wc(0.3); T(b, "ABCD"[i], fs - 2, WH, "mono"); const a = T(r, semana(x.at) + (fs >= 10.5 ? " " + hora(x.at) : "") + " · " + x.t, fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.55; return r; };
     const taskRow = (st, t, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 6; r.url = APP + "#tarefas"; const late = t.due < today(); const i = r.addImage(icon("box", fs - 1, late ? 0.95 : 0.7, late ? "#ff6b6b" : "#ffffff")); i.imageSize = new Size(fs - 1, fs - 1); const a = T(r, t.title + (t.tm ? " · " + t.tm : ""), fs, late ? RED : WH); a.lineLimit = 1; a.minimumScaleFactor = 0.75; return r; };
     /* texto ao lado da arte (médio) e embaixo (pequeno) */
     const info = (L, med) => {
@@ -1186,6 +1319,37 @@ function build(c, fam, stale, img) {
         else { const a = T(L, tk.length ? tk.length + (tk.length === 1 ? " pendente" : " pendentes") : "Dia livre", 12, WH, "b"); a.lineLimit = 1; if (tk[0]) { const x = T(L, tk[0].title, 9, tk[0].due < today() ? RED : MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } }
       }
     };
+    if (f === "large" && LK === "sem") { // GRANDE: waveform alta, as gigs da semana, o dia de hoje
+      const cs = cues(); w.setPadding(13, 14, 12, 14); hd(w); w.addSpacer(6);
+      const ww = W - 28, im = w.addImage(rectWave(c, ww, 150, { fill: true })); im.imageSize = new Size(ww, 150); w.addSpacer(8);
+      const h_ = w.addStack(); h_.centerAlignContent(); h_.spacing = 5; const hi_ = h_.addImage(icon("cal", 9, 0.6)); hi_.imageSize = new Size(9, 9); T(h_, "GIGS DA SEMANA", 8.5, MU, "mono"); w.addSpacer(5);
+      if (cs.length) cs.slice(0, 4).forEach((x, i) => { cueRow(w, x, i, 11.5); w.addSpacer(4); }); else { const x = T(w, c.next ? "Nada nesta semana · próxima: " + c.next.t + " em " + dleft(c.next.at) + " dias" : "Semana livre", 11.5, MU); x.lineLimit = 2; }
+      w.addSpacer(); const h2_ = w.addStack(); h2_.centerAlignContent(); h2_.spacing = 5; const ci_ = h2_.addImage(icon("check", 9, 0.6)); ci_.imageSize = new Size(9, 9); T(h2_, "HOJE", 8.5, MU, "mono"); w.addSpacer(4); chips2(w, c, 4);
+      staleNote(); return w;
+    }
+    if (f === "large" && LK === "can") { // GRANDE: canhoto grande + rota + o que vem depois
+      w.setPadding(10, 8, 10, 8); const z = (W - 16) / 160, s0 = w.addStack(); s0.addSpacer(); const im = s0.addImage(rectStub(c, z)); im.imageSize = new Size(160 * z, 72 * z); s0.addSpacer(); w.addSpacer(8);
+      if (tr) { const row = w.addStack(); row.setPadding(0, 6, 0, 6); row.spacing = 10; const G_ = Math.min(130, H - 72 * z - 40 - (tr.hotel ? 52 : 0)), ln = lensNew(c, "voo", G_, 2); if (ln) { const i_ = row.addImage(ln); i_.imageSize = new Size(G_, G_); }
+        const v = row.addStack(); v.layoutVertically(); const bd = tripBoard(tr), ms = bd - new Date(); T(v, ms > 0 && ms < 864e5 ? "EMBARQUE EM" : "EMBARQUE", 8, MU2, "mono"); if (ms > 0 && ms < 864e5) { const d = v.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(18); d.textColor = AC; } else T(v, semana(tr.at) + " " + dia(tr.at) + " · " + hm(bd), 15, AC, "mono");
+        v.addSpacer(6); const g2 = (tr.gig && c.gigs.filter(g => g.id === tr.gig)[0]) || c.gigs.filter(g => g.at >= tr.at.slice(0, 16))[0]; if (g2) { T(v, "DEPOIS DO POUSO", 7.5, MU2, "mono"); const a_ = T(v, g2.t, 12, WH, "b"); a_.lineLimit = 1; a_.minimumScaleFactor = 0.7; T(v, dia(g2.at) + " · " + hora(g2.at), 9.5, MU); }
+        if (tr.hotel) { w.addSpacer(8); const hr_ = w.addStack(); hr_.layoutVertically(); hr_.setPadding(0, 6, 0, 6); linkRow(hr_, "pin", tr.hotel, "hospedagem · abrir no Mapas", mapsLink(tr.hotel + (tr.b ? ", " + tr.b.n : ""))); } }
+      else T(w, "Cadastre a viagem em Gigs › Logística", 12, MU);
+      staleNote(); return w;
+    }
+    if (f === "large") { // GRANDE de noturno, constelação, jog e tarefas: arte grande + informação + bloco extra
+      w.setPadding(13, 15, 12, 12); const G_ = 150, top = w.addStack(); top.centerAlignContent();
+      const L = top.addStack(); L.layoutVertically(); L.size = new Size(W - 27 - G_ - 4, G_); hd(L); L.addSpacer(); if (LK === "not" || LK === "jog") info(L, true); if (LK === "con") { bl(L, String(gs.length), gs.length === 1 ? "GIG NO CÉU" : "GIGS NO CÉU", 44); const cs_ = {}; gs.forEach(x => cs_[x.ge.n] = 1); T(L, Object.keys(cs_).length + " cidades · próxima " + (gs[0] ? gs[0].ge.n + " em " + dleft(gs[0].at) + "d" : "—"), 10, MU); } if (LK === "tar") { const n_ = (c.tasks || []).length; bl(L, String(n_), n_ === 1 ? "PENDENTE" : "PENDENTES", 44); }
+      if (LK === "tar") { L.addSpacer(2); T(L, (c.tdn || 0) + " feita" + (c.tdn === 1 ? "" : "s") + " hoje" + (c.late ? " · " + c.late + " atrasada" + (c.late > 1 ? "s" : "") : ""), 10.5, c.late ? RED : MU); }
+      L.addSpacer(); top.addSpacer(); const ai = top.addImage(art(G_)); ai.imageSize = new Size(G_, G_);
+      w.addSpacer(10);
+      const sec = (ic, t) => { const h_ = w.addStack(); h_.centerAlignContent(); h_.spacing = 5; const i_ = h_.addImage(icon(ic, 9, 0.6)); i_.imageSize = new Size(9, 9); T(h_, t, 8.5, MU, "mono"); w.addSpacer(5); };
+      if (LK === "not") { if (g && s) { sec("clock", "A NOITE"); const bi = w.addImage(setBar(g, W - 27, 30, c.ac)); bi.imageSize = new Size(W - 27, 30); w.addSpacer(8); const pl = placeOf(g), ct = contactOf({ cts: c.cts || [] }, g.who), lr = w.addStack(); lr.spacing = 8; if (pl) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 35) / 2, 0); linkRow(x, "pin", pl.split(",")[0], "abrir no Mapas", mapsLink(pl)); } if (ct && ct.phone) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 35) / 2, 0); linkRow(x, "chat", ct.name.split(" ")[0], "WhatsApp", waLink(ct.phone)); } } else T(w, "Sem gig marcada", 12, MU); }
+      else if (LK === "con") { const st = w.addImage(statStrip(c, W - 27, 30)); st.imageSize = new Size(W - 27, 30); w.addSpacer(8); sec("pin", "A TURNÊ"); gs.slice(0, 4).forEach(x => { mg(w, x, 11.5); w.addSpacer(4); }); if (!gs.length) T(w, "Crie gigs com cidade no app", 11.5, MU); }
+      else if (LK === "jog") { sec("cal", "PRÓXIMAS GIGS"); c.gigs.slice(0, 4).forEach(x => { mg(w, x, 11.5); w.addSpacer(4); }); if (!c.gigs.length) T(w, "Crie a próxima gig no app", 11.5, MU); }
+      else { sec("check", "PRA FAZER HOJE"); const tk = (c.tasks || []).slice(0, 10), half = Math.ceil(tk.length / 2), cols = w.addStack(); cols.spacing = 10; [tk.slice(0, half), tk.slice(half)].forEach(list => { const col = cols.addStack(); col.layoutVertically(); col.size = new Size((W - 37) / 2, 0); list.forEach(t => { taskRow(col, t, 10.5); col.addSpacer(4); }); }); if (!tk.length) T(w, "Dia livre, nada pendente", 12, MU); }
+      w.addSpacer(); if (LK !== "tar") { chips2(w, c, 3); }
+      staleNote(); return w;
+    }
     if (LK === "sem") {
       const cs = cues();
       if (f === "small") {
@@ -1430,7 +1594,7 @@ function build(c, fam, stale, img) {
       const a = T(TL, g.t, 21, WH, "h"); a.lineLimit = 2; a.minimumScaleFactor = 0.7;
       TL.addSpacer(5); timerRow(TL, g, gd.live, 15);
       TL.addSpacer(3); const hh = T(TL, semana(g.at) + ", " + dia(g.at) + " · " + hora(g.at) + (g.end ? " até " + g.end : ""), 10, MU); hh.lineLimit = 1; hh.minimumScaleFactor = 0.8;
-      top.addSpacer(); const gi = top.addImage(globeHUD(c, img, 128, {})); gi.imageSize = new Size(128, 128);
+      top.addSpacer(); const gi = top.addImage(globeAny(c, img, 128, {})); gi.imageSize = new Size(128, 128);
       w.addSpacer(10);
       const lr = w.addStack(); lr.spacing = 8;
       if (place) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 37) / 2, 0); linkRow(x, "pin", place.split(",")[0], "abrir no Mapas", mapsLink(place)); }
@@ -1469,7 +1633,7 @@ function build(c, fam, stale, img) {
     return w;
   }
   /* ===== mesmos 4 zooms da Tela Bloqueada, em tamanho grande: Parameter continente · cidade · voo (grande) ===== */
-  const zHead = (st, ic, label, badgeT) => { const hh = st.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icon(ic, 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, label, 8, MU, "mono"); if (badgeT) { hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, badgeT, 8, new Color(c.ac), "mono"); } return hh; };
+  const zHead = (st, ic, label, badgeT) => { const hh = st.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icon(ic, 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); { const lb_ = T(hh, label, 8, MU, "mono"); lb_.lineLimit = 1; lb_.minimumScaleFactor = 0.6; } if (badgeT) { hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, badgeT, 8, new Color(c.ac), "mono"); } return hh; };
   const dBadge = at => { const n = dleft(at); return n === 0 ? "HOJE" : n === 1 ? "AMANHÃ" : n + "D"; };
   const contGigs = () => { const g0 = c.next && c.next.ge; return g0 ? c.gigs.filter(g => g.ge && gcDist(g.ge, g0) < 30 * RAD) : c.gigs.slice(); };
   const contName = () => { const g = c.next && c.next.ge; if (!g) return "SEU RADAR"; const la = g.la, lo = g.lo; return lo < -30 ? (la > 13 ? "AMÉRICA DO NORTE" : "AMÉRICA DO SUL") : lo < 60 ? (la > 35 ? "EUROPA" : "ÁFRICA") : la < -10 ? "OCEANIA" : "ÁSIA"; };
@@ -1554,7 +1718,7 @@ function build(c, fam, stale, img) {
     if (!tr) { w.addSpacer(); T(w, "Sem voo", 17, WH, "h"); w.addSpacer(2); const x = T(w, "Cadastre em Gigs › Logística", 10, MU); x.lineLimit = 2; w.addSpacer(); return w; }
     const nd = dleft(tr.at), b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, nd === 0 ? "HOJE" : nd + "D", 8, new Color(c.ac), "mono");
     w.addSpacer(2);
-    const im = w.addImage(routeArt(W - 24, 70, c, tr, { codes: false })); im.imageSize = new Size(W - 24, 70);
+    { const ln = lensNew(c, "voo", 70, 1); if (ln) { const s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(ln); im.imageSize = new Size(70, 70); s_.addSpacer(); } else { const im = w.addImage(routeArt(W - 24, 70, c, tr, { codes: false })); im.imageSize = new Size(W - 24, 70); } }
     w.addSpacer(3);
     const rr = w.addStack(); rr.centerAlignContent(); rr.spacing = 6; const a1 = T(rr, iata(tr.from, tr.a), 20, WH, "mono"); T(rr, "→", 13, MU, "b"); const a2 = T(rr, iata(tr.to, tr.b), 20, WH, "mono");
     const fl = [tr.air, tr.flight].filter(Boolean).join(" "), k_ = km(tr.a, tr.b);
@@ -1564,7 +1728,7 @@ function build(c, fam, stale, img) {
     w.setPadding(12, 12, 11, 10);
     const top = w.addStack(); top.centerAlignContent();
     const L = top.addStack(); L.layoutVertically(); head2(L, c, "RADAR"); L.addSpacer(3); countBig(L, c, 32);
-    top.addSpacer(2); const g = top.addImage(globeHUD(c, img, 74, {})); g.imageSize = new Size(74, 74);
+    top.addSpacer(2); const g = top.addImage(globeAny(c, img, 74, {})); g.imageSize = new Size(74, 74);
     w.addSpacer(5); const v = w.addImage(vu(c.next ? dleft(c.next.at) : null, W - 22, 5, c.ac)); v.imageSize = new Size(W - 22, 5);
     w.addSpacer(6);
     if (c.next) { const a = T(w, c.next.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; w.addSpacer(2); rowIcon(w, "cal", dia(c.next.at) + " · " + hora(c.next.at), 9); }
@@ -1589,7 +1753,7 @@ function build(c, fam, stale, img) {
       if (fl && k_) { L.addSpacer(2); const kk = T(L, k_.toLocaleString("pt-BR") + " km · ~" + flyTime(k_), 9, MU2); kk.lineLimit = 1; }
     }
     row.addSpacer();
-    if (tr) { const mw = W - 23 - W * 0.5 - 4, mh = H - 18; const im = row.addImage(routeArt(mw, mh, c, tr, {})); im.imageSize = new Size(mw, mh); }
+    if (tr) { const mw = W - 23 - W * 0.5 - 4, mh = H - 18, lz = Math.min(mw, mh), ln = lensNew(c, "voo", lz, 2); if (ln) { const im = row.addImage(ln); im.imageSize = new Size(lz, lz); } else { const im = row.addImage(routeArt(mw, mh, c, tr, {})); im.imageSize = new Size(mw, mh); } }
   } else if (f === "medium") {
     const G = H - 12;
     w.setPadding(6, 15, 6, 6);
@@ -1598,7 +1762,7 @@ function build(c, fam, stale, img) {
     head2(L, c, "RADAR DE FESTAS"); L.addSpacer(2); countBig(L, c, 36); L.addSpacer(4);
     const v = L.addImage(vu(c.next ? dleft(c.next.at) : null, W - 21 - G - 14, 5, c.ac)); v.imageSize = new Size(W - 21 - G - 14, 5);
     L.addSpacer(6); gigInfo(L, c, 14, 9, 1, true); L.addSpacer(); chips2(L, c, 2);
-    row.addSpacer(); const g = row.addImage(globeHUD(c, img, G, { read: true })); g.imageSize = new Size(G, G);
+    row.addSpacer(); const g = row.addImage(globeAny(c, img, G, { read: true })); g.imageSize = new Size(G, G);
   } else if (!/turne/.test(prm)) {
     // PAINEL + TURNÊ: globo do app instrumentado, contagem, faixa de leitura e próximas paradas
     w.setPadding(14, 15, 12, 10);
@@ -1607,7 +1771,7 @@ function build(c, fam, stale, img) {
     head2(L, c, "RADAR DE FESTAS"); L.addSpacer(3); countBig(L, c, 46); L.addSpacer(5);
     const v = L.addImage(vu(c.next ? dleft(c.next.at) : null, W - 25 - 158 - 8, 6, c.ac)); v.imageSize = new Size(W - 25 - 158 - 8, 6);
     L.addSpacer(7); gigInfo(L, c, 14.5, 9.5, 2); L.addSpacer();
-    top.addSpacer(); const g = top.addImage(globeHUD(c, img, 158, { read: true })); g.imageSize = new Size(158, 158);
+    top.addSpacer(); const g = top.addImage(globeAny(c, img, 158, { read: true })); g.imageSize = new Size(158, 158);
     w.addSpacer(8);
     const st = w.addImage(statStrip(c, W - 25, 30)); st.imageSize = new Size(W - 25, 30);
     w.addSpacer(8);
@@ -1629,7 +1793,7 @@ function build(c, fam, stale, img) {
     head2(L, c, "RADAR DE FESTAS"); L.addSpacer(3); countBig(L, c, 48); L.addSpacer(5);
     const v = L.addImage(vu(c.next ? dleft(c.next.at) : null, W - 26 - 172 - 8, 6, c.ac)); v.imageSize = new Size(W - 26 - 172 - 8, 6);
     L.addSpacer(8); gigInfo(L, c, 15, 10, 2); L.addSpacer();
-    top.addSpacer(); const g = top.addImage(globeHUD(c, img, 172, { read: true })); g.imageSize = new Size(172, 172);
+    top.addSpacer(); const g = top.addImage(globeAny(c, img, 172, { read: true })); g.imageSize = new Size(172, 172);
     w.addSpacer(10);
     const more = c.gigs.slice(1, 4);
     if (more.length) {
@@ -1669,8 +1833,15 @@ async function main() {
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
+  { // globo novo: baixa só a base que este widget usa
+    const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
+    if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
+    else if (fam === "accessoryRectangular") { if (!pq) need.push("cont"); }
+    else if (home) { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq || /turne|painel/.test(pq)) need.push("mundo"); }
+    for (const md of need) { try { await getModel(md, md === "voo" && home && fam !== "large" ? "M" : vk); } catch (e) { } }
+  }
   let w;
-  if (D) w = build(compute(D), fam, stale, img);
+  if (D) { const cc = compute(D); w = build(cc, fam, stale, img); const tu = cc.gday && !String((typeof args !== "undefined" && args.widgetParameter) || "").trim() ? null : tapUrl(cc, (typeof args !== "undefined" && args.widgetParameter) || ""); if (tu) w.url = tu; }
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
   else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.", img);
   else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.", img);

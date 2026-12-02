@@ -1,117 +1,150 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c0c0e">
+<meta name="theme-color" content="#09090b">
 <title>Widgets · Volta aos Palcos</title>
 <style>
-/* Catálogo dos widgets do iPhone: cada widget com a palavra do Parameter e os tamanhos que existem.
-   Imagens com dados de exemplo (o repositório é público). Atualizar sempre que um widget mudar. */
-:root{color-scheme:dark;--bg:#0c0c0e;--card:#16161a;--ink:#f2f2f4;--mu:#9a9aa3;--ac:#3dff8f;--line:#26262c}
+/* Catálogo dos widgets do iPhone. Imagens com dados de exemplo (repositório público).
+   Atualizar sempre que um widget mudar (ferramentas-widget/LEIA-ME.txt). */
+:root{color-scheme:dark;--bg:#09090b;--card:#141418;--card2:#1b1b21;--ink:#f4f4f6;--mu:#9b9ba6;--mu2:#6d6d78;--ac:#3dff8f;--line:#26262e}
 *{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.wrap{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px max(4vw,16px) 70px}
 a.back{color:var(--mu);text-decoration:none;font-size:15px;display:inline-flex;align-items:center;min-height:44px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:6px 0 10px;font-weight:800}
-h2{font-size:22px;margin:34px 0 4px;font-weight:800}
-.mu{color:var(--mu)}
-.how{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:16px 0 8px}
-.how ol{margin:6px 0 2px;padding-left:20px}.how li{margin:4px 0}
-.tabs{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent);padding:10px 0 12px;display:flex;gap:8px;flex-wrap:wrap}
-.tabs button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px inherit;font-family:inherit;cursor:pointer}
-.tabs button[aria-pressed=true]{background:var(--ac);color:#06140b;border-color:var(--ac)}
-.tabs input{flex:1 1 180px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px inherit;font-family:inherit}
-button:focus-visible,input:focus-visible,.pm:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.hero{position:relative;border-radius:28px;overflow:hidden;padding:clamp(22px,4vw,40px);background:radial-gradient(120% 140% at 85% 10%,#163a28 0%,#0f1512 38%,#0b0b0e 70%);border:1px solid #1f2a24;margin:6px 0 18px}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.06) 1px,transparent 1.4px) 0 0/14px 14px;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 60%)}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.02;margin:0 0 10px;font-weight:800;letter-spacing:-.02em;max-width:12ch}
+.hero p{margin:0;color:#c7d3cc;max-width:46ch}
+.hero .stats{display:flex;gap:22px;margin-top:18px;flex-wrap:wrap}
+.hero .stats b{display:block;font-size:28px;line-height:1;color:var(--ac)}
+.hero .stats span{font-size:13px;color:var(--mu)}
+.strip{position:relative;z-index:1;display:flex;gap:12px;margin-top:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.strip img{flex:none;height:150px;width:auto;border-radius:20px;scroll-snap-align:start;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.how{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin:0 0 20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.step i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:#3dff8f1f;color:var(--ac);display:grid;place-items:center;font-weight:800;font-size:14px}
+.step div{font-size:14.5px;color:#d6d6dd}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 78%,transparent);padding:10px 0 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:3px}
+.seg button{min-height:40px;padding:0 16px;border-radius:20px;border:0;background:transparent;color:var(--mu);font:600 15px inherit;font-family:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ac);color:#06140b}
+.bar input{flex:1 1 200px;min-height:46px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px;font:16px inherit;font-family:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.top b{font-size:18px}
-.pm{font:700 15px ui-monospace,"SF Mono",Menlo,monospace;color:var(--ac);background:#3dff8f14;border:1px solid #3dff8f66;border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
-.pm.vz{color:var(--ink);background:#ffffff10;border-color:#ffffff33}
-.card p{margin:8px 0 10px;color:var(--mu);font-size:15px}
-.shots{display:flex;gap:12px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
-.shot{flex:none;text-align:center}
-.shot img{display:block;height:auto;border-radius:14px}
-.shot span{display:block;font-size:12px;color:var(--mu);margin-top:5px}
-.lock .shot img{border-radius:14px;background:linear-gradient(135deg,#25304d,#0b0d14)}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ac);color:#06140b;font-weight:700;padding:10px 18px;border-radius:22px;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.on{opacity:1}
-.empty{color:var(--mu);padding:20px 0}
+.top h3{margin:0;font-size:19px;line-height:1.2;font-weight:800;flex:1 1 auto}
+.new{font:700 11px ui-monospace,Menlo,monospace;color:#06140b;background:var(--ac);border-radius:6px;padding:2px 6px}
+.card p{margin:0;color:var(--mu);font-size:14.5px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12.5px;color:#d6d6dd;background:#ffffff0d;border:1px solid #ffffff1c;border-radius:20px;padding:3px 10px}
+.tag.tap{color:#bfffd8;background:#3dff8f14;border-color:#3dff8f44}
+.stage{border-radius:18px;background:radial-gradient(140% 120% at 30% 0%,#22232b,#101014);display:grid;place-items:center;padding:16px;min-height:200px}
+.lock .stage{background:radial-gradient(140% 120% at 30% 0%,#2b3a63,#0b0d14)}
+.stage img{display:block;max-width:100%;height:auto;border-radius:16px;filter:drop-shadow(0 12px 28px rgba(0,0,0,.55))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sizes{display:flex;gap:6px}
+.sizes button{min-height:36px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--mu);font:600 14px inherit;font-family:inherit;cursor:pointer}
+.sizes button[aria-pressed=true]{color:var(--ink);border-color:#ffffff55;background:#ffffff14}
+.copy{margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid #3dff8f66;background:#3dff8f12;color:var(--ac);font:700 15px ui-monospace,"SF Mono",Menlo,monospace;cursor:pointer}
+.copy.vz{color:var(--ink);border-color:#ffffff33;background:#ffffff0a}
+.copy small{font:600 11px -apple-system,Helvetica,Arial,sans-serif;color:var(--mu)}
+.empty{color:var(--mu);padding:24px 0}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:var(--ac);color:#06140b;font-weight:700;padding:10px 18px;border-radius:22px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
+@media (max-width:600px){.strip img{height:120px}.copy{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style></head>
 <body><div class="wrap">
 <a class="back" href="./#ajustes">‹ Voltar pro app</a>
-<h1>Widgets do iPhone</h1>
-<p class="mu">Todos os widgets do Volta aos Palcos, com a palavra que vai no Parameter. As imagens usam dados de exemplo.</p>
-<div class="how"><b>Como trocar o widget</b>
-<ol><li>Segure o widget na Tela de Início ou na Tela Bloqueada e toque em <b>Editar widget</b>.</li>
-<li>Em <b>Script</b>, escolha o script do Volta aos Palcos.</li>
-<li>Em <b>Parameter</b>, escreva a palavra do widget que você quer (toque na palavra aqui pra copiar). Vazio = o padrão.</li></ol></div>
-<div class="tabs" role="group" aria-label="Filtro">
-<button type="button" data-f="home" aria-pressed="true">Tela de Início</button>
-<button type="button" data-f="lock" aria-pressed="false">Tela Bloqueada</button>
-<input id="q" type="search" placeholder="Buscar: voo, set, cidade…" aria-label="Buscar widget">
+<section class="hero">
+  <h1>Seus widgets do iPhone</h1>
+  <p>Escolha um, copie a palavra e cole no Parameter. Tudo que muda no app aparece aqui também.</p>
+  <div class="stats"><div><b id="nHome">0</b><span>Tela de Início</span></div><div><b id="nLock">0</b><span>Tela Bloqueada</span></div><div><b>3</b><span>tamanhos em todos</span></div></div>
+  <div class="strip" aria-label="Destaques">
+    <img src="widgets/home-padrao-large.png" alt="Radar de festas grande">
+    <img src="widgets/home-viagem-large.png" alt="Passagem aérea grande">
+    <img src="widgets/home2-jog-large.png" alt="Jog da CDJ grande">
+    <img src="widgets/home-cidade-large.png" alt="Cidade grande">
+    <img src="widgets/home2-semana-large.png" alt="Semana grande">
+  </div>
+</section>
+<div class="how">
+  <div class="step"><i>1</i><div>Segure o widget e toque em <b>Editar widget</b>.</div></div>
+  <div class="step"><i>2</i><div>Em <b>Script</b>, escolha o script do Volta aos Palcos.</div></div>
+  <div class="step"><i>3</i><div>Em <b>Parameter</b>, cole a palavra do widget. Vazio = o padrão.</div></div>
+</div>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Tela"><button type="button" data-f="home" aria-pressed="true">Tela de Início</button><button type="button" data-f="lock" aria-pressed="false">Tela Bloqueada</button></div>
+  <input id="q" type="search" placeholder="Buscar: voo, set, cidade…" aria-label="Buscar widget">
 </div>
 <div id="list"></div>
+<footer>As imagens usam dados de exemplo. No seu iPhone aparecem as suas gigs, viagens e tarefas.</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-  const SZ = { small: ["Pequeno", 150], medium: ["Médio", 320], large: ["Grande", 320], circular: ["Círculo", 84], rectangular: ["Retângulo", 186], inline: ["Linha", 260] };
+  const NAME = { small: "Pequeno", medium: "Médio", large: "Grande", circular: "Círculo", rectangular: "Retângulo", inline: "Linha" }, W = { small: 190, medium: 420, large: 420, circular: 150, rectangular: 320, inline: 420 };
+  const S3 = ["small", "medium", "large"];
+  // [arquivo, Parameter, nome, o que mostra, toque, novo?]
   const HOME = [
-    ["home", "", "Radar de festas (padrão)", "Contagem até a próxima gig, globo do app, tarefas e cachê. No dia da gig vira sozinho o Dia de gig (checklist, Mapas e WhatsApp).", ["small", "medium", "large"]],
-    ["home", "set", "Hora do set", "Hora do set grande, até que horas vai, relógio ao vivo nas últimas 24 h e o mapa de ruas da cidade. O grande tem a linha do tempo da noite, Mapas, WhatsApp e o que levar.", ["small", "medium", "large"]],
-    ["home", "poster", "Ingresso da próxima gig", "Cidade grande, nome da gig, dia, horário do set, casa, picote e código de barras.", ["small", "medium", "large"]],
-    ["home", "viagem", "Passagem aérea", "Cartão de embarque com rota, voo, embarque, portão, assento, terminal, localizador e contagem do embarque.", ["small", "medium", "large"]],
-    ["home", "cidade", "Cidade (ruas reais)", "Mapa de ruas e água reais da cidade da gig, com o relógio na hora do set.", ["small", "medium", "large"]],
-    ["home", "continente", "Continente", "Zoom no continente com as gigs do mapa.", ["small", "medium", "large"]],
-    ["home", "voo", "Próximo voo (mapa da rota)", "Mapa da rota entre os aeroportos, km e tempo de voo.", ["small", "medium", "large"]],
-    ["home", "cobrar", "Cobrar e retornar", "Cachês atrasados e contatos pra retornar. Tocar abre o WhatsApp com a mensagem pronta.", ["small", "medium", "large"]],
-    ["home2", "noturno", "Globo noturno", "O planeta na hora do seu set: noite com luzes de cidade e a gig brilhando.", ["small", "medium"]],
-    ["home2", "constelacao", "Constelação", "A turnê como estrelas ligadas, com a lista das próximas gigs.", ["small", "medium"]],
-    ["home2", "jog", "Jog da CDJ", "O marcador gira até a gig (volta inteira = 30 dias), com os dias no display.", ["small", "medium"]],
-    ["home2", "semana", "Waveform da semana", "A semana como a waveform da CDJ: gigs viram hot cues (A, B…), agulha = agora.", ["small", "medium"]],
-    ["home2", "canhoto", "Canhoto da passagem", "Mini passagem com portão, assento, embarque e código.", ["small", "medium"]],
-    ["home2", "tarefas", "Tarefas de hoje", "Anel de tarefas e a lista do dia, atrasadas em vermelho.", ["small", "medium"]]
+    ["home", "", "Radar de festas", "O globo novo com a rota da turnê, a contagem até a próxima gig, tarefas e cachê. No dia da gig vira o Dia de gig sozinho.", "abre o Painel", 1],
+    ["home", "set", "Hora do set", "Hora do set grande, até que horas vai, relógio ao vivo nas últimas 24 h e a cidade em ruas reais. O grande tem a linha do tempo da noite e o que levar.", "abre o Mapas no local", 0],
+    ["home", "poster", "Ingresso da próxima gig", "Cidade grande, nome da gig, dia, horário do set, casa, picote e código de barras.", "abre a gig no app", 0],
+    ["home", "viagem", "Passagem aérea", "Cartão de embarque com rota, voo, embarque, portão, assento, localizador e contagem do embarque.", "abre a Carteira", 0],
+    ["home", "cidade", "Cidade", "Ruas reais da cidade da gig, com a casa, o hotel, o aeroporto e o caminho entre eles.", "abre o Mapas no local", 1],
+    ["home", "continente", "Continente", "A turnê no continente em 3D: arcos entre as gigs, paradas numeradas e as gigs fora do mapa na borda.", "abre as Gigs", 1],
+    ["home", "voo", "Próximo voo", "O voo no globo: arco no ar com o avião, sombra no chão, partida e chegada com horário.", "abre a Carteira", 1],
+    ["home", "cobrar", "Cobrar e retornar", "Cachês atrasados e contatos pra retornar. Cada linha abre o WhatsApp com a mensagem pronta.", "abre o WhatsApp", 0],
+    ["home2", "noturno", "Globo noturno", "O planeta na hora do seu set, com luzes de cidade e a linha do anoitecer.", "abre as Gigs", 0],
+    ["home2", "constelacao", "Constelação", "A turnê como estrelas ligadas, com os números da turnê.", "abre as Gigs", 0],
+    ["home2", "jog", "Jog da CDJ", "Jog da CDJ-3000: o marcador gira até a gig e o display mostra os dias.", "abre as Gigs", 0],
+    ["home2", "semana", "Waveform da semana", "A semana como a waveform da CDJ: gigs viram hot cues, a agulha é o agora.", "abre a Semana", 0],
+    ["home2", "canhoto", "Canhoto da passagem", "A passagem em miniatura com portão, assento e código.", "abre a Carteira", 0],
+    ["home2", "tarefas", "Tarefas de hoje", "O anel das tarefas e a lista do dia, atrasadas em vermelho.", "abre as Tarefas", 0]
   ];
   const LOCK = [
-    ["", "Padrão", "Círculo: globo inteiro com os dias. Retângulo: continente com a cidade e a gig. Linha: mostra o que importa agora (set, embarque, cachê ou contagem).", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]]],
-    ["set", "Hora do set", "Relógio ao vivo nas últimas 24 h, NO AR durante o set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]]],
-    ["cidade", "Cidade (ruas reais)", "Ruas e água reais da cidade da gig.", [["circ", "circular"], ["inl", "inline"]]],
-    ["continente", "Continente", "Zoom no continente, com quantas gigs tem nele.", [["circ", "circular"], ["inl", "inline"]]],
-    ["voo", "Próximo voo", "Rota do voo no mapa, com os dias.", [["circ", "circular"], ["rect", "rectangular"]]],
-    ["viagem", "Embarque", "Embarque, portão e assento, com relógio nas últimas 24 h.", [["rect", "rectangular"], ["inl", "inline"]]],
-    ["tarefas", "Tarefas de hoje", "Anel das tarefas feitas e quantas faltam.", [["circ", "circular"], ["inl", "inline"]]],
-    ["noturno", "Globo noturno", "O planeta na hora do set, com luzes de cidade.", [["circ", "circular"]]],
-    ["constelacao", "Constelação", "A turnê como estrelas ligadas.", [["circ", "circular"]]],
-    ["jog", "Jog da CDJ", "Marcador girando até a gig.", [["circ", "circular"]]],
-    ["semana", "Waveform da semana", "Gigs da semana como hot cues.", [["rect", "rectangular"]]],
-    ["canhoto", "Canhoto da passagem", "Mini passagem com código.", [["rect", "rectangular"]]],
-    ["poster", "Ingresso (linha)", "Nome da gig, cidade e data.", [["inl", "inline"]]],
-    ["cobrar", "Cobrar (linha)", "Quanto falta receber e de quem.", [["inl", "inline"]]]
+    ["", "Padrão", "Círculo: o globo novo com os dias. Retângulo: o continente com a gig. Linha: o que importa agora.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Painel", 1],
+    ["set", "Hora do set", "Relógio ao vivo nas últimas 24 h e NO AR durante o set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Mapas no local", 0],
+    ["cidade", "Cidade", "Ruas reais com a casa, o hotel e o aeroporto.", [["circ", "circular"], ["inl", "inline"]], "abre o Mapas no local", 1],
+    ["continente", "Continente", "A turnê no continente, com o número de gigs.", [["circ", "circular"], ["inl", "inline"]], "abre as Gigs", 1],
+    ["voo", "Próximo voo", "O voo no globo com os dias até embarcar.", [["circ", "circular"], ["rect", "rectangular"]], "abre a Carteira", 1],
+    ["viagem", "Embarque", "Embarque, portão e assento, com relógio nas últimas 24 h.", [["rect", "rectangular"], ["inl", "inline"]], "abre a Carteira", 0],
+    ["tarefas", "Tarefas de hoje", "Anel das tarefas feitas e quantas faltam.", [["circ", "circular"], ["inl", "inline"]], "abre as Tarefas", 0],
+    ["noturno", "Globo noturno", "O planeta na hora do set, com luzes de cidade.", [["circ", "circular"]], "abre as Gigs", 0],
+    ["constelacao", "Constelação", "A turnê como estrelas ligadas.", [["circ", "circular"]], "abre as Gigs", 0],
+    ["jog", "Jog da CDJ", "Jog da CDJ-3000 com o marcador girando até a gig.", [["circ", "circular"]], "abre as Gigs", 0],
+    ["semana", "Waveform da semana", "Gigs da semana como hot cues.", [["rect", "rectangular"]], "abre a Semana", 0],
+    ["canhoto", "Canhoto da passagem", "Mini passagem com código.", [["rect", "rectangular"]], "abre a Carteira", 0],
+    ["poster", "Ingresso", "Nome da gig, cidade e data, na linha.", [["inl", "inline"]], "abre a gig no app", 0],
+    ["cobrar", "Cobrar", "Quanto falta receber e de quem.", [["inl", "inline"]], "abre o app", 0]
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const pm = p => '<button type="button" class="pm' + (p ? "" : " vz") + '" data-copy="' + esc(p) + '" aria-label="Copiar a palavra ' + esc(p || "vazio") + '">' + (p ? esc(p) : "vazio") + "</button>";
-  const shot = (file, k) => '<div class="shot"><img loading="lazy" src="widgets/' + file + '.png" alt="' + SZ[k][0] + '" style="width:' + SZ[k][1] + 'px;max-width:80vw"><span>' + SZ[k][0] + "</span></div>";
-  let F = "home";
-  const list = document.getElementById("list"), q = document.getElementById("q");
+  document.getElementById("nHome").textContent = HOME.length; document.getElementById("nLock").textContent = LOCK.length;
+  let F = "home"; const sel = {}; const list = document.getElementById("list"), q = document.getElementById("q");
+  const copyBtn = p => '<button type="button" class="copy' + (p ? "" : " vz") + '" data-copy="' + esc(p) + '"><small>Parameter</small>' + (p ? esc(p) : "vazio") + "</button>";
+  function card(id, name, desc, tap, isNew, p, shots, lock) {
+    const cur = sel[id] && shots.some(s => s[1] === sel[id]) ? sel[id] : shots[lock ? 0 : (shots.length > 1 ? 1 : 0)][1], file = shots.filter(s => s[1] === cur)[0][0];
+    return '<article class="card' + (lock ? " lock" : "") + '" id="' + esc(id) + '"><div class="top"><h3>' + esc(name) + "</h3>" + (isNew ? '<span class="new">NOVO</span>' : "") + "</div><p>" + esc(desc) + '</p><div class="stage"><img loading="lazy" src="widgets/' + esc(file) + '.png" alt="' + esc(name + " · " + NAME[cur]) + '" style="width:' + W[cur] + 'px"></div><div class="row"><div class="sizes" role="group" aria-label="Tamanho">' + shots.map(s => '<button type="button" data-id="' + esc(id) + '" data-s="' + s[1] + '" aria-pressed="' + (s[1] === cur) + '">' + NAME[s[1]] + "</button>").join("") + "</div>" + copyBtn(p) + '</div><div class="tags"><span class="tag tap">Ao tocar: ' + esc(tap) + "</span></div></article>";
+  }
   function draw() {
-    const t = q.value.trim().toLowerCase(), m = x => !t || x.join(" ").toLowerCase().includes(t);
-    let h = "";
-    if (F === "home") {
-      const it = HOME.filter(x => m([x[1], x[2], x[3]]));
-      h = it.length ? '<div class="grid">' + it.map(x => '<div class="card"><div class="top"><b>' + esc(x[2]) + "</b>" + pm(x[1]) + "</div><p>" + esc(x[3]) + '</p><div class="shots">' + x[4].map(s => shot(x[0] + "-" + (x[1] || "padrao") + "-" + s, s)).join("") + "</div></div>").join("") + "</div>" : '<p class="empty">Nenhum widget com essa palavra.</p>';
-    } else {
-      const it = LOCK.filter(x => m([x[0], x[1], x[2]]));
-      h = it.length ? '<div class="grid lock">' + it.map(x => '<div class="card"><div class="top"><b>' + esc(x[1]) + "</b>" + pm(x[0]) + "</div><p>" + esc(x[2]) + '</p><div class="shots">' + x[3].map(s => shot(s[0] + "-" + (x[0] || "padrao") + "-" + s[1], s[1])).join("") + "</div></div>").join("") + "</div>" : '<p class="empty">Nenhum widget com essa palavra.</p>';
-    }
-    list.innerHTML = h;
+    const t = q.value.trim().toLowerCase(), m = a => !t || a.join(" ").toLowerCase().includes(t); let h = "";
+    if (F === "home") { const it = HOME.filter(x => m([x[1], x[2], x[3], x[4]])); h = it.map(x => card("h-" + (x[1] || "padrao"), x[2], x[3], x[4], x[5], x[1], S3.map(s => [x[0] + "-" + (x[1] || "padrao") + "-" + s, s]), false)).join(""); }
+    else { const it = LOCK.filter(x => m([x[0], x[1], x[2], x[4]])); h = it.map(x => card("l-" + (x[0] || "padrao"), x[1], x[2], x[4], x[5], x[0], x[3].map(s => [s[0] + "-" + (x[0] || "padrao") + "-" + s[1], s[1]]), true)).join(""); }
+    list.innerHTML = h ? '<div class="grid">' + h + "</div>" : '<p class="empty">Nenhum widget com essa palavra.</p>';
   }
   const toast = document.getElementById("toast"); let tm = 0;
   const say = s => { toast.textContent = s; toast.classList.add("on"); clearTimeout(tm); tm = setTimeout(() => toast.classList.remove("on"), 1800); };
-  document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; F = b.dataset.f; document.querySelectorAll(".tabs button[data-f]").forEach(x => x.setAttribute("aria-pressed", x === b)); try { localStorage.setItem("vp-wcat", F); } catch (_) {} draw(); });
-  list.addEventListener("click", e => { const b = e.target.closest(".pm"); if (!b) return; const v = b.dataset.copy; if (!v) { say("Deixe o Parameter vazio"); return; } (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => say("Copiado: " + v), () => say("Escreva: " + v)); });
+  document.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; F = b.dataset.f; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); try { localStorage.setItem("vp-wcat", F); } catch (_) {} draw(); });
+  list.addEventListener("click", e => {
+    const sz = e.target.closest(".sizes button"); if (sz) { sel[sz.dataset.id] = sz.dataset.s; draw(); return; }
+    const b = e.target.closest(".copy"); if (!b) return; const v = b.dataset.copy; if (!v) { say("Deixe o Parameter vazio"); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => say("Copiado: " + v), () => say("Escreva: " + v));
+  });
   q.addEventListener("input", draw);
-  try { const s = localStorage.getItem("vp-wcat"); if (s === "lock") { F = "lock"; document.querySelectorAll(".tabs button[data-f]").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "lock")); } } catch (_) {}
+  try { if (localStorage.getItem("vp-wcat") === "lock") { F = "lock"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "lock")); } } catch (_) {}
   draw();
 }
 </script>
