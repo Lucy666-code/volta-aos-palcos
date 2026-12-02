@@ -81,7 +81,7 @@ async function load() {
   if (!Keychain.contains(KC)) throw new Error("setup");
   const c = readCode(Keychain.get(KC)); if (!c) throw new Error("setup");
   TK = await token(c);
-  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,appProperties)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-' or name contains 'volta-aos-palcos-m-' or name='volta-aos-palcos-c.png'"), TK);
+  const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,appProperties)&q=" + encodeURIComponent("name='volta-aos-palcos-dados.json' or name contains 'volta-aos-palcos-g-' or name contains 'volta-aos-palcos-m-' or name contains 'volta-aos-palcos-z-' or name='volta-aos-palcos-c.png'"), TK);
   FILES = L.files || [];
   const fd = FILES.filter(f => f.name === "volta-aos-palcos-dados.json")[0];
   if (!fd) throw new Error("sync");
@@ -135,6 +135,21 @@ async function getModel(md, vk) {
   const ap = (f && f.appProperties) || meta["ap:" + nm];
   if (!im || !ap || !ap.la) return;
   MOD[md] = { img: im, la: +ap.la, lo: +ap.lo, deg: +ap.deg, rc: +ap.rc };
+}
+
+/* ZOOM CONTÍNUO: arte pronta do app (volta-aos-palcos-z-<nivel>-<S|M|G|C>) + textos em appProperties */
+const ZA = {};
+function zLv(prm) { const q = nz(prm).trim(); return !q ? "mundo" : /contin/.test(q) ? "cont" : /^pais/.test(q) ? "pais" : /^regiao/.test(q) ? "reg" : /cidade|noite/.test(q) ? "cid" : null; }
+function zKind(fam) { return fam === "small" ? "S" : fam === "medium" ? "M" : fam === "large" ? "G" : fam === "accessoryCircular" ? "C" : null; }
+async function getZoom(lv, k) {
+  const nm = "volta-aos-palcos-z-" + lv + "-" + k + (k === "C" ? ".png" : ".jpg"), p = FM.joinPath(DIR, "vp-z-" + lv + "-" + k + (k === "C" ? ".png" : ".jpg")), meta = readJ(IMGMETA) || {}, f = FILES.filter(x => x.name === nm)[0];
+  let im = null;
+  if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 20000) {
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta["ap:" + nm] = f.appProperties || {}; FM.writeString(IMGMETA, JSON.stringify(meta)); } catch (e) { im = null; }
+  }
+  if (!im && FM.fileExists(p)) im = FM.readImage(p);
+  const ap = (f && f.appProperties) || meta["ap:" + nm];
+  if (im && ap) ZA[lv + k] = { img: im, ap };
 }
 /* ================= contas (mesmas regras do app) ================= */
 const pad = n => String(n).padStart(2, "0");
@@ -1158,13 +1173,52 @@ function tapUrl(c, prm) {
   if (/semana|wave/.test(prm)) return APP + "#semana";
   if (/tarefa|task/.test(prm)) return APP + "#tarefas";
   if (/cobrar/.test(prm)) return null;                                                    // cobrar já abre o WhatsApp certo
-  if (/contin|noturn|constela|jog|poster/.test(prm)) return APP + "#gigs";
+  if (/contin|noturn|constela|jog|poster|pais|país|regiao|região/.test(prm)) return APP + "#gigs";
   return null;
+}
+/* ===== ZOOM CONTÍNUO: mundo · continente · país · região · cidade (arte do app + texto nativo por cima) ===== */
+function zoomBig(c, lv, ap) {
+  const nx = c && c.next, n = nx ? dleft(nx.at) : null;
+  if (lv === "mundo") return { big: n == null ? "—" : n === 0 ? "HOJE" : String(n), cap: n === 0 ? (nx.at.length >= 16 ? hora(nx.at) : "") : "DIAS" };
+  if (lv === "cid") return { big: nx && nx.at.length >= 16 ? hora(nx.at).toUpperCase() : "—", cap: ap.t2 || "SET" };
+  if (lv === "reg" && !ap.t1) return { big: n == null ? "—" : String(n), cap: "DIAS" };
+  return { big: ap.t1 || "—", cap: ap.t2 || "" };
+}
+function zoomCirc(c, lv, z) {
+  const P = pen(70, 70), ap = z.ap, nx = c && c.next, M = Font.heavySystemFont; P.ctx.drawImageInRect(z.img, new Rect(0, 0, P.X(70), P.X(70)));
+  let t = "", ic = "";
+  if (lv === "mundo") t = nx ? String(dleft(nx.at)) : "—"; else if (lv === "cont") { t = ap.t1 || "1"; ic = "pin"; } else if (lv === "pais") t = ap.t1 || "—";
+  else if (lv === "reg") { const k_ = parseInt(String(ap.t1 || "").replace(/\D/g, "")); if (k_) { t = flyTime(k_); ic = "plane"; } else t = nx ? dleft(nx.at) + "d" : "—"; } else { t = nx && nx.at.length >= 16 ? hora(nx.at) : "—"; ic = nx && pd(nx.at).getHours() >= 18 || nx && pd(nx.at).getHours() < 6 ? "moon" : "sun"; }
+  const fs = t.length > 3 ? 11.5 : 13, tw = t.length * fs * 0.6, icw = ic ? 11 : 0, x0 = 35 - (tw + icw) / 2, y = 51;
+  [[-.7, 0], [.7, 0], [0, -.7], [0, .7], [-.5, -.5], [.5, .5], [-.5, .5], [.5, -.5]].forEach(o => P.text(t, x0 + icw + o[0], y + o[1], tw + 8, fs, M, new Color("#000000", 0.45)));
+  P.text(t, x0 + icw, y, tw + 8, fs, M, wc(1));
+  const cy = y + fs * 0.68;
+  if (ic === "pin") { P.circ(x0 + 4, cy - 2, 3.2, wc(1), true); const p = new Path(); p.move(new Point(P.X(x0 + 1.2), P.X(cy - 1))); p.addLine(new Point(P.X(x0 + 6.8), P.X(cy - 1))); p.addLine(new Point(P.X(x0 + 4), P.X(cy + 4))); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); P.circ(x0 + 4, cy - 2, 1.2, new Color("#000000", 1), true); }
+  else if (ic === "plane") planeAt(P, x0 + 4, cy, 5, 0, wc(1));
+  else if (ic === "moon") { const p = new Path(), pts = crescent(4.2, 2, -1.6, 3.8); pts.forEach((q, i) => { const pt = new Point(P.X(x0 + 4 + q[0]), P.X(cy + q[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
+  else if (ic === "sun") { P.circ(x0 + 4, cy, 2.4, wc(1), true); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; P.line(x0 + 4 + Math.cos(a) * 3.6, cy + Math.sin(a) * 3.6, x0 + 4 + Math.cos(a) * 5, cy + Math.sin(a) * 5, wc(1), 0.8); } }
+  return P.img();
+}
+function zoomWidget(c, fam, prm, stale) {
+  const lv = zLv(prm), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
+  if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
+  const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
+  if (k === "C") { w.addAccessoryWidgetBackground = false; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
+  w.backgroundImage = z.img; const wh = famWH(fam), W = wh[0], H = wh[1];
+  const head = (st, wdt, fsT) => { const v = st.addStack(); v.layoutVertically(); v.size = new Size(wdt, 0); if (ap.bc) { const a = T(v, ap.bc, 6.3, MU2, "mono"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; } const t = T(v, ap.n || "", fsT, WH, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; const al = T(v, "ALT " + (ap.alt || ""), 6.8, MU2, "mono"); al.lineLimit = 1; return v; };
+  const bigRow = (st, fs, capFs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, b.big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (b.cap) { const v = r.addStack(); v.layoutVertically(); const x = T(v, b.cap, capFs, AC_, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; v.addSpacer(fs * 0.14); } return r; };
+  if (fam === "small") { w.setPadding(9, 12, 10, 10); head(w, W - 62, 9.5); w.addSpacer(); bigRow(w, 24, 6.8); }
+  else if (fam === "medium") { w.setPadding(13, 14, 22, 14); const L = w.addStack(); L.layoutVertically(); L.size = new Size(Math.min(190, W * 0.56), H - 35); head(L, Math.min(190, W * 0.56), 9); L.addSpacer();
+    bigRow(L, 36, 9.5); if (nx) { L.addSpacer(2); const a = T(L, nx.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(L, semana(nx.at) + " " + dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 9, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } }
+  else { w.setPadding(14, 15, 13, 15); head(w, W - 80, 11); w.addSpacer(); bigRow(w, 40, 11); if (nx) { w.addSpacer(3); const a = T(w, nx.t, 15, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(w, semana(nx.at) + ", " + dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 10, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } }
+  if (stale) { const s3 = T(w, "sem internet · dados de " + dia(loc(new Date(stale))), 7, MU2); s3.lineLimit = 1; }
+  return w;
 }
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   w.url = APP + (/contin|cidade|noite/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : /tarefa/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#tarefas" : /voo/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : "#painel");
+  if (fam !== "accessoryInline") { const zw = zoomWidget(c, fam, String((typeof args !== "undefined" && args.widgetParameter) || ""), stale); if (zw) { zw.url = APP + (zLv(String((typeof args !== "undefined" && args.widgetParameter) || "")) === "mundo" ? "#painel" : "#gigs"); return zw; } }
   /* ===== WIDGET EM LINHA (Tela Bloqueada, acima do relógio): mostra o que importa AGORA, com ícone do iPhone ===== */
   if (fam === "accessoryInline") { inlineW(w, c, String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()); return w; }
   /* ===== Tela Bloqueada · novos: noturno · constelacao · jog (círculos) e semana · canhoto (retângulos) ===== */
@@ -1856,6 +1910,7 @@ async function main() {
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
+  { const lvz = zLv(String((typeof args !== "undefined" && args.widgetParameter) || "")), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
