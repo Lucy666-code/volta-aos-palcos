@@ -3274,6 +3274,75 @@ async function v6wpush(force){if(V6W.busy)return;var sig=v6wsig(),l={};try{l=JSO
  finally{V6W.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
 /* depois de cada sincronização, se o widget está em uso e as gigs mudaram, gera de novo */
 var v6_cls=cloudSync;cloudSync=async function(){var r=await v6_cls.apply(this,arguments);try{if((lsg("vp-widget-on")||S.cfg.wdg)&&document.visibilityState=="visible")setTimeout(function(){v6wpush(false)},2500)}catch(e){}return r};
+
+/* ================= V7 · endereço exato da gig + mapa da cidade (ruas e água reais do OpenStreetMap) pro widget =================
+   O endereço vira coordenada pelo Nominatim (grátis, 1 consulta por endereço, guardada no aparelho).
+   O mapa da cidade da próxima gig é baixado do Overpass (1 vez por local), desenhado aqui em alta resolução
+   e guardado no Drive como volta-aos-palcos-c.png; o widget só lê a imagem pronta. */
+(function(){var f=FM.gig&&FM.gig.f;if(!f||f.some(function(x){return x[0]=="addr"}))return;var i=f.findIndex(function(x){return x[0]=="loc"});f.splice(i+1,0,["addr","Endereço exato (opcional)","addr"])})();
+var v7_ff=fField;fField=function(m,k,it,f){if(f[2]!="addr")return v7_ff.apply(this,arguments);var v=it&&it.addr?String(it.addr):"";
+ return'<div class="ff" id="ff_addr"><label for="g_addr" id="lb_addr">'+f[1]+'</label><input id="g_addr" type="text" enterkeyhint="next" autocomplete="street-address" placeholder="Ex: Rua da Festa, 123, Porto Alegre" oninput="v7addrIn(this)" onblur="v7addrHint(this)" value="'+esc(v)+'"><div class="loch" id="lh_g_addr" aria-live="polite">'+(v?"":"Serve pro mapa da cidade no widget mostrar o lugar certo. Sem ele, uso o centro da cidade.")+'</div><div class="fer" id="fe_addr"></div></div>'};
+var V7G={c:null,last:0,tm:0};
+function v7gc(){if(!V7G.c){try{V7G.c=JSON.parse(lsg("vp-geo")||"{}")}catch(e){V7G.c={}}}return V7G.c}
+function v7gk(q){return nz(String(q||"")).replace(/\s+/g," ").trim()}
+async function v7geo(q){var k=v7gk(q);if(k.length<4)return null;var c=v7gc();if(c[k]!==undefined&&(c[k]||Date.now()-(c["t:"+k]||0)<864e5))return c[k];
+ var w=1100-(Date.now()-V7G.last);if(w>0)await new Promise(function(r){setTimeout(r,w)});V7G.last=Date.now();
+ var r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pt-BR&q="+encodeURIComponent(q)),j=await r.json(),x=j&&j[0];
+ var v=x?[+(+x.lat).toFixed(5),+(+x.lon).toFixed(5),String(x.display_name||"").split(",").slice(0,3).join(",").trim()]:null;
+ c[k]=v;c["t:"+k]=Date.now();try{localStorage.setItem("vp-geo",JSON.stringify(c))}catch(e){}return v}
+function v7addrIn(el){clearTimeout(V7G.tm);V7G.tm=setTimeout(function(){v7addrHint(el)},1200)}
+async function v7addrHint(el){var h=$("lh_g_addr");if(!h)return;var v=el.value.trim();if(!v){h.className="loch";h.textContent="Serve pro mapa da cidade no widget mostrar o lugar certo. Sem ele, uso o centro da cidade.";return}
+ if(!navigator.onLine){h.className="loch";h.textContent="Sem internet: confiro o endereço quando voltar.";return}
+ var lc=$("g_loc"),q=v+(lc&&lc.value&&nz(v).indexOf(nz(lc.value.split(",").pop().trim()))<0?", "+lc.value:"");h.className="loch";h.textContent="Procurando no mapa…";
+ try{var g=await v7geo(q)||await v7geo(v);if(el.value.trim()!=v)return;if(g){h.className="loch ok";h.innerHTML=ic("pin")+" Achei: "+esc(g[2])}else{h.className="loch no";h.innerHTML=ic("warn")+" Não achei esse endereço. O widget usa o centro da cidade."}}
+ catch(e){h.className="loch";h.textContent="Não consegui conferir agora. Tento de novo depois."}}
+/* local da próxima gig: endereço exato > endereço do evento do Google > centro da cidade */
+async function v7place(){var now=lt(new Date()).slice(0,16),b=null;allEv().forEach(function(e){if(isGig(e)&&e.at>=now&&(!b||e.at<b.at))b=e});
+ var vt=S.cfg.gig&&S.cfg.gig.slice(0,16)>=now&&(!b||S.cfg.gig<b.at);if(vt){var c0=look(nz(S.cfg.place));return c0?{at:S.cfg.gig.slice(0,16),la:c0.la,lo:c0.lo,src:"cidade"}:null}
+ if(!b)return null;var g=b.gig?S.gigs.filter(function(x){return x.id==b.gig})[0]:null,cy=geoOf(b),q=g&&g.addr?g.addr+(cy&&nz(g.addr).indexOf(nz(cy.n))<0?", "+cy.n:""):(!b.gig&&b.loc&&/\d/.test(b.loc)?b.loc:"");
+ if(q){try{var p=await v7geo(q);if(p&&(!cy||Math.abs(p[0]-cy.la)<1.5&&Math.abs(p[1]-cy.lo)<1.5))return{at:b.at.slice(0,16),la:p[0],lo:p[1],src:"endereço"}}catch(e){}}
+ return cy?{at:b.at.slice(0,16),la:cy.la,lo:cy.lo,src:"cidade"}:null}
+var V7KM=10,V7O=720;
+async function v7osm(la,lo){var dy=V7KM*1.25/110.57,dx=V7KM*1.25/(111.32*Math.cos(la*Math.PI/180)),bb=[la-dy,lo-dx,la+dy,lo+dx].map(function(v){return v.toFixed(4)}).join(","),
+  q='[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link)$"]('+bb+');way["natural"="water"]('+bb+');relation["natural"="water"]('+bb+');way["waterway"="riverbank"]('+bb+');way["natural"="coastline"]('+bb+'););out geom;';
+ var E=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"],er=null;
+ for(var i=0;i<E.length;i++){try{var ac=new AbortController(),t=setTimeout(function(){ac.abort()},75000),r=await fetch(E[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ac.signal});clearTimeout(t);if(!r.ok)throw{s:r.status};var j=await r.json();if(j&&j.elements)return j.elements}catch(e){er=e}}
+ throw er||{code:"osm"}}
+/* desenha só em branco com transparência (o iPhone tinge a Tela Bloqueada): água preenchida, margens, ruas com contorno escuro */
+function v7draw(el,la,lo){var O=V7O,H=O/2,k=H/V7KM,cl=Math.cos(la*Math.PI/180),c=document.createElement("canvas");c.width=c.height=O;var x=c.getContext("2d"),U=O/138;
+ var P=function(g){return[H+(g.lon-lo)*cl*111.32*k,H-(g.lat-la)*110.57*k]};
+ x.save();x.beginPath();x.arc(H,H,H,0,Math.PI*2);x.clip();x.lineCap="round";x.lineJoin="round";
+ /* água: anéis das áreas (relations juntam pedaços), ilhas recortadas por par-ímpar */
+ var rings=[],shore=[],stitch=function(segs){var out=[];segs=segs.filter(function(s){return s.length>1}).map(function(s){return s.slice()});while(segs.length){var cur=segs.shift(),ch=true;while(ch&&(cur[0].lat!=cur[cur.length-1].lat||cur[0].lon!=cur[cur.length-1].lon)){ch=false;for(var i=0;i<segs.length;i++){var s=segs[i],e=cur[cur.length-1];if(s[0].lat==e.lat&&s[0].lon==e.lon){cur=cur.concat(s.slice(1));segs.splice(i,1);ch=true;break}var z=s[s.length-1];if(z.lat==e.lat&&z.lon==e.lon){cur=cur.concat(s.slice().reverse().slice(1));segs.splice(i,1);ch=true;break}}}out.push(cur)}return out};
+ el.forEach(function(e){var t=e.tags||{};if(e.type=="way"&&(t.natural=="water"||t.waterway=="riverbank")&&e.geometry)rings.push(e.geometry);else if(e.type=="way"&&t.natural=="coastline"&&e.geometry)shore.push(e.geometry);else if(e.type=="relation"&&e.members){["outer","inner"].forEach(function(ro){stitch(e.members.filter(function(m){return m.role==ro&&m.geometry}).map(function(m){return m.geometry})).forEach(function(r){rings.push(r)})})}});
+ if(rings.length){x.beginPath();rings.forEach(function(r){r.forEach(function(g,i){var p=P(g);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.closePath()});x.fillStyle="rgba(255,255,255,.17)";x.fill("evenodd");x.strokeStyle="rgba(255,255,255,.62)";x.lineWidth=0.9*U;x.stroke()}
+ shore.forEach(function(r){x.beginPath();r.forEach(function(g,i){var p=P(g);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=1.2*U;x.stroke()});
+ /* ruas: das menores pras maiores; avenidas com contorno escuro pra ficarem nítidas */
+ var cls=function(h){h=String(h||"").replace("_link","");return h=="motorway"||h=="trunk"?3:h=="primary"?2:h=="secondary"?1:h=="tertiary"?0:-1},R=[[],[],[],[]];
+ el.forEach(function(e){if(e.type=="way"&&e.tags&&e.tags.highway&&e.geometry){var r=cls(e.tags.highway);if(r>=0)R[r].push(e.geometry)}});
+ var road=function(L,col,w){x.beginPath();L.forEach(function(r){r.forEach(function(g,i){var p=P(g);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])})});x.strokeStyle=col;x.lineWidth=w*U;x.stroke()};
+ road(R[0],"rgba(255,255,255,.32)",.55);road(R[1],"rgba(255,255,255,.58)",.85);
+ [2,3].forEach(function(r){road(R[r],"rgba(0,0,0,.75)",r==3?3.6:2.6);road(R[r],r==3?"#fff":"rgba(255,255,255,.88)",r==3?2:1.35)});
+ x.restore();return{cv:c,n:R[0].length+R[1].length+R[2].length+R[3].length}}
+var V7C={busy:0};
+async function v7cityPush(force){if(V7C.busy)return;var st=$("v6wst");
+ try{var pl=await v7place();if(!pl)return;var key=pl.at+"|"+pl.la.toFixed(4)+","+pl.lo.toFixed(4),l={};try{l=JSON.parse(lsg("vp-wcity")||"{}")}catch(e){}
+  if(!force&&l.k==key&&Date.now()-(l.t||0)<20*864e5)return;if(!navigator.onLine)return;V7C.busy=1;
+  if(st)st.textContent="Baixando as ruas da cidade… (pode levar até 1 min)";
+  var mk=pl.la.toFixed(3)+","+pl.lo.toFixed(3),el;
+  el=await v7osm(pl.la,pl.lo);if(st)st.textContent="Desenhando o mapa da cidade…";
+  var d=v7draw(el,pl.la,pl.lo);el=null;if(d.n<3)throw{code:"semruas"};
+  var blob=await new Promise(function(r){d.cv.toBlob(r,"image/png")});
+  var tk=await gTokA();if(!tk||!gDrv())throw{code:"auth"};
+  var j=await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=10&fields=files(id,name)&q="+encodeURIComponent("name='volta-aos-palcos-c.png'"))).json(),id=j.files&&j.files[0]&&j.files[0].id,ap={at:pl.at,k:mk};
+  if(!id){var c=await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"volta-aos-palcos-c.png",parents:["appDataFolder"],mimeType:"image/png",appProperties:ap})})).json();id=c.id;if(!id)throw{code:"semid"}}
+  else await dApi("https://www.googleapis.com/drive/v3/files/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:ap})});
+  await dApi("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"image/png"},body:blob});
+  try{localStorage.setItem("vp-wcity",JSON.stringify({k:key,t:Date.now(),src:pl.src}))}catch(e){}
+  if(force)toast("Mapa da cidade do widget atualizado")}
+ catch(e){if(force)toast(e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":"Não consegui fazer o mapa da cidade agora ("+(e&&(e.code||e.s||e.message)||"rede")+")","err")}
+ finally{V7C.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
+var v7_wp=v6wpush;v6wpush=async function(force){await v7_wp.apply(this,arguments);try{if(force||lsg("vp-widget-on")||S.cfg.wdg)await v7cityPush(force)}catch(e){}};
 try{render()}catch(e){}
 
 </script><!--/v6-->
