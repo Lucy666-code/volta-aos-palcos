@@ -775,6 +775,79 @@ function prepItems(c, g) {
   if (!gt.some(t => /equipamento/i.test(t.title))) (c.kit == null ? "Pen drives com o set (e um de backup)\nFones de ouvido\nCabo e adaptador RCA\nCarregador e bateria do celular\nHorário e rider confirmados com a casa\nRoupa do set" : c.kit).split(/\n/).map(x => x.trim()).filter(Boolean).forEach(x => items.push(x));
   return items.filter((x, i, a) => a.indexOf(x) === i);
 }
+/* ================= PASSAGEM AÉREA (Parameter viagem): arte do cartão em branco com transparência ================= */
+function arcPts(cx, cy, r, a0, a1, n) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return o; }
+/* contorno do cartão: cantos redondos e os dois recortes de meia-lua do picote (vertical em px ou horizontal em py) */
+function passShape(W, H, r, px, py, nr) {
+  const P_ = Math.PI; let o = [];
+  if (px) o = o.concat([[r, 0], [px - nr, 0]], arcPts(px, 0, nr, P_, 0, 14), [[W - r, 0]]); else o.push([r, 0], [W - r, 0]);
+  o = o.concat(arcPts(W - r, r, r, -P_ / 2, 0, 8));
+  if (py) o = o.concat([[W, py - nr]], arcPts(W, py, nr, -P_ / 2, -3 * P_ / 2, 14), [[W, H - r]]); else o.push([W, H - r]);
+  o = o.concat(arcPts(W - r, H - r, r, 0, P_ / 2, 8));
+  if (px) o = o.concat([[px + nr, H]], arcPts(px, H, nr, 0, -P_, 14), [[r, H]]); else o.push([r, H]);
+  o = o.concat(arcPts(r, H - r, r, P_ / 2, P_, 8));
+  if (py) o = o.concat([[0, py + nr]], arcPts(0, py, nr, P_ / 2, -P_ / 2, 14), [[0, r]]); else o.push([0, r]);
+  o = o.concat(arcPts(r, r, r, P_, 3 * P_ / 2, 8));
+  return o;
+}
+function rnd(seed) { let h = seed >>> 0 || 7; return () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; }; }
+function hashS(s) { let h = 7; String(s || "").split("").forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return h; }
+/* opt: px/py (picote), head (altura da faixa do topo), main (largura/altura da parte principal pra textura), ac, seed */
+function passArt(W, H, opt) {
+  const P = pen(W, H), X = P.X, r = 13, nr = 7, ac = a => new Color(opt.ac || "#3dff8f", a), R_ = rnd(opt.seed);
+  const path = pts => { const p = new Path(); pts.forEach((q, i) => i ? p.addLine(new Point(X(q[0]), X(q[1]))) : p.move(new Point(X(q[0]), X(q[1])))); p.closeSubpath(); return p; };
+  const sh = passShape(W - 1, H - 1, r, opt.px, opt.py, nr).map(q => [q[0] + 0.5, q[1] + 0.5]);
+  // corpo: papel escuro levemente iluminado
+  P.ctx.addPath(path(sh)); P.ctx.setFillColor(wc(0.075)); P.ctx.fillPath();
+  // luz vindo de cima (faixas que somem) e brilho diagonal
+  for (let i = 0; i < 14; i++) P.rrect(r * 0.6, 1 + i * 2.2, W - r * 1.2, 2.2, 0, wc(0.022 * (1 - i / 14)), true);
+  { const p = new Path(), x0 = W * 0.18; [[x0, 3], [x0 + W * 0.16, 3], [x0 + W * 0.02, H - 3], [x0 - W * 0.14, H - 3]].forEach((q, i) => i ? p.addLine(new Point(X(q[0]), X(q[1]))) : p.move(new Point(X(q[0]), X(q[1])))); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(0.025)); P.ctx.fillPath(); }
+  // faixa do cabeçalho com hachura diagonal
+  const hd = opt.head || 0;
+  if (hd) {
+    const hx = 1, hw = (opt.px || W) - 2; P.rrect(hx + 0.5, 1, hw - 1, hd, 0, wc(0.06), true);
+    for (let x = -hd; x < hw; x += 3.2) { const x1 = Math.max(hx + 1, x), y1 = 1 + (x1 - x), x2 = Math.min(hw, x + hd), y2 = 1 + (x2 - x); if (x2 > x1) P.line(x1, y1, x2, y2, wc(0.05), 0.5); }
+    P.line(hx + 8, hd + 1, (opt.px || W) - 8, hd + 1, ac(0.85), 1.6);
+  }
+  // textura de segurança: ondas (guilhoché) na parte principal
+  const mw = opt.mainW || (opt.px || W), mh = opt.mainH || (opt.py || H), y0 = hd + 6;
+  for (let k = 0; k < 9; k++) { const p = new Path(); for (let x = 8; x <= mw - 8; x += 2) { const y = y0 + (mh - y0 - 8) * (0.15 + 0.7 * k / 8) + Math.sin(x / 11 + k * 0.7) * 4 + Math.sin(x / 29 - k) * 3; const pt = new Point(X(x), X(y)); if (x === 8) p.move(pt); else p.addLine(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.035)); P.ctx.setLineWidth(X(0.5)); P.ctx.strokePath(); }
+  // roseta (espirógrafo) no canto da parte principal
+  { const cx = mw * 0.78, cy = y0 + (mh - y0) * 0.55, R1 = Math.min(mw, mh) * 0.26; const p = new Path(); for (let i = 0; i <= 720; i++) { const t = i / 720 * Math.PI * 2, rr = R1 * (0.62 + 0.38 * Math.cos(9 * t)); const pt = new Point(X(cx + Math.cos(t) * rr), X(cy + Math.sin(t) * rr)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.045)); P.ctx.setLineWidth(X(0.5)); P.ctx.strokePath(); P.circ(cx, cy, R1 * 1.05, wc(0.03), false, 0.5); P.circ(cx, cy, R1 * 0.5, wc(0.03), false, 0.5); }
+  // granulado fino
+  for (let i = 0; i < Math.round(W * H / 55); i++) P.circ(R_() * W, R_() * H, 0.35, wc(0.05 + R_() * 0.05), true);
+  // picote: furinhos
+  if (opt.px) for (let y = nr + 4; y < H - nr - 3; y += 4.2) P.circ(opt.px + 0.5, y, 0.9, wc(0.38), true);
+  if (opt.py) for (let x = nr + 4; x < W - nr - 3; x += 4.2) P.circ(x, opt.py + 0.5, 0.9, wc(0.38), true);
+  // microtexto na base da parte principal
+  if (opt.micro !== false) { const t = "VOLTA AOS PALCOS · CARTÃO DE EMBARQUE · ".repeat(8); P.text(t, 10, (opt.py || H) - 7.2, (opt.px || W) - 20, 3.4, Font.boldMonospacedSystemFont, wc(0.22)); }
+  // selo holográfico (anéis + estrela) no canhoto
+  if (opt.holo) { const hx = opt.holo[0], hy = opt.holo[1], hr = opt.holo[2]; for (let i = 0; i < 5; i++) P.circ(hx, hy, hr * (1 - i * 0.17), i % 2 ? ac(0.35) : wc(0.3), false, 0.6); const p = new Path(); for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? hr * 0.22 : hr * 0.5; const pt = new Point(X(hx + Math.cos(a) * rr), X(hy + Math.sin(a) * rr)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setFillColor(wc(0.45)); P.ctx.fillPath(); }
+  // borda: contorno, luz no alto e borda interna (relevo)
+  P.ctx.addPath(path(sh)); P.ctx.setStrokeColor(wc(0.34)); P.ctx.setLineWidth(X(1)); P.ctx.strokePath();
+  P.line(r, 1.3, (opt.px ? opt.px - nr - 2 : W - r), 1.3, wc(0.6), 0.8); if (opt.px) P.line(opt.px + nr + 2, 1.3, W - r, 1.3, wc(0.6), 0.8);
+  P.ctx.addPath(path(passShape(W - 7, H - 7, r - 3, opt.px ? opt.px - 3 : 0, opt.py ? opt.py - 3 : 0, nr + 3).map(q => [q[0] + 3.5, q[1] + 3.5]))); P.ctx.setStrokeColor(wc(0.07)); P.ctx.setLineWidth(X(0.6)); P.ctx.strokePath();
+  return P.img();
+}
+/* rota entre os códigos: arco tracejado, pontas e o avião no meio */
+function routeLine(Wpt, Hpt, AC) {
+  const P = pen(Wpt, Hpt), y = Hpt * 0.62, h = Hpt * 0.42, pts = [];
+  for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([4 + (Wpt - 8) * t, y - Math.sin(t * Math.PI) * h]); }
+  for (let i = 0; i < 40; i += 2) P.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], wc(0.55), 1.1);
+  P.circ(4, y, 2.4, wc(0.9), false, 1); P.circ(Wpt - 4, y, 2.4, new Color(AC, 1), true);
+  const z = Math.min(16, Hpt * 0.62), im = planeIc(z, 1, "#ffffff"); P.circ(Wpt / 2, y - h, z * 0.62, new Color("#0c0c0e", 0.9), true); P.ctx.drawImageInRect(im, new Rect(P.X(Wpt / 2 - z / 2), P.X(y - h - z / 2), P.X(z), P.X(z)));
+  return P.img();
+}
+/* código 2D estilo Aztec (o das passagens no celular): alvo no centro + módulos */
+function aztec(Spt, seed) {
+  const n = 23, P = pen(Spt, Spt), m = Spt / n, R_ = rnd(seed), c = (n - 1) / 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = Math.max(Math.abs(x - c), Math.abs(y - c)); let on;
+    if (d <= 5) on = d % 2 === 0; else if (d === 6) on = (x + y) % 2 === 0; else on = R_() > 0.5;
+    if (on) P.rrect(x * m, y * m, m * 0.92, m * 0.92, m * 0.15, wc(0.92), true);
+  }
+  return P.img();
+}
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
@@ -1027,62 +1100,68 @@ function build(c, fam, stale, img) {
     }
     staleNote(); return w;
   }
-  /* ===== LOGÍSTICA DA VIAGEM (Parameter viagem): cartão de embarque ===== */
+  /* ===== LOGÍSTICA DA VIAGEM (Parameter viagem): PASSAGEM AÉREA ===== */
   if (/viagem/.test(prm)) {
     const tr = c.trip; w.url = APP + "#gigs";
-    if (!tr) return emptyX("pin", "LOGÍSTICA", "Sem viagem marcada", "Cadastre em Gigs › Logística e o cartão de embarque aparece aqui.");
-    const bd = tripBoard(tr), ms = bd - new Date(), A = iata(tr.from, tr.a), B = iata(tr.to, tr.b), air = (tr.air || (tr.kind && tr.kind !== "Avião" ? tr.kind : "") || "").toUpperCase();
-    const cityLn = ((tr.a ? tr.a.n : tr.from) || "") + " → " + ((tr.b ? tr.b.n : tr.to) || "");
+    if (!tr) return emptyX("pin", "LOGÍSTICA", "Sem viagem marcada", "Cadastre em Gigs › Logística e a passagem aparece aqui.");
+    const bd = tripBoard(tr), ms = bd - new Date(), A = iata(tr.from, tr.a), B = iata(tr.to, tr.b), air = (tr.air || (tr.kind && tr.kind !== "Avião" ? tr.kind : "") || "VOLTA AOS PALCOS").toUpperCase();
+    const cA = ((tr.a ? tr.a.n : tr.from) || "").toUpperCase(), cB = ((tr.b ? tr.b.n : tr.to) || "").toUpperCase(), dep = pd(tr.at), k_ = km(tr.a, tr.b);
+    const arr = k_ ? new Date(dep.getTime() + Math.round((k_ / 780 + 0.55) * 60 / 5) * 5 * 6e4) : null, pax = (c.me || "").toUpperCase(), seed = hashS((tr.code || "") + A + B + tr.at);
     const gigOf = () => (tr.gig && c.gigs.filter(g => g.id === tr.gig)[0]) || c.gigs.filter(g => g.at >= tr.at.slice(0, 16)).sort((a, b) => a.at < b.at ? -1 : 1)[0] || null;
-    const route = (st, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; T(r, A, fs, WH, "mono"); const p_ = r.addImage(planeIc(fs * 0.55, 0.9, c.ac)); p_.imageSize = new Size(fs * 0.55, fs * 0.55); T(r, B, fs, WH, "mono"); return r; };
-    const boardCount = (st, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 5; T(r, ms > 0 ? "EMBARQUE EM" : "EMBARQUE", fs * 0.62, MU2, "mono"); if (ms > 0 && ms < 864e5) { const d = r.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1; } else { const x = T(r, ms > 0 ? dhm(ms) : hm(bd), fs, AC, "mono"); x.lineLimit = 1; } return r; };
-    if (ms > 0 && ms > 864e5) w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60e3, bd.getTime() - 864e5 + 5e3));
+    if (ms > 864e5) w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60e3, bd.getTime() - 864e5 + 5e3));
+    const fld = (st, k, v, fs, col, wpt) => { const s2 = st.addStack(); s2.layoutVertically(); if (wpt) s2.size = new Size(wpt, 0); const a = T(s2, k, 6.3, MU2, "mono"); a.lineLimit = 1; const x = T(s2, v || "—", fs, col || WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; return s2; };
+    const hdr = (st, small) => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 5; const i = h.addImage(planeIc(10, 1, c.ac)); i.imageSize = new Size(10, 10); const a = T(h, air, small ? 8 : 9, WH, "mono"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; h.addSpacer(); T(h, small ? xBadge(tr.at) : "CARTÃO DE EMBARQUE", 6.5, small ? AC : MU, "mono"); return h; };
+    const codes = (st, fs, wpt) => { const r = st.addStack(); r.centerAlignContent(); const a = T(r, A, fs, WH, "mono"); a.lineLimit = 1; const lw = Math.max(30, wpt - fs * 0.62 * 3 * 2 - 10); r.addSpacer(); const im = r.addImage(routeLine(lw, fs * 0.85, c.ac)); im.imageSize = new Size(lw, fs * 0.85); r.addSpacer(); const b = T(r, B, fs, WH, "mono"); b.lineLimit = 1; return r; };
+    const cities = (st, fs, times) => { const r = st.addStack(); const a = T(r, cA + (times ? " · " + hm(dep) : ""), fs, MU, "mono"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; r.addSpacer(); const b = T(r, (times && arr ? "~" + hm(arr) + " · " : "") + cB, fs, MU, "mono"); b.rightAlignText(); b.lineLimit = 1; b.minimumScaleFactor = 0.6; return r; };
+    const countLn = (st, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 5; T(r, ms > 0 && ms < 864e5 ? "EMBARQUE EM" : ms > 0 ? "FALTAM" : "EMBARQUE", fs * 0.62, MU2, "mono"); if (ms > 0 && ms < 864e5) { const d = r.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1; } else { const x = T(r, ms > 0 ? dhm(ms) : hm(bd), fs, AC, "mono"); x.lineLimit = 1; } return r; };
+    const CW = W - 8, CH = H - 8; w.setPadding(4, 4, 4, 4);
+    const card = w.addStack(); card.size = new Size(CW, CH);
     if (f === "small") {
-      w.setPadding(11, 12, 10, 12);
-      xHead(w, "", "EMBARQUE", xBadge(tr.at), planeIc(9, 0.95, c.ac)); w.addSpacer(5);
-      route(w, 22); const cl = T(w, cityLn, 9, MU); cl.lineLimit = 1; cl.minimumScaleFactor = 0.7;
-      w.addSpacer();
-      const r = w.addStack(); r.spacing = 10; cell(r, "PORTÃO", tr.gate, 12); cell(r, "ASSENTO", tr.seat, 12); cell(r, "EMB.", hm(bd), 12);
-      w.addSpacer(5); boardCount(w, 12);
+      const PY = CH - 40; card.layoutVertically();
+      card.backgroundImage = passArt(CW, CH, { py: PY, head: 20, mainH: PY, ac: c.ac, seed, micro: false });
+      const top = card.addStack(); top.layoutVertically(); top.size = new Size(CW, PY); top.setPadding(5, 10, 6, 10);
+      hdr(top, true); top.addSpacer(7); codes(top, 21, CW - 20); top.addSpacer(1); cities(top, 6.8, false); top.addSpacer();
+      const g_ = top.addStack(); fld(g_, "PORTÃO", tr.gate, 11.5); g_.addSpacer(); fld(g_, "ASSENTO", tr.seat, 11.5); g_.addSpacer(); fld(g_, "EMB.", hm(bd), 11.5);
+      const bot = card.addStack(); bot.layoutVertically(); bot.size = new Size(CW, CH - PY); bot.setPadding(6, 10, 5, 10);
+      const bi = bot.addImage(barcode((tr.code || "") + A + B, CW - 20, 12)); bi.imageSize = new Size(CW - 20, 12); bot.addSpacer(3); countLn(bot, 10.5);
     } else if (f === "medium") {
-      w.setPadding(12, 14, 11, 10);
-      const row = w.addStack();
-      const M = row.addStack(); M.layoutVertically(); M.size = new Size(W - 24 - 92 - 10, H - 23);
-      xHead(M, "", air || "CARTÃO DE EMBARQUE", xBadge(tr.at), planeIc(9, 0.95, c.ac)); M.addSpacer(4);
-      route(M, 27); const cl = T(M, cityLn, 9.5, MU); cl.lineLimit = 1; cl.minimumScaleFactor = 0.7;
+      const SW = 96, PX = CW - SW;
+      card.backgroundImage = passArt(CW, CH, { px: PX, head: 22, mainW: PX, ac: c.ac, seed, holo: [PX + SW - 15, CH * 0.5, 8] });
+      const M = card.addStack(); M.layoutVertically(); M.size = new Size(PX, CH); M.setPadding(6, 12, 13, 10);
+      hdr(M, false); M.addSpacer(8); codes(M, 26, PX - 22); M.addSpacer(1); cities(M, 7, true);
       M.addSpacer();
-      const r = M.addStack(); r.spacing = 11; cell(r, "VOO", tr.flight, 12); cell(r, "EMBARQUE", hm(bd), 12); cell(r, "PORTÃO", tr.gate, 12); cell(r, "ASSENTO", tr.seat, 12);
-      M.addSpacer(4); const d_ = M.addStack(); d_.centerAlignContent(); d_.spacing = 8; rowIcon(d_, "cal", semana(tr.at) + ", " + dia(tr.at) + " · sai " + hm(pd(tr.at)), 9); if (tr.term) rowIcon(d_, "pin", tr.term, 9);
-      const pf = row.addImage(perf(H - 23, true)); pf.imageSize = new Size(10, H - 23);
-      const Sx = row.addStack(); Sx.layoutVertically(); Sx.size = new Size(92, H - 23); Sx.setPadding(7, 6, 0, 0);
-      T(Sx, "LOCALIZADOR", 7, MU2, "mono"); const cd = T(Sx, tr.code || "—", 12.5, WH, "mono"); cd.lineLimit = 1; cd.minimumScaleFactor = 0.6;
-      Sx.addSpacer();
-      const nd = dleft(tr.at); T(Sx, ms > 0 && ms < 864e5 ? "EMBARQUE EM" : nd === 0 ? "É" : "FALTAM", 7, MU2, "mono");
-      if (ms > 0 && ms < 864e5) { const d = Sx.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(15); d.textColor = AC; d.lineLimit = 1; d.minimumScaleFactor = 0.6; }
-      else { const nb = T(Sx, nd === 0 ? "HOJE" : String(nd), nd === 0 ? 20 : 26, WH, "h"); nb.lineLimit = 1; if (nd > 0) T(Sx, nd === 1 ? "DIA" : "DIAS", 8.5, AC, "mono"); }
-      Sx.addSpacer(4); const bi = Sx.addImage(barcode((tr.code || "") + A + B, 78, 18)); bi.imageSize = new Size(78, 18);
+      const g_ = M.addStack(); g_.spacing = 9; fld(g_, "PASSAGEIRO", pax, 9.5); fld(g_, "VOO", tr.flight, 9.5); fld(g_, "DATA", dia(tr.at).toUpperCase(), 9.5);
+      M.addSpacer(4);
+      const g2 = M.addStack(); g2.spacing = 9; fld(g2, "EMBARQUE", hm(bd), 11.5, AC); fld(g2, "PORTÃO", tr.gate, 11.5); fld(g2, "ASSENTO", tr.seat, 11.5); fld(g2, "TERMINAL", tr.term, 11.5);
+      const S_ = card.addStack(); S_.layoutVertically(); S_.size = new Size(SW, CH); S_.setPadding(8, 10, 8, 8);
+      T(S_, "ASSENTO", 6.3, MU2, "mono"); { const b = S_.addStack(); b.setPadding(1, 6, 1, 6); b.cornerRadius = 5; b.borderWidth = 1; b.borderColor = wc(0.5); b.backgroundColor = wc(0.08); const x = T(b, tr.seat || "—", 17, WH, "mono"); x.lineLimit = 1; }
+      S_.addSpacer(5);
+      { const a = S_.addImage(aztec(44, seed)); a.imageSize = new Size(44, 44); }
+      S_.addSpacer(3); const cd = T(S_, tr.code || "—", 8.5, WH, "mono"); cd.lineLimit = 1; cd.minimumScaleFactor = 0.6;
+      S_.addSpacer();
+      const nd = dleft(tr.at); const cl = T(S_, ms > 0 && ms < 864e5 ? "EMB. EM" : nd === 0 ? "HOJE" : nd + (nd === 1 ? " DIA" : " DIAS"), 7.5, AC, "mono"); cl.lineLimit = 1;
+      if (ms > 0 && ms < 864e5) { const d = S_.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(10); d.textColor = AC; d.lineLimit = 1; d.minimumScaleFactor = 0.6; }
     } else {
-      w.setPadding(14, 15, 12, 12);
-      xHead(w, "", air || "CARTÃO DE EMBARQUE", xBadge(tr.at), planeIc(9, 0.95, c.ac)); w.addSpacer(5);
-      const top = w.addStack(); top.centerAlignContent();
-      const L = top.addStack(); L.layoutVertically(); L.size = new Size(W - 27 - 96, 0);
-      route(L, 30); const cl = T(L, cityLn, 10.5, MU); cl.lineLimit = 1; cl.minimumScaleFactor = 0.7; L.addSpacer(5); boardCount(L, 15);
-      top.addSpacer(); const Sx = top.addStack(); Sx.layoutVertically(); T(Sx, "LOCALIZADOR", 7, MU2, "mono"); const cd = T(Sx, tr.code || "—", 14, WH, "mono"); cd.lineLimit = 1; cd.minimumScaleFactor = 0.6; Sx.addSpacer(4); const bi = Sx.addImage(barcode((tr.code || "") + A + B, 92, 22)); bi.imageSize = new Size(92, 22);
-      w.addSpacer(8);
-      const r = w.addStack(); r.spacing = 14; cell(r, "VOO", tr.flight, 13); cell(r, "EMBARQUE", hm(bd), 13); cell(r, "PORTÃO", tr.gate, 13); cell(r, "ASSENTO", tr.seat, 13); cell(r, "TERMINAL", tr.term, 13);
-      w.addSpacer(4);
-      const ra = w.addImage(routeArt(W - 27, 66, c, tr, {})); ra.imageSize = new Size(W - 27, 66);
-      w.addSpacer(2);
-      const pf = w.addImage(perf(W - 27, false)); pf.imageSize = new Size(W - 27, 10); w.addSpacer(6);
-      const g2 = gigOf();
-      const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 5; const hi = hh.addImage(icon("pin", 9, 0.6)); hi.imageSize = new Size(9, 9); T(hh, "DEPOIS DO POUSO", 8.5, MU, "mono"); w.addSpacer(5);
-      if (g2) { miniGig(w, g2, 12); w.addSpacer(4); }
-      if (tr.hotel) { linkRow(w, "pin", tr.hotel, "hospedagem · abrir no Mapas", mapsLink(tr.hotel + (tr.b ? ", " + tr.b.n : ""))); w.addSpacer(3); }
-      if (!g2 && !tr.hotel) { T(w, "Ligue a viagem a uma gig e coloque a hospedagem no app.", 10.5, MU); w.addSpacer(5); }
-      w.addSpacer();
-      const fr = w.addStack(); fr.centerAlignContent(); fr.spacing = 5;
-      if (tr.bag) chip(fr, "box", tr.bag, false); if (tr.cls) chip(fr, "user", tr.cls, false);
-      const nxt = (c.trips || []).filter(t => t !== tr)[0]; if (nxt) chip(fr, "cal", iata(nxt.from, nxt.a) + "→" + iata(nxt.to, nxt.b) + " " + dia(nxt.at), false);
+      const PY = Math.round(CH * 0.64); card.layoutVertically();
+      card.backgroundImage = passArt(CW, CH, { py: PY, head: 26, mainH: PY, ac: c.ac, seed, holo: [CW - 28, PY + 28, 12] });
+      const top = card.addStack(); top.layoutVertically(); top.size = new Size(CW, PY); top.setPadding(7, 14, 13, 14);
+      hdr(top, false); top.addSpacer(10); codes(top, 34, CW - 28); top.addSpacer(2); cities(top, 8, true);
+      top.addSpacer(); countLn(top, 13); top.addSpacer();
+      const r1 = top.addStack(); r1.spacing = 10; fld(r1, "PASSAGEIRO", pax, 11, WH, (CW - 28) * 0.42); fld(r1, "VOO", tr.flight, 11); fld(r1, "DATA", semana(tr.at).toUpperCase() + " " + dia(tr.at).toUpperCase(), 11);
+      top.addSpacer(6);
+      const r2 = top.addStack(); r2.spacing = 10; fld(r2, "EMBARQUE", hm(bd), 14, AC); fld(r2, "PORTÃO", tr.gate, 14); fld(r2, "ASSENTO", tr.seat, 14); fld(r2, "TERMINAL", tr.term, 14);
+      top.addSpacer(6);
+      const r3 = top.addStack(); r3.spacing = 10; fld(r3, "CLASSE", (tr.cls || "").toUpperCase(), 10); fld(r3, "BAGAGEM", (tr.bag || "").toUpperCase(), 10); fld(r3, "LOCALIZADOR", tr.code, 10);
+      const bot = card.addStack(); bot.size = new Size(CW, CH - PY); bot.setPadding(10, 14, 10, 14); bot.centerAlignContent(); bot.spacing = 12;
+      { const az = CH - PY - 22; const a = bot.addImage(aztec(az, seed)); a.imageSize = new Size(az, az); }
+      const info = bot.addStack(); info.layoutVertically(); const g2 = gigOf();
+      T(info, "DEPOIS DO POUSO", 6.5, MU2, "mono"); info.addSpacer(2);
+      if (g2) { const a = T(info, g2.t, 11.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const x = T(info, dia(g2.at) + " · " + hora(g2.at) + (g2.ge ? " · " + g2.ge.n : ""), 9, MU); x.lineLimit = 1; }
+      else T(info, "Ligue a viagem a uma gig no app", 9.5, MU);
+      if (tr.hotel) { info.addSpacer(5); const hr_ = info.addStack(); hr_.centerAlignContent(); hr_.spacing = 4; hr_.url = mapsLink(tr.hotel + (tr.b ? ", " + tr.b.n : "")); const i = hr_.addImage(icon("pin", 9, 0.8)); i.imageSize = new Size(9, 9); const t = T(hr_, tr.hotel, 9.5, WH, "b"); t.lineLimit = 1; t.minimumScaleFactor = 0.7; }
+      info.addSpacer();
+      const nxt = (c.trips || []).filter(t => t !== tr)[0]; if (nxt) { const x = T(info, "DEPOIS: " + iata(nxt.from, nxt.a) + " → " + iata(nxt.to, nxt.b) + " · " + dia(nxt.at).toUpperCase(), 7, MU2, "mono"); x.lineLimit = 1; }
+      bot.addSpacer();
     }
     staleNote(); return w;
   }
