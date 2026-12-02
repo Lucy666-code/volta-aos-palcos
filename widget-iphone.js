@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-02 12:27
+// Versão 2026-12-02 12:51
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -613,6 +613,17 @@ function flightDial(c, tr, Spt_, bare) {
 }
 
 /* ===== acabamento comum dos círculos da Tela Bloqueada: sombra de esfera, legenda curva no topo, marcador e leitura embaixo ===== */
+/* contorno de uma meia-lua: círculo (0,0,R1) menos o círculo (cx,cy,R2) */
+function crescent(R1, cx, cy, R2) {
+  const d = Math.hypot(cx, cy), ux = cx / d, uy = cy / d, a = (R1 * R1 - R2 * R2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, R1 * R1 - a * a)), px = a * ux, py = a * uy;
+  const P1 = [px - h * uy, py + h * ux], P2 = [px + h * uy, py - h * ux], phi = Math.atan2(uy, ux), N = 28, out = [];
+  const sweep = (t0, t1, mid) => { let dd = t1 - t0; while (dd <= 0) dd += 2 * Math.PI; let m = mid - t0; while (m < 0) m += 2 * Math.PI; while (m >= 2 * Math.PI) m -= 2 * Math.PI; return m <= dd ? dd : dd - 2 * Math.PI; };
+  const tA = Math.atan2(P1[1], P1[0]), tB = Math.atan2(P2[1], P2[0]), dO = sweep(tA, tB, phi + Math.PI);
+  for (let i = 0; i <= N; i++) { const t = tA + dO * i / N; out.push([Math.cos(t) * R1, Math.sin(t) * R1]); }
+  const sB = Math.atan2(P2[1] - cy, P2[0] - cx), sA = Math.atan2(P1[1] - cy, P1[0] - cx), dI = sweep(sB, sA, phi + Math.PI);
+  for (let i = 0; i <= N; i++) { const t = sB + dI * i / N; out.push([cx + Math.cos(t) * R2, cy + Math.sin(t) * R2]); }
+  return out;
+}
 function dialFx(base, o) {
   const S = px(o.pt || 70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a))), bk = a => new Color("#000000", a);
@@ -634,11 +645,12 @@ function dialFx(base, o) {
   // leitura embaixo: número grande + unidade, sobre uma sombra macia
   if (o.big) {
     const y = S * 0.64 + (o.dy || 0) * W, ic = o.icon ? 14 * W : 0, bf = 19 * W;
-    for (let i = 6; i >= 1; i--) { ctx.setFillColor(bk(0.13)); const rw = (34 + i * 3) * W, rh = (16 + i * 2) * W; ctx.fillEllipse(new Rect(H - rw, y + 11 * W - rh * 0.8, rw * 2, rh * 1.6)); }
+    // sem sombra escura atrás do número (pedido do Nicolas)
     ctx.setTextAlignedCenter(); ctx.setFont(Font.heavySystemFont(bf)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect(o.big, new Rect(ic / 2, y, S, bf * 1.2));
     if (o.icon) {
       const bw = String(o.big).length * bf * 0.6, ix = H - bw / 2 - 4 * W, iy = y + bf * 0.62;
-      if (o.icon === "moon") { circ(ix, iy, 6 * W, wc_(1)); circ(ix + 3.2 * W, iy - 2.4 * W, 5.4 * W, bk(1)); }
+      if (o.icon === "moon") { // meia-lua de verdade: arco de fora + arco de dentro (sem bolinha preta por cima)
+        const p = new Path(), pts = crescent(6 * W, 3.2 * W, -2.4 * W, 5.4 * W); pts.forEach((q, i) => { const pt = new Point(ix + q[0], iy + q[1]); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); }
       else if (o.icon === "sun") { circ(ix, iy, 3.6 * W, wc_(1)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, p = new Path(); p.move(new Point(ix + Math.cos(a) * 5.4 * W, iy + Math.sin(a) * 5.4 * W)); p.addLine(new Point(ix + Math.cos(a) * 7.6 * W, iy + Math.sin(a) * 7.6 * W)); ctx.addPath(p); ctx.setStrokeColor(wc_(1)); ctx.setLineWidth(1.4 * W); ctx.strokePath(); } }
       else if (o.icon === "pin") { circ(ix, iy - 2 * W, 4.6 * W, wc_(1)); const p = new Path(); p.move(new Point(ix - 4 * W, iy - 0.6 * W)); p.addLine(new Point(ix + 4 * W, iy - 0.6 * W)); p.addLine(new Point(ix, iy + 6 * W)); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); circ(ix, iy - 2 * W, 1.8 * W, bk(1)); }
       else if (o.icon === "plane") { const z = 6.5 * W, p = new Path(); p.move(new Point(ix + z, iy)); p.addLine(new Point(ix - z * 0.8, iy - z * 0.7)); p.addLine(new Point(ix - z * 0.4, iy)); p.addLine(new Point(ix - z * 0.8, iy + z * 0.7)); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); }
