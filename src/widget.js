@@ -67,7 +67,7 @@ function slim(S, G) {
     gigs: (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, title: g.title, at: g.at, loc: g.loc, addr: g.addr || "", val: g.val, who: g.who || "", end: g.end || "" })),
     gtk: (S.tasks || []).filter(t => t.gigId && !t.done).map(t => ({ gigId: t.gigId, title: t.title, sub: (t.sub || []).filter(x => !x.d).map(x => x.t).slice(0, 8) })),
     cts: (S.contacts || []).filter(x => x.name).map(x => ({ name: x.name, phone: String(x.phone || "").replace(/\D/g, ""), role: x.role || "", next: x.next || "" })).slice(0, 120),
-    trips: (S.trips || []).filter(t => t.at && !t.done && t.at.slice(0, 10) >= td).sort((a, b) => a.at < b.at ? -1 : 1).slice(0, 3).map(t => ({ from: t.from, to: t.to, at: t.at, air: t.air, flight: t.flight, seat: t.seat, gate: t.gate, board: t.board, code: t.code, kind: t.kind })),
+    trips: (S.trips || []).filter(t => t.at && !t.done && t.at.slice(0, 10) >= td).sort((a, b) => a.at < b.at ? -1 : 1).slice(0, 3).map(t => ({ from: t.from, to: t.to, at: t.at, air: t.air, flight: t.flight, seat: t.seat, gate: t.gate, board: t.board, code: t.code, kind: t.kind, term: t.term || "", cls: t.cls || "", bag: t.bag || "", hotel: t.hotel || "", gig: t.gig || "" })),
     tasks: (S.tasks || []).filter(t => !t.done && t.due && t.due <= td).map(t => ({ title: t.title, due: t.due, tm: t.tm })),
     pay: (S.pay || []).filter(p => p.st !== "Recebido").map(p => ({ title: p.title || "", who: p.who || "", val: p.val, sinal: p.sinal, st: p.st, date: p.date })),
     tdn: (S.tasks || []).filter(t => t.done && t.due === td).length,
@@ -173,6 +173,7 @@ function compute(D) {
   const now_ = loc(new Date()), tl_ = (S.trips || []).filter(t => t.at), fut_ = tl_.filter(t => t.at.slice(0, 16) >= now_), hj_ = tl_.filter(t => t.at.slice(0, 10) === td);
   const trip = fut_.find(t => t.at.slice(0, 10) === td) || fut_[0] || hj_[hj_.length - 1] || null;
   if (trip) { trip.a = look(trip.from); trip.b = look(trip.to); }
+  const trips = fut_.slice().sort((a, b) => a.at < b.at ? -1 : 1).map(t => { if (t !== trip) { t.a = look(t.from); t.b = look(t.to); } return t; });
   /* dia de gig: a gig de hoje (ou que começou há menos de 6 h) */
   const nowD = new Date(), live = all.filter(g => { const t = new Date(g.at); return t <= nowD && nowD - t < 6 * 36e5; }).pop() || null;
   const tod = live || all.filter(g => g.at >= now && g.at.slice(0, 10) === td)[0] || null;
@@ -188,7 +189,7 @@ function compute(D) {
   /* cobrar e retornar */
   const owe = (S.pay || []).filter(p => p.st !== "Recebido" && p.date && p.date < td && (+p.val || 0) > 0).map(p => { const v = Math.max(0, +p.val || 0), s_ = Math.min(v, Math.max(0, +p.sinal || 0)); return { p, falta: v - s_, ct: contactOf(S, p.who), days: Math.round((new Date(td + "T12:00") - new Date(p.date + "T12:00")) / 864e5) }; }).sort((a, b) => b.days - a.days);
   const ret = (S.cts || []).filter(x => x.next && x.next <= td).sort((a, b) => a.next < b.next ? -1 : 1);
-  return { gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  return { cts: S.cts || [], gtk: S.gtk || [], kit: cfg.kit == null ? null : String(cfg.kit), trips, gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -659,10 +660,142 @@ function circCity(c, pt, bare) {
 function km(a, b) { return a && b ? Math.round(gcDist(a, b) * 6371) : 0; }
 function flyTime(k) { if (!k) return ""; const m = Math.round((k / 780 + 0.55) * 60 / 5) * 5; return Math.floor(m / 60) + "h" + (m % 60 ? pad(m % 60) : ""); }
 function badge(n, z, hot, AC) { const P = pen(z, z); P.circ(z / 2, z / 2, z / 2 - 0.5, hot ? new Color(AC, 1) : wc(0.9), true); P.text(String(n), 0, z / 2 - z * 0.33, z, z * 0.56, Font.boldMonospacedSystemFont, new Color("#000000", 1), "c"); return P.img(); }
+
+/* ================= HORA DO SET · PÔSTER · LOGÍSTICA (Parameter set · poster · viagem) ================= */
+const isSetP = p => /^\s*(set|hora)/.test(p);
+/* a gig do set: a que está rolando agora (até o fim do set) ou a próxima */
+function setGig(c) {
+  if (!c) return null;
+  const L = c.gday && c.gday.live ? c.gday.g : null;
+  if (L) { const s = setState(L); if (s && !s.done) return L; }
+  return c.next;
+}
+/* fim do set: campo "Set até" (HH:MM, passa da meia-noite se for menor) ou 2 h depois do início */
+function setEnd(g) {
+  const a = pd(g.at), m = /^(\d{1,2}):(\d{2})$/.exec(String(g.end || "").trim());
+  if (!m) return new Date(a.getTime() + 2 * 36e5);
+  const e = new Date(a); e.setHours(+m[1], +m[2], 0, 0); if (e <= a) e.setDate(e.getDate() + 1); return e;
+}
+function setState(g) {
+  if (!g || String(g.at).length < 16) return null;
+  const a = pd(g.at), e = setEnd(g), now = new Date();
+  return { a, e, live: now >= a && now < e, ms: a - now, done: now >= e, night: a.getHours() >= 18 || a.getHours() < 6 };
+}
+function dhm(ms) { const m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60; return d ? d + "d " + h + "h" : h + "h" + pad(mi); }
+function tripBoard(t) { const a = pd(t.at), m = /^(\d{1,2})[:h](\d{2})?$/.exec(String(t.board || "").trim()); if (!m) return new Date(a.getTime() - 36e5); const b = new Date(a); b.setHours(+m[1], +(m[2] || 0), 0, 0); if (b > a) b.setDate(b.getDate() - 1); return b; }
+function hm(d) { return pad(d.getHours()) + "h" + (d.getMinutes() ? pad(d.getMinutes()) : ""); }
+/* linha do tempo da noite: horas, bloco do set na cor do app e o "agora" */
+function setBar(g, Wpt, Hpt, AC) {
+  const P = pen(Wpt, Hpt), s = setState(g); if (!s) return P.img();
+  const t0 = new Date(s.a.getTime() - 4 * 36e5), t1 = new Date(s.e.getTime() + 3 * 36e5); t0.setMinutes(0, 0, 0);
+  const span = t1 - t0, X = t => 4 + (Wpt - 8) * (t - t0) / span, y = Hpt * 0.42, M = Font.boldMonospacedSystemFont;
+  P.line(4, y, Wpt - 4, y, wc(0.22), 1);
+  for (let t = new Date(t0); t <= t1; t = new Date(t.getTime() + 36e5)) {
+    const x = X(t), big = t.getHours() % 2 === 0; P.line(x, y - (big ? 4 : 2.5), x, y + (big ? 4 : 2.5), wc(big ? 0.5 : 0.25), 1);
+    if (big && x > 10 && x < Wpt - 14) P.text(pad(t.getHours()) + "h", x - 12, y + 6, 24, 6.4, M, wc(0.5), "c");
+  }
+  const x1 = X(s.a), x2 = X(s.e);
+  P.rrect(x1, y - 5, Math.max(6, x2 - x1), 10, 3, new Color(AC, 0.28), true); P.rrect(x1, y - 5, Math.max(6, x2 - x1), 10, 3, new Color(AC, 0.95), false, 1.2);
+  P.text("SET", x1, y - 4.6, Math.max(18, x2 - x1), 6.6, M, new Color(AC, 1), "c");
+  const now = new Date();
+  if (now >= t0 && now <= t1) { const xn = X(now); P.line(xn, y - 9, xn, y + 9, wc(1), 1.3); P.circ(xn, y - 9, 2, wc(1), true); P.text("AGORA", xn - 15, 0, 30, 5.8, M, wc(0.85), "c"); }
+  else if (now < t0) P.text("◂ " + dhm(s.ms), 0, 0, 60, 6, M, wc(0.55));
+  return P.img();
+}
+/* código de barras (fixo por texto, como num ingresso) */
+function barcode(str, Wpt, Hpt) {
+  const P = pen(Wpt, Hpt); let h = 7; String(str || "volta").split("").forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+  let x = 0; while (x < Wpt) { h = (h * 1103515245 + 12345) >>> 0; const bw = 0.6 + (h >> 16) % 3 * 0.7, gap = 0.7 + (h >> 20) % 3 * 0.6; if (x + bw > Wpt) break; P.rrect(x, 0, bw, Hpt, 0, wc(0.88), true); x += bw + gap; }
+  return P.img();
+}
+/* picote do ingresso: tracejado com dois meio-círculos */
+function perf(len, vertical) {
+  const P = vertical ? pen(10, len) : pen(len, 10);
+  for (let i = 8; i < len - 8; i += 5) vertical ? P.line(5, i, 5, i + 2.4, wc(0.35), 1) : P.line(i, 5, i + 2.4, 5, wc(0.35), 1);
+  if (vertical) { P.circ(5, 0, 4.5, wc(0.3), false, 1); P.circ(5, len, 4.5, wc(0.3), false, 1); } else { P.circ(0, 5, 4.5, wc(0.3), false, 1); P.circ(len, 5, 4.5, wc(0.3), false, 1); }
+  return P.img();
+}
+/* aviãozinho de linha (mesmo traço dos ícones) */
+function planeIc(z, a, hex) {
+  const P = pen(z, z), col = new Color(hex || "#ffffff", a == null ? 0.9 : a), p = new Path(), X = P.X;
+  [[1, .5], [.62, .44], [.34, .06], [.24, .06], [.4, .44], [.16, .46], [.06, .3], [0, .3], [.04, .5], [0, .7], [.06, .7], [.16, .54], [.4, .56], [.24, .94], [.34, .94], [.62, .56]].forEach((q, i) => { const pt = new Point(X(q[0] * z), X(q[1] * z)); if (i) p.addLine(pt); else p.move(pt); });
+  p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(col); P.ctx.fillPath(); return P.img();
+}
+/* anel do círculo da Tela Bloqueada (hora do set): relógio de 24 h com o arco do que já passou */
+function setRing(c, g) {
+  const S = 70, P = pen(S, S), H = S / 2, R = H - 2, s = setState(g);
+  for (let d = 0; d < 360; d += 7.5) { const a = (d - 90) * RAD, M = d % 45 === 0; P.line(H + Math.cos(a) * (R - (M ? 5 : 3)), H + Math.sin(a) * (R - (M ? 5 : 3)), H + Math.cos(a) * R, H + Math.sin(a) * R, wc(M ? 0.7 : 0.3), M ? 1.3 : 0.8); }
+  let f = 0; if (s) f = s.live ? (Date.now() - s.a) / (s.e - s.a) : s.ms < 864e5 ? 1 - s.ms / 864e5 : 0;
+  if (f > 0) { const p = new Path(), n = Math.max(2, Math.round(80 * f)); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + 2 * Math.PI * f * i / n, pt = new Point(P.X(H + Math.cos(a) * (R - 8)), P.X(H + Math.sin(a) * (R - 8))); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(1)); P.ctx.setLineWidth(P.X(2.4)); P.ctx.strokePath(); }
+  P.circ(H, H, R - 8, wc(0.18), false, 1);
+  return P.img();
+}
+function placeOf(g) { return g ? (g.addr || g.loc || (g.ge ? g.ge.n : "")) : ""; }
+function prepItems(c, g) {
+  const items = [], gt = (c.gtk || []).filter(t => t.gigId && t.gigId === g.id);
+  gt.forEach(t => { if (t.sub && t.sub.length) t.sub.forEach(x => items.push(x)); else items.push(t.title); });
+  if (!gt.some(t => /equipamento/i.test(t.title))) (c.kit == null ? "Pen drives com o set (e um de backup)\nFones de ouvido\nCabo e adaptador RCA\nCarregador e bateria do celular\nHorário e rider confirmados com a casa\nRoupa do set" : c.kit).split(/\n/).map(x => x.trim()).filter(Boolean).forEach(x => items.push(x));
+  return items.filter((x, i, a) => a.indexOf(x) === i);
+}
 function build(c, fam, stale, img) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   w.url = APP + (/contin|cidade|noite/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : /tarefa/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#tarefas" : /voo/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : "#painel");
+  /* ===== Tela Bloqueada: HORA DO SET (Parameter set) e VIAGEM (Parameter viagem) ===== */
+  const prm0 = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
+  if (isSetP(prm0) && String(fam).indexOf("accessory") === 0) {
+    const g = setGig(c), s = setState(g), cc = g ? Object.assign({}, c, { next: g }) : c;
+    w.url = APP + "#gigs";
+    if (s && !s.live && s.ms > 864e5) w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60e3, s.a.getTime() - 864e5 + 5e3));
+    if (fam === "accessoryInline") {
+      w.addText(!g ? "◉ sem gig marcada" : !s ? "◉ " + g.t + " · " + dia(g.at) : s.live ? "◉ no ar · " + g.t + " até " + hm(s.e) : "◉ set " + (dleft(g.at) === 0 ? "hoje " : dleft(g.at) === 1 ? "amanhã " : dia(g.at) + " ") + hm(s.a) + " · " + g.t);
+      return w;
+    }
+    if (fam === "accessoryCircular") {
+      w.addAccessoryWidgetBackground = false;
+      try { w.backgroundImage = setRing(c, g); } catch (e) { }
+      const v = w.addStack(); v.layoutVertically(); v.centerAlignContent();
+      const line = (fn) => { const r = v.addStack(); r.addSpacer(); fn(r); r.addSpacer(); };
+      v.addSpacer();
+      if (!g) { line(r => { const a = r.addText("—"); a.font = Font.heavySystemFont(18); }); line(r => { const a = r.addText("SEM GIG"); a.font = Font.boldMonospacedSystemFont(7); }); }
+      else if (!s) { line(r => { const a = r.addText(String(dleft(g.at))); a.font = Font.heavySystemFont(18); }); line(r => { const a = r.addText("DIAS"); a.font = Font.boldMonospacedSystemFont(7); }); }
+      else {
+        line(r => { const a = r.addText(s.live ? "NO AR" : "SET"); a.font = Font.boldMonospacedSystemFont(7); a.textOpacity = 0.8; });
+        if (s.live || s.ms < 864e5) line(r => { const d = r.addDate(s.live ? s.a : s.a); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(10.5); d.lineLimit = 1; d.minimumScaleFactor = 0.6; d.centerAlignText(); });
+        else line(r => { const a = r.addText(dhm(s.ms).split(" ")[0]); a.font = Font.heavySystemFont(17); });
+        line(r => { const a = r.addText((s.night ? "☾ " : "☀ ") + hm(s.a)); a.font = Font.boldSystemFont(9); a.textOpacity = 0.85; });
+      }
+      v.addSpacer();
+      return w;
+    }
+    if (fam === "accessoryRectangular") {
+      const row = w.addStack(); row.centerAlignContent(); row.spacing = 7;
+      { const im = row.addImage(circCity(cc, 62, true)); im.imageSize = new Size(62, 62); }
+      const R = row.addStack(); R.layoutVertically();
+      if (!g) { const a = R.addText("SEM GIG"); a.font = Font.heavySystemFont(16); const b = R.addText("Crie a próxima no app"); b.font = Font.systemFont(11); return w; }
+      const lb = R.addText(s && s.live ? "● NO AR HÁ" : "SET EM"); lb.font = Font.boldMonospacedSystemFont(8); lb.textOpacity = 0.7;
+      if (s && (s.live || s.ms < 864e5)) { const d = R.addDate(s.a); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(17); d.lineLimit = 1; d.minimumScaleFactor = 0.7; }
+      else { const a = R.addText(s ? dhm(s.ms) : dleft(g.at) + "d"); a.font = Font.heavySystemFont(18); a.lineLimit = 1; a.minimumScaleFactor = 0.7; }
+      const nm = R.addText(g.t); nm.font = Font.boldSystemFont(12); nm.lineLimit = 1; nm.minimumScaleFactor = 0.8;
+      const d2 = R.addText(s ? (s.night ? "☾ " : "☀ ") + hm(s.a) + "–" + hm(s.e) + (g.ge ? " · " + g.ge.n : "") : dia(g.at)); d2.font = Font.systemFont(11); d2.lineLimit = 1; d2.minimumScaleFactor = 0.8; d2.textOpacity = 0.8;
+      return w;
+    }
+  }
+  if (/viagem/.test(prm0) && (fam === "accessoryRectangular" || fam === "accessoryInline")) {
+    const tr = c && c.trip; w.url = APP + "#gigs";
+    if (!tr) { if (fam === "accessoryInline") { w.addText("✈ sem viagem marcada"); return w; } const a = w.addText("✈ SEM VIAGEM"); a.font = Font.heavySystemFont(15); const b = w.addText("Cadastre em Gigs › Logística"); b.font = Font.systemFont(11); return w; }
+    const bd = tripBoard(tr), ms = bd - new Date(), gate = [tr.gate ? "portão " + tr.gate : "", tr.seat ? "assento " + tr.seat : ""].filter(Boolean).join(" · ");
+    if (fam === "accessoryInline") { w.addText("✈ " + iata(tr.from, tr.a) + "→" + iata(tr.to, tr.b) + " · emb. " + (dleft(tr.at) === 0 ? "hoje " : dia(tr.at) + " ") + hm(bd) + (tr.gate ? " · portão " + tr.gate : "")); return w; }
+    const top = w.addStack(); top.centerAlignContent(); top.spacing = 6;
+    { const im = top.addImage(planeIc(13, 1)); im.imageSize = new Size(13, 13); }
+    const a = top.addText(iata(tr.from, tr.a) + " → " + iata(tr.to, tr.b)); a.font = Font.heavyMonospacedSystemFont ? Font.heavyMonospacedSystemFont(17) : Font.boldMonospacedSystemFont(17); a.lineLimit = 1;
+    const r2 = w.addStack(); r2.centerAlignContent(); r2.spacing = 5;
+    const lb = r2.addText(ms > 0 ? "EMBARQUE" : "EMBARCOU"); lb.font = Font.boldMonospacedSystemFont(9); lb.textOpacity = 0.75;
+    if (ms > 0 && ms < 864e5) { const d = r2.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(14); d.lineLimit = 1; }
+    else { const b = r2.addText((dleft(tr.at) === 0 ? "hoje " : semana(tr.at) + ", " + dia(tr.at) + " ") + hm(bd)); b.font = Font.boldSystemFont(13); b.lineLimit = 1; b.minimumScaleFactor = 0.8; }
+    const l3 = w.addText(gate || [tr.air, tr.flight].filter(Boolean).join(" ") || ((tr.a ? tr.a.n : tr.from) + " → " + (tr.b ? tr.b.n : tr.to))); l3.font = Font.systemFont(11); l3.lineLimit = 1; l3.minimumScaleFactor = 0.8; l3.textOpacity = 0.8;
+    return w;
+  }
   if (fam === "accessoryInline") {
     const n = c && c.next ? dleft(c.next.at) : null;
     w.addText(c && c.next ? "◉ " + (n === 0 ? "gig hoje" : n === 1 ? "amanhã" : n + " dias") + " · " + c.next.t + " · " + dia(c.next.at) : "◉ sem gig marcada");
@@ -728,8 +861,193 @@ function build(c, fam, stale, img) {
     if (live) { T(r, "●", fs * 0.7, RED, "b"); T(r, "AO VIVO", fs, WH, "mono"); if (g.end) T(r, "· até " + g.end, fs * 0.8, MU, "mono"); return; }
     T(r, "SET EM", fs * 0.7, MU2, "mono"); const d = r.addDate(new Date(g.at)); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1;
   };
+  /* ===== HORA DO SET · PÔSTER · VIAGEM na Tela de Início (Parameter set · poster · viagem) ===== */
+  const xHead = (st, ic, label, badgeT, icImg) => { const hh = st.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icImg || icon(ic, 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, label, 8, MU, "mono"); if (badgeT) { hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, badgeT, 8, AC, "mono"); } return hh; };
+  const xBadge = at => { const n = dleft(at); return n === 0 ? "HOJE" : n === 1 ? "AMANHÃ" : n + "D"; };
+  const cell = (st, k, v, fs, col) => { const s2 = st.addStack(); s2.layoutVertically(); T(s2, k, 7, MU2, "mono"); const x = T(s2, v || "—", fs || 13, col || WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; return s2; };
+  const staleNote = () => { if (stale) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); } };
+  const emptyX = (ic, label, t1, t2) => { w.setPadding(13, 14, 12, 14); xHead(w, ic, label); w.addSpacer(); T(w, t1, f === "small" ? 16 : 19, WH, "h"); w.addSpacer(2); const x = T(w, t2, 10.5, MU); x.lineLimit = 2; w.addSpacer(); return w; };
+  /* contagem: ao vivo (relógio que anda sozinho) nas últimas 24 h e durante o set; antes disso, dias e horas */
+  const setCount = (st, s, fs) => {
+    const r = st.addStack(); r.centerAlignContent(); r.spacing = 5;
+    if (s.live) { T(r, "●", fs * 0.6, RED, "b"); T(r, "NO AR HÁ", fs * 0.62, MU, "mono"); }
+    else T(r, "SET EM", fs * 0.62, MU2, "mono");
+    if (s.live || s.ms < 864e5) { const d = r.addDate(s.a); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1; d.minimumScaleFactor = 0.7; }
+    else { const x = T(r, dhm(s.ms), fs, AC, "mono"); x.lineLimit = 1; }
+    return r;
+  };
+  const sunMoon = (st, s, fs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, hm(s.a), fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; const v = r.addStack(); v.layoutVertically(); T(v, s.night ? "☾ DE NOITE" : "☀ DE DIA", fs * 0.24, AC, "mono"); T(v, "ATÉ " + hm(s.e).toUpperCase(), fs * 0.24, MU2, "mono"); v.addSpacer(fs * 0.12); return r; };
+  if (isSetP(prm)) {
+    const g = setGig(c), s = setState(g), cc = g ? Object.assign({}, c, { next: g }) : c;
+    w.url = APP + "#gigs";
+    if (s && !s.live && s.ms > 864e5) w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60e3, s.a.getTime() - 864e5 + 5e3));
+    if (!g) return emptyX("clock", "HORA DO SET", "Sem gig marcada", "Crie a próxima gig no app e o relógio do set aparece aqui.");
+    if (!s) return emptyX("clock", "HORA DO SET", g.t, "Coloque o horário do set na gig pra ligar a contagem.");
+    const place = placeOf(g), badgeT = s.live ? "NO AR" : xBadge(g.at);
+    if (f === "small") {
+      w.setPadding(11, 12, 10, 11);
+      xHead(w, "clock", "HORA DO SET", badgeT); w.addSpacer(4);
+      const top = w.addStack(); top.centerAlignContent();
+      const L = top.addStack(); L.layoutVertically(); sunMoon(L, s, 22);
+      top.addSpacer(); const im = top.addImage(circCity(cc, 50, true)); im.imageSize = new Size(50, 50);
+      w.addSpacer(5); setCount(w, s, 14); w.addSpacer(4);
+      const a = T(w, g.t, 12, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7;
+      if (place) { w.addSpacer(1); rowIcon(w, "pin", place.split(",")[0], 8.5); }
+      w.addSpacer();
+    } else if (f === "medium") {
+      const G = H - 14; w.setPadding(11, 15, 10, 8);
+      const row = w.addStack(); row.centerAlignContent();
+      const L = row.addStack(); L.layoutVertically(); L.size = new Size(W - 23 - G - 6, G - 4);
+      xHead(L, "clock", "HORA DO SET", badgeT); L.addSpacer(5);
+      sunMoon(L, s, 34); L.addSpacer(3); setCount(L, s, 14);
+      L.addSpacer(5); { const bw = W - 23 - G - 6, bi = L.addImage(setBar(g, bw, 26, c.ac)); bi.imageSize = new Size(bw, 26); }
+      L.addSpacer();
+      const a = T(L, g.t, 13, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; L.addSpacer(2);
+      const d_ = L.addStack(); d_.centerAlignContent(); d_.spacing = 8; rowIcon(d_, "cal", semana(g.at) + ", " + dia(g.at), 9); if (place) rowIcon(d_, "pin", place.split(",")[0], 9);
+      row.addSpacer(); const im = row.addImage(circCity(cc, G, true)); im.imageSize = new Size(G, G);
+    } else {
+      const G = 150, ct = contactOf({ cts: c.cts || [] }, g.who); w.setPadding(14, 15, 12, 10);
+      const top = w.addStack(); top.centerAlignContent();
+      const L = top.addStack(); L.layoutVertically(); L.size = new Size(W - 25 - G - 4, G);
+      xHead(L, "clock", "HORA DO SET", badgeT); L.addSpacer();
+      sunMoon(L, s, 40); L.addSpacer(4); setCount(L, s, 16); L.addSpacer(6);
+      const a = T(L, g.t, 15, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; L.addSpacer(2);
+      rowIcon(L, "cal", semana(g.at) + ", " + dia(g.at) + (g.ge ? " · " + g.ge.n : ""), 9.5); L.addSpacer();
+      top.addSpacer(); const im = top.addImage(circCity(cc, G, true)); im.imageSize = new Size(G, G);
+      w.addSpacer(8);
+      const hb = w.addStack(); hb.centerAlignContent(); hb.spacing = 5; const hi = hb.addImage(icon("clock", 9, 0.6)); hi.imageSize = new Size(9, 9); T(hb, "A NOITE", 8.5, MU, "mono");
+      w.addSpacer(3); const bi = w.addImage(setBar(g, W - 25, 30, c.ac)); bi.imageSize = new Size(W - 25, 30);
+      w.addSpacer(8);
+      const lr = w.addStack(); lr.spacing = 8;
+      if (place) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 33) / 2, 0); linkRow(x, "pin", place.split(",")[0], "abrir no Mapas", mapsLink(place)); }
+      if (ct && ct.phone) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 33) / 2, 0); linkRow(x, "chat", ct.name.split(" ")[0], "WhatsApp", waLink(ct.phone)); }
+      else if (g.who) { const x = lr.addStack(); x.layoutVertically(); x.size = new Size((W - 33) / 2, 0); linkRow(x, "user", g.who, "contratante", APP + "#negocios"); }
+      w.addSpacer(8);
+      const items = prepItems(c, g), hc = w.addStack(); hc.centerAlignContent(); hc.spacing = 4; const ci = hc.addImage(icon("check", 9, 0.7)); ci.imageSize = new Size(9, 9); T(hc, "PRA LEVAR", 8.5, MU, "mono");
+      w.addSpacer(4);
+      const it = items.slice(0, 6), half = Math.ceil(it.length / 2), cols = w.addStack(); cols.spacing = 10;
+      [it.slice(0, half), it.slice(half)].forEach(list => { const col = cols.addStack(); col.layoutVertically(); col.size = new Size((W - 35) / 2, 0); list.forEach(x => { const r = col.addStack(); r.centerAlignContent(); r.spacing = 5; r.url = APP + "#tarefas"; const i = r.addImage(icon("box", 9.5, 0.75)); i.imageSize = new Size(9.5, 9.5); const t = T(r, x, 10, WH); t.lineLimit = 1; t.minimumScaleFactor = 0.75; col.addSpacer(3); }); });
+      w.addSpacer();
+      if (g.val) { const fr = w.addStack(); chip(fr, "cash", "cachê " + brl(g.val), false); }
+    }
+    staleNote(); return w;
+  }
+  const ticketN = g => { let h = 7; String(g.id || g.at || "").split("").forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return "Nº " + String(h % 10000).padStart(4, "0"); };
+  const dayBlock = (st, at, fs) => { const d = pd(at), r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; T(r, String(d.getDate()), fs, WH, "h"); const v = r.addStack(); v.layoutVertically(); T(v, MES[d.getMonth()].toUpperCase(), fs * 0.3, AC, "mono"); T(v, DIAS[d.getDay()].toUpperCase(), fs * 0.3, MU2, "mono"); v.addSpacer(fs * 0.14); return r; };
+  const cityBig = (st, g, fs, lines) => { const a = T(st, (g.ge ? g.ge.n : (g.loc || g.t).split(",").pop().trim()).toUpperCase(), fs, WH, "h"); a.lineLimit = lines || 1; a.minimumScaleFactor = 0.5; return a; };
+  const miniGig = (st, g, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; const b = r.addStack(); b.setPadding(2, 6, 2, 6); b.cornerRadius = 6; b.backgroundColor = wc(0.1); b.borderWidth = 1; b.borderColor = wc(0.2); T(b, dleft(g.at) + "d", fs - 2, WH, "mono"); const v = r.addStack(); v.layoutVertically(); const a = T(v, g.t, fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.75; const x = T(v, dia(g.at) + " · " + hora(g.at) + (g.ge ? " · " + g.ge.n : ""), fs - 2.5, MU); x.lineLimit = 1; r.addSpacer(); return r; };
+  /* ===== PÔSTER DA PRÓXIMA GIG (Parameter poster): ingresso com canhoto ===== */
+  if (/poster/.test(prm)) {
+    const g = c.next; w.url = APP + "#gigs";
+    if (!g) return emptyX("radar", "PRÓXIMA GIG", "Sem gig marcada", "Crie a próxima gig no app e o ingresso aparece aqui.");
+    const s = setState(g), place = placeOf(g), n = dleft(g.at), tn = ticketN(g);
+    const setTxt = s ? hm(s.a) + (g.end ? "–" + hm(s.e) : "") : "—";
+    if (f === "small") {
+      w.setPadding(11, 12, 9, 12);
+      xHead(w, "radar", "INGRESSO", xBadge(g.at)); w.addSpacer(5);
+      cityBig(w, g, 21); const a = T(w, g.t, 11, MU, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7;
+      w.addSpacer(4);
+      const r = w.addStack(); r.bottomAlignContent(); dayBlock(r, g.at, 28); r.addSpacer(); cell(r, "SET", setTxt, 11.5);
+      w.addSpacer();
+      const pf = w.addImage(perf(W - 24, false)); pf.imageSize = new Size(W - 24, 10); w.addSpacer(3);
+      const b = w.addStack(); b.centerAlignContent(); b.spacing = 6; const bi = b.addImage(barcode(tn + g.t, W - 24 - 50, 13)); bi.imageSize = new Size(W - 24 - 50, 13); T(b, tn, 7, MU2, "mono");
+    } else if (f === "medium") {
+      w.setPadding(12, 14, 11, 10);
+      const row = w.addStack();
+      const M = row.addStack(); M.layoutVertically(); M.size = new Size(W - 24 - 92 - 10, H - 23);
+      xHead(M, "radar", "INGRESSO · PRÓXIMA GIG"); M.addSpacer(5);
+      cityBig(M, g, 26); const a = T(M, g.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7;
+      M.addSpacer();
+      const r = M.addStack(); r.bottomAlignContent(); r.spacing = 12; dayBlock(r, g.at, 32); cell(r, "SET", setTxt, 12); if (place) cell(r, "CASA", place.split(",")[0], 12);
+      const pf = row.addImage(perf(H - 23, true)); pf.imageSize = new Size(10, H - 23);
+      const Sx = row.addStack(); Sx.layoutVertically(); Sx.size = new Size(92, H - 23); Sx.setPadding(7, 6, 0, 0);
+      T(Sx, n === 0 ? "É" : "FALTAM", 7, MU2, "mono");
+      const nb = T(Sx, n === 0 ? "HOJE" : n === 1 ? "1" : String(n), n === 0 ? 22 : 30, WH, "h"); nb.lineLimit = 1; nb.minimumScaleFactor = 0.5;
+      if (n > 0) T(Sx, n === 1 ? "DIA" : "DIAS", 9, AC, "mono");
+      Sx.addSpacer();
+      const bi = Sx.addImage(barcode(tn + g.t, 78, 22)); bi.imageSize = new Size(78, 22); Sx.addSpacer(2); T(Sx, tn, 7, MU2, "mono");
+    } else {
+      const G = 140; w.setPadding(14, 15, 12, 12);
+      xHead(w, "radar", "INGRESSO · PRÓXIMA GIG", xBadge(g.at)); w.addSpacer(4);
+      const top = w.addStack(); top.centerAlignContent();
+      const L = top.addStack(); L.layoutVertically(); L.size = new Size(W - 27 - G - 4, G);
+      L.addSpacer(); cityBig(L, g, 32, 2); L.addSpacer(2);
+      const a = T(L, g.t, 15, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; L.addSpacer(8);
+      dayBlock(L, g.at, 34); L.addSpacer();
+      top.addSpacer(); const im = top.addImage(circCity(c, G, true)); im.imageSize = new Size(G, G);
+      w.addSpacer();
+      const pf = w.addImage(perf(W - 27, false)); pf.imageSize = new Size(W - 27, 10); w.addSpacer(8);
+      const r1 = w.addStack(); r1.spacing = 14;
+      cell(r1, "QUANDO", semana(g.at) + ", " + dia(g.at), 12.5); cell(r1, "SET", setTxt, 12.5); cell(r1, "FALTAM", n === 0 ? "HOJE" : n + (n === 1 ? " dia" : " dias"), 12.5, AC);
+      if (place) { w.addSpacer(7); const r2 = w.addStack(); cell(r2, "CASA", place, 12.5); }
+      if (g.who || c.me) { w.addSpacer(7); const r3 = w.addStack(); r3.spacing = 14; if (c.me) cell(r3, "LINE-UP", c.me.toUpperCase(), 12.5); if (g.who) cell(r3, "CONTRATANTE", g.who, 12.5); }
+      w.addSpacer(10);
+      const bi = w.addImage(barcode(tn + g.t, W - 27, 24)); bi.imageSize = new Size(W - 27, 24); w.addSpacer(3);
+      const ft = w.addStack(); T(ft, tn, 7.5, MU2, "mono"); ft.addSpacer(); T(ft, "VOLTA AOS PALCOS", 7.5, MU2, "mono");
+    }
+    staleNote(); return w;
+  }
+  /* ===== LOGÍSTICA DA VIAGEM (Parameter viagem): cartão de embarque ===== */
+  if (/viagem/.test(prm)) {
+    const tr = c.trip; w.url = APP + "#gigs";
+    if (!tr) return emptyX("pin", "LOGÍSTICA", "Sem viagem marcada", "Cadastre em Gigs › Logística e o cartão de embarque aparece aqui.");
+    const bd = tripBoard(tr), ms = bd - new Date(), A = iata(tr.from, tr.a), B = iata(tr.to, tr.b), air = (tr.air || (tr.kind && tr.kind !== "Avião" ? tr.kind : "") || "").toUpperCase();
+    const cityLn = ((tr.a ? tr.a.n : tr.from) || "") + " → " + ((tr.b ? tr.b.n : tr.to) || "");
+    const gigOf = () => (tr.gig && c.gigs.filter(g => g.id === tr.gig)[0]) || c.gigs.filter(g => g.at >= tr.at.slice(0, 16)).sort((a, b) => a.at < b.at ? -1 : 1)[0] || null;
+    const route = (st, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; T(r, A, fs, WH, "mono"); const p_ = r.addImage(planeIc(fs * 0.55, 0.9, c.ac)); p_.imageSize = new Size(fs * 0.55, fs * 0.55); T(r, B, fs, WH, "mono"); return r; };
+    const boardCount = (st, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 5; T(r, ms > 0 ? "EMBARQUE EM" : "EMBARQUE", fs * 0.62, MU2, "mono"); if (ms > 0 && ms < 864e5) { const d = r.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(fs); d.textColor = AC; d.lineLimit = 1; } else { const x = T(r, ms > 0 ? dhm(ms) : hm(bd), fs, AC, "mono"); x.lineLimit = 1; } return r; };
+    if (ms > 0 && ms > 864e5) w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60e3, bd.getTime() - 864e5 + 5e3));
+    if (f === "small") {
+      w.setPadding(11, 12, 10, 12);
+      xHead(w, "", "EMBARQUE", xBadge(tr.at), planeIc(9, 0.95, c.ac)); w.addSpacer(5);
+      route(w, 22); const cl = T(w, cityLn, 9, MU); cl.lineLimit = 1; cl.minimumScaleFactor = 0.7;
+      w.addSpacer();
+      const r = w.addStack(); r.spacing = 10; cell(r, "PORTÃO", tr.gate, 12); cell(r, "ASSENTO", tr.seat, 12); cell(r, "EMB.", hm(bd), 12);
+      w.addSpacer(5); boardCount(w, 12);
+    } else if (f === "medium") {
+      w.setPadding(12, 14, 11, 10);
+      const row = w.addStack();
+      const M = row.addStack(); M.layoutVertically(); M.size = new Size(W - 24 - 92 - 10, H - 23);
+      xHead(M, "", air || "CARTÃO DE EMBARQUE", xBadge(tr.at), planeIc(9, 0.95, c.ac)); M.addSpacer(4);
+      route(M, 27); const cl = T(M, cityLn, 9.5, MU); cl.lineLimit = 1; cl.minimumScaleFactor = 0.7;
+      M.addSpacer();
+      const r = M.addStack(); r.spacing = 11; cell(r, "VOO", tr.flight, 12); cell(r, "EMBARQUE", hm(bd), 12); cell(r, "PORTÃO", tr.gate, 12); cell(r, "ASSENTO", tr.seat, 12);
+      M.addSpacer(4); const d_ = M.addStack(); d_.centerAlignContent(); d_.spacing = 8; rowIcon(d_, "cal", semana(tr.at) + ", " + dia(tr.at) + " · sai " + hm(pd(tr.at)), 9); if (tr.term) rowIcon(d_, "pin", tr.term, 9);
+      const pf = row.addImage(perf(H - 23, true)); pf.imageSize = new Size(10, H - 23);
+      const Sx = row.addStack(); Sx.layoutVertically(); Sx.size = new Size(92, H - 23); Sx.setPadding(7, 6, 0, 0);
+      T(Sx, "LOCALIZADOR", 7, MU2, "mono"); const cd = T(Sx, tr.code || "—", 12.5, WH, "mono"); cd.lineLimit = 1; cd.minimumScaleFactor = 0.6;
+      Sx.addSpacer();
+      const nd = dleft(tr.at); T(Sx, ms > 0 && ms < 864e5 ? "EMBARQUE EM" : nd === 0 ? "É" : "FALTAM", 7, MU2, "mono");
+      if (ms > 0 && ms < 864e5) { const d = Sx.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(15); d.textColor = AC; d.lineLimit = 1; d.minimumScaleFactor = 0.6; }
+      else { const nb = T(Sx, nd === 0 ? "HOJE" : String(nd), nd === 0 ? 20 : 26, WH, "h"); nb.lineLimit = 1; if (nd > 0) T(Sx, nd === 1 ? "DIA" : "DIAS", 8.5, AC, "mono"); }
+      Sx.addSpacer(4); const bi = Sx.addImage(barcode((tr.code || "") + A + B, 78, 18)); bi.imageSize = new Size(78, 18);
+    } else {
+      w.setPadding(14, 15, 12, 12);
+      xHead(w, "", air || "CARTÃO DE EMBARQUE", xBadge(tr.at), planeIc(9, 0.95, c.ac)); w.addSpacer(5);
+      const top = w.addStack(); top.centerAlignContent();
+      const L = top.addStack(); L.layoutVertically(); L.size = new Size(W - 27 - 96, 0);
+      route(L, 30); const cl = T(L, cityLn, 10.5, MU); cl.lineLimit = 1; cl.minimumScaleFactor = 0.7; L.addSpacer(5); boardCount(L, 15);
+      top.addSpacer(); const Sx = top.addStack(); Sx.layoutVertically(); T(Sx, "LOCALIZADOR", 7, MU2, "mono"); const cd = T(Sx, tr.code || "—", 14, WH, "mono"); cd.lineLimit = 1; cd.minimumScaleFactor = 0.6; Sx.addSpacer(4); const bi = Sx.addImage(barcode((tr.code || "") + A + B, 92, 22)); bi.imageSize = new Size(92, 22);
+      w.addSpacer(8);
+      const r = w.addStack(); r.spacing = 14; cell(r, "VOO", tr.flight, 13); cell(r, "EMBARQUE", hm(bd), 13); cell(r, "PORTÃO", tr.gate, 13); cell(r, "ASSENTO", tr.seat, 13); cell(r, "TERMINAL", tr.term, 13);
+      w.addSpacer(4);
+      const ra = w.addImage(routeArt(W - 27, 66, c, tr, {})); ra.imageSize = new Size(W - 27, 66);
+      w.addSpacer(2);
+      const pf = w.addImage(perf(W - 27, false)); pf.imageSize = new Size(W - 27, 10); w.addSpacer(6);
+      const g2 = gigOf();
+      const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 5; const hi = hh.addImage(icon("pin", 9, 0.6)); hi.imageSize = new Size(9, 9); T(hh, "DEPOIS DO POUSO", 8.5, MU, "mono"); w.addSpacer(5);
+      if (g2) { miniGig(w, g2, 12); w.addSpacer(4); }
+      if (tr.hotel) { linkRow(w, "pin", tr.hotel, "hospedagem · abrir no Mapas", mapsLink(tr.hotel + (tr.b ? ", " + tr.b.n : ""))); w.addSpacer(3); }
+      if (!g2 && !tr.hotel) { T(w, "Ligue a viagem a uma gig e coloque a hospedagem no app.", 10.5, MU); w.addSpacer(5); }
+      w.addSpacer();
+      const fr = w.addStack(); fr.centerAlignContent(); fr.spacing = 5;
+      if (tr.bag) chip(fr, "box", tr.bag, false); if (tr.cls) chip(fr, "user", tr.cls, false);
+      const nxt = (c.trips || []).filter(t => t !== tr)[0]; if (nxt) chip(fr, "cal", iata(nxt.from, nxt.a) + "→" + iata(nxt.to, nxt.b) + " " + dia(nxt.at), false);
+    }
+    staleNote(); return w;
+  }
   /* ===== DIA DE GIG (automático) ===== */
-  if (c.gday && !/voo|cobrar|tarefa|contin|cidade|noite/.test(prm)) {
+  if (c.gday && !/voo|cobrar|tarefa|contin|cidade|noite|poster|viagem/.test(prm) && !isSetP(prm)) {
     const gd = c.gday, g = gd.g, place = g.loc || (g.ge ? g.ge.n : ""), ct = gd.ct;
     w.url = APP + "#gigs";
     const hdr = st => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 5; const i = h.addImage(icon("radar", 10, 1, c.ac)); i.imageSize = new Size(10, 10); T(h, gd.live ? "GIG ROLANDO" : "É HOJE", 9, AC, "mono"); };
@@ -1003,7 +1321,7 @@ async function main() {
   catch (e) { err = String(e && e.message || e); if (!/^(setup|login|origem|sync)$/.test(err)) { D = readJ(CACHE); if (D) stale = D.t; } }
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
-  if (/cidade|noite/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
+  if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   let w;
   if (D) w = build(compute(D), fam, stale, img);
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
