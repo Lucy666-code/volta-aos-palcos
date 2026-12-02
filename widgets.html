@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0e">
+<title>Widgets · Volta aos Palcos</title>
+<style>
+/* Catálogo dos widgets do iPhone: cada widget com a palavra do Parameter e os tamanhos que existem.
+   Imagens com dados de exemplo (o repositório é público). Atualizar sempre que um widget mudar. */
+:root{color-scheme:dark;--bg:#0c0c0e;--card:#16161a;--ink:#f2f2f4;--mu:#9a9aa3;--ac:#3dff8f;--line:#26262c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+a.back{color:var(--mu);text-decoration:none;font-size:15px;display:inline-flex;align-items:center;min-height:44px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:6px 0 10px;font-weight:800}
+h2{font-size:22px;margin:34px 0 4px;font-weight:800}
+.mu{color:var(--mu)}
+.how{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:16px 0 8px}
+.how ol{margin:6px 0 2px;padding-left:20px}.how li{margin:4px 0}
+.tabs{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent);padding:10px 0 12px;display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px inherit;font-family:inherit;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ac);color:#06140b;border-color:var(--ac)}
+.tabs input{flex:1 1 180px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px inherit;font-family:inherit}
+button:focus-visible,input:focus-visible,.pm:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top b{font-size:18px}
+.pm{font:700 15px ui-monospace,"SF Mono",Menlo,monospace;color:var(--ac);background:#3dff8f14;border:1px solid #3dff8f66;border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+.pm.vz{color:var(--ink);background:#ffffff10;border-color:#ffffff33}
+.card p{margin:8px 0 10px;color:var(--mu);font-size:15px}
+.shots{display:flex;gap:12px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
+.shot{flex:none;text-align:center}
+.shot img{display:block;height:auto;border-radius:14px}
+.shot span{display:block;font-size:12px;color:var(--mu);margin-top:5px}
+.lock .shot img{border-radius:14px;background:linear-gradient(135deg,#25304d,#0b0d14)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ac);color:#06140b;font-weight:700;padding:10px 18px;border-radius:22px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.empty{color:var(--mu);padding:20px 0}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head>
+<body><div class="wrap">
+<a class="back" href="./#ajustes">‹ Voltar pro app</a>
+<h1>Widgets do iPhone</h1>
+<p class="mu">Todos os widgets do Volta aos Palcos, com a palavra que vai no Parameter. As imagens usam dados de exemplo.</p>
+<div class="how"><b>Como trocar o widget</b>
+<ol><li>Segure o widget na Tela de Início ou na Tela Bloqueada e toque em <b>Editar widget</b>.</li>
+<li>Em <b>Script</b>, escolha o script do Volta aos Palcos.</li>
+<li>Em <b>Parameter</b>, escreva a palavra do widget que você quer (toque na palavra aqui pra copiar). Vazio = o padrão.</li></ol></div>
+<div class="tabs" role="group" aria-label="Filtro">
+<button type="button" data-f="home" aria-pressed="true">Tela de Início</button>
+<button type="button" data-f="lock" aria-pressed="false">Tela Bloqueada</button>
+<input id="q" type="search" placeholder="Buscar: voo, set, cidade…" aria-label="Buscar widget">
+</div>
+<div id="list"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+  const SZ = { small: ["Pequeno", 150], medium: ["Médio", 320], large: ["Grande", 320], circular: ["Círculo", 84], rectangular: ["Retângulo", 186], inline: ["Linha", 260] };
+  const HOME = [
+    ["home", "", "Radar de festas (padrão)", "Contagem até a próxima gig, globo do app, tarefas e cachê. No dia da gig vira sozinho o Dia de gig (checklist, Mapas e WhatsApp).", ["small", "medium", "large"]],
+    ["home", "set", "Hora do set", "Hora do set grande, até que horas vai, relógio ao vivo nas últimas 24 h e o mapa de ruas da cidade. O grande tem a linha do tempo da noite, Mapas, WhatsApp e o que levar.", ["small", "medium", "large"]],
+    ["home", "poster", "Ingresso da próxima gig", "Cidade grande, nome da gig, dia, horário do set, casa, picote e código de barras.", ["small", "medium", "large"]],
+    ["home", "viagem", "Passagem aérea", "Cartão de embarque com rota, voo, embarque, portão, assento, terminal, localizador e contagem do embarque.", ["small", "medium", "large"]],
+    ["home", "cidade", "Cidade (ruas reais)", "Mapa de ruas e água reais da cidade da gig, com o relógio na hora do set.", ["small", "medium", "large"]],
+    ["home", "continente", "Continente", "Zoom no continente com as gigs do mapa.", ["small", "medium", "large"]],
+    ["home", "voo", "Próximo voo (mapa da rota)", "Mapa da rota entre os aeroportos, km e tempo de voo.", ["small", "medium", "large"]],
+    ["home", "cobrar", "Cobrar e retornar", "Cachês atrasados e contatos pra retornar. Tocar abre o WhatsApp com a mensagem pronta.", ["small", "medium", "large"]],
+    ["home2", "noturno", "Globo noturno", "O planeta na hora do seu set: noite com luzes de cidade e a gig brilhando.", ["small", "medium"]],
+    ["home2", "constelacao", "Constelação", "A turnê como estrelas ligadas, com a lista das próximas gigs.", ["small", "medium"]],
+    ["home2", "jog", "Jog da CDJ", "O marcador gira até a gig (volta inteira = 30 dias), com os dias no display.", ["small", "medium"]],
+    ["home2", "semana", "Waveform da semana", "A semana como a waveform da CDJ: gigs viram hot cues (A, B…), agulha = agora.", ["small", "medium"]],
+    ["home2", "canhoto", "Canhoto da passagem", "Mini passagem com portão, assento, embarque e código.", ["small", "medium"]],
+    ["home2", "tarefas", "Tarefas de hoje", "Anel de tarefas e a lista do dia, atrasadas em vermelho.", ["small", "medium"]]
+  ];
+  const LOCK = [
+    ["", "Padrão", "Círculo: globo inteiro com os dias. Retângulo: continente com a cidade e a gig. Linha: mostra o que importa agora (set, embarque, cachê ou contagem).", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]]],
+    ["set", "Hora do set", "Relógio ao vivo nas últimas 24 h, NO AR durante o set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]]],
+    ["cidade", "Cidade (ruas reais)", "Ruas e água reais da cidade da gig.", [["circ", "circular"], ["inl", "inline"]]],
+    ["continente", "Continente", "Zoom no continente, com quantas gigs tem nele.", [["circ", "circular"], ["inl", "inline"]]],
+    ["voo", "Próximo voo", "Rota do voo no mapa, com os dias.", [["circ", "circular"], ["rect", "rectangular"]]],
+    ["viagem", "Embarque", "Embarque, portão e assento, com relógio nas últimas 24 h.", [["rect", "rectangular"], ["inl", "inline"]]],
+    ["tarefas", "Tarefas de hoje", "Anel das tarefas feitas e quantas faltam.", [["circ", "circular"], ["inl", "inline"]]],
+    ["noturno", "Globo noturno", "O planeta na hora do set, com luzes de cidade.", [["circ", "circular"]]],
+    ["constelacao", "Constelação", "A turnê como estrelas ligadas.", [["circ", "circular"]]],
+    ["jog", "Jog da CDJ", "Marcador girando até a gig.", [["circ", "circular"]]],
+    ["semana", "Waveform da semana", "Gigs da semana como hot cues.", [["rect", "rectangular"]]],
+    ["canhoto", "Canhoto da passagem", "Mini passagem com código.", [["rect", "rectangular"]]],
+    ["poster", "Ingresso (linha)", "Nome da gig, cidade e data.", [["inl", "inline"]]],
+    ["cobrar", "Cobrar (linha)", "Quanto falta receber e de quem.", [["inl", "inline"]]]
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pm = p => '<button type="button" class="pm' + (p ? "" : " vz") + '" data-copy="' + esc(p) + '" aria-label="Copiar a palavra ' + esc(p || "vazio") + '">' + (p ? esc(p) : "vazio") + "</button>";
+  const shot = (file, k) => '<div class="shot"><img loading="lazy" src="widgets/' + file + '.png" alt="' + SZ[k][0] + '" style="width:' + SZ[k][1] + 'px;max-width:80vw"><span>' + SZ[k][0] + "</span></div>";
+  let F = "home";
+  const list = document.getElementById("list"), q = document.getElementById("q");
+  function draw() {
+    const t = q.value.trim().toLowerCase(), m = x => !t || x.join(" ").toLowerCase().includes(t);
+    let h = "";
+    if (F === "home") {
+      const it = HOME.filter(x => m([x[1], x[2], x[3]]));
+      h = it.length ? '<div class="grid">' + it.map(x => '<div class="card"><div class="top"><b>' + esc(x[2]) + "</b>" + pm(x[1]) + "</div><p>" + esc(x[3]) + '</p><div class="shots">' + x[4].map(s => shot(x[0] + "-" + (x[1] || "padrao") + "-" + s, s)).join("") + "</div></div>").join("") + "</div>" : '<p class="empty">Nenhum widget com essa palavra.</p>';
+    } else {
+      const it = LOCK.filter(x => m([x[0], x[1], x[2]]));
+      h = it.length ? '<div class="grid lock">' + it.map(x => '<div class="card"><div class="top"><b>' + esc(x[1]) + "</b>" + pm(x[0]) + "</div><p>" + esc(x[2]) + '</p><div class="shots">' + x[3].map(s => shot(s[0] + "-" + (x[0] || "padrao") + "-" + s[1], s[1])).join("") + "</div></div>").join("") + "</div>" : '<p class="empty">Nenhum widget com essa palavra.</p>';
+    }
+    list.innerHTML = h;
+  }
+  const toast = document.getElementById("toast"); let tm = 0;
+  const say = s => { toast.textContent = s; toast.classList.add("on"); clearTimeout(tm); tm = setTimeout(() => toast.classList.remove("on"), 1800); };
+  document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; F = b.dataset.f; document.querySelectorAll(".tabs button[data-f]").forEach(x => x.setAttribute("aria-pressed", x === b)); try { localStorage.setItem("vp-wcat", F); } catch (_) {} draw(); });
+  list.addEventListener("click", e => { const b = e.target.closest(".pm"); if (!b) return; const v = b.dataset.copy; if (!v) { say("Deixe o Parameter vazio"); return; } (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => say("Copiado: " + v), () => say("Escreva: " + v)); });
+  q.addEventListener("input", draw);
+  try { const s = localStorage.getItem("vp-wcat"); if (s === "lock") { F = "lock"; document.querySelectorAll(".tabs button[data-f]").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "lock")); } } catch (_) {}
+  draw();
+}
+</script>
+</body></html>
