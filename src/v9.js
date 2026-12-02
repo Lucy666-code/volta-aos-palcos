@@ -44,16 +44,21 @@ async function v9osmReg(g) { var key = "reg:" + g.la.toFixed(1) + "," + g.lo.toF
     else if (e.type == "relation") (e.members || []).forEach(function (m) { if (!m.geometry) return; if (t.waterway == "river") o.river.push(v9simp(m.geometry, .01)); else if (m.role == "outer") o.water.push(v9simp(m.geometry, .004)); }); });
   el = null; o.place.sort(function (a, b) { return b[3] - a[3] || b[4] - a[4]; }); await v9set(key, o); return V9.OSM[key] = o; }
 /* cidade: todas as ruas, trilhos, água e parques (3,5 km) + prédios (1,6 km) */
-async function v9osmCid(g) { var key = "cid:" + g.la.toFixed(3) + "," + g.lo.toFixed(3), c = V9.OSM[key] || await v9get(key); if (c) return V9.OSM[key] = c;
-  var bb = function (km) { var dy = km / 110.57, dx = km / (111.32 * Math.cos(g.la * D)); return [g.la - dy, g.lo - dx, g.la + dy, g.lo + dx].map(function (v) { return v.toFixed(4); }).join(","); }, B = bb(3.8), Bb = bb(1.6);
+async function v9osmCid(g) { var key = "cid:" + g.la.toFixed(3) + "," + g.lo.toFixed(3), c = V9.OSM[key] || await v9get(key); if (c) { V9.OSM[key] = c; return v9withBld(g, c); }
+  var bb = function (km) { var dy = km / 110.57, dx = km / (111.32 * Math.cos(g.la * D)); return [g.la - dy, g.lo - dx, g.la + dy, g.lo + dx].map(function (v) { return v.toFixed(4); }).join(","); }, B = bb(3.8);
   var q = "[out:json][timeout:180];(way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$\"](" + B + ");way[\"railway\"~\"^(rail|subway|light_rail)$\"](" + B + ");way[\"natural\"=\"water\"](" + B + ");relation[\"natural\"=\"water\"](" + B + ");way[\"leisure\"=\"park\"](" + B + "););out geom qt;";
   var el = await v9ovp(q, 75000), cls = { motorway: 5, trunk: 4, primary: 3, secondary: 2, tertiary: 1 }, o = { road: [], rail: [], water: [], park: [], wname: [], bld: [] }, pt = function (gm) { return gm.map(function (p) { return [+p.lon.toFixed(5), +p.lat.toFixed(5)]; }); };
   el.forEach(function (e) { var t = e.tags || {};
     if (e.type == "way" && e.geometry) { if (t.highway) o.road.push([cls[t.highway.replace("_link", "")] || 0, pt(e.geometry)]); else if (t.railway) o.rail.push(pt(e.geometry)); else if (t.natural == "water") { o.water.push(pt(e.geometry)); if (t.name && e.geometry.length > 20) o.wname.push([t.name, e.geometry[0].lat, e.geometry[0].lon]); } else if (t.leisure == "park") o.park.push(pt(e.geometry)); }
     else if (e.type == "relation") { var mm = (e.members || []).filter(function (m) { return m.geometry; }); mm.forEach(function (m) { o.water.push(pt(m.geometry)); }); if (t.name && mm[0]) { var gq = mm[Math.floor(mm.length / 2)].geometry; o.wname.push([t.name, gq[0].lat, gq[0].lon]); } } });
-  el = null;
-  if (!S.cfg.zoom || S.cfg.zoom.c3d !== false) { try { var eb = await v9ovp("[out:json][timeout:90];(way[\"building\"](" + Bb + "););out geom qt;", 60000); eb.forEach(function (e) { if (!e.geometry) return; var t = e.tags || {}, h = parseFloat(t.height); if (!(h > 0)) h = parseFloat(t["building:levels"]) * 3.2; if (!(h > 0)) h = /apartments|commercial|office/.test(t.building || "") ? 9 : 6; o.bld.push([+h.toFixed(1), pt(e.geometry)]); }); } catch (e) { } }
-  await v9set(key, o); return V9.OSM[key] = o; }
+  el = null; delete o.bld; await v9set(key, o); V9.OSM[key] = o; return v9withBld(g, o); }
+/* prédios em separado: só ficam guardados quando chegam (se o servidor falhar, tenta de novo na próxima vez) */
+async function v9withBld(g, o) { if (!v9c3don()) return Object.assign({}, o, { bld: [] }); var bk = "bld:" + g.la.toFixed(3) + "," + g.lo.toFixed(3), b = V9.OSM[bk] || await v9get(bk);
+  if (!b) { try { var dy = 1.3 / 110.57, dx = 1.3 / (111.32 * Math.cos(g.la * D)), Bb = [g.la - dy, g.lo - dx, g.la + dy, g.lo + dx].map(function (v) { return v.toFixed(4); }).join(","), eb = await v9ovp("[out:json][timeout:120];(way[\"building\"](" + Bb + "););out geom qt;", 90000); b = [];
+      eb.forEach(function (e) { if (!e.geometry) return; var t = e.tags || {}, h = parseFloat(t.height); if (!(h > 0)) h = parseFloat(t["building:levels"]) * 3.2; if (!(h > 0)) h = /apartments|commercial|office/.test(t.building || "") ? 9 : 6; b.push([+h.toFixed(1), e.geometry.map(function (p) { return [+p.lon.toFixed(5), +p.lat.toFixed(5)]; })]); });
+      if (b.length) { await v9set(bk, b); V9.OSM[bk] = b; } } catch (e) { b = null; } }
+  if (!b || !b.length) V9.noBld = 1; else V9.noBld = 0;
+  return Object.assign({}, o, { bld: b || [] }); }
 /* ---------- alvo (próxima gig), viagem e textos de cada nível ---------- */
 async function v9target() { var now = lt(new Date()).slice(0, 16), b = null; allEv().forEach(function (e) { if (isGig(e) && e.at >= now && (!b || e.at < b.at)) b = e; });
   var cy = null, at = "", tt = "", pl = null; if (b) { cy = geoOf(b); at = b.at; tt = b.title || ""; } if (S.cfg.gig && S.cfg.gig.slice(0, 16) >= now && (!b || S.cfg.gig < b.at)) { cy = look(nz(S.cfg.place)); at = S.cfg.gig; tt = S.cfg.place || "Volta aos palcos"; }
@@ -191,7 +196,7 @@ async function v9push(force) { if (V9.busy) return; V9.busy = 1; var st = $("v6w
     if (st) st.textContent = "Baixando estradas, ruas e prédios (pode levar 1 a 2 min)…";
     var rs = await Promise.all([v9osmReg(T.g).catch(function () { return null; }), v9osmCid(T.g).catch(function () { return null; })]);
     await up("reg", rs[0]); await up("cid", rs[1]);
-    if (!rs[0] || !rs[1]) { try { localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now(), osm: 1 })); } catch (e) { } if (force) toast("Zoom atualizado. Os detalhes de " + (!rs[0] ? "região" : "cidade") + " ficam pra próxima (servidor de mapas lento)"); V9.busy = 0; return; }
+    if (!rs[0] || !rs[1] || V9.noBld) { try { localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now(), osm: 1 })); } catch (e) { } if (force) toast("Zoom atualizado. " + (!rs[0] ? "Os detalhes da região" : !rs[1] ? "As ruas da cidade" : "Os prédios da cidade") + " chegam na próxima tentativa (servidor de mapas lento)"); V9.busy = 0; return; }
     try { localStorage.setItem("vp-v9", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets atualizado");
   } catch (e) { try { if (key) localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now() })); } catch (x) { } if (force) toast("Não consegui atualizar o zoom dos widgets (" + (e && (e.code || e.s || e.message) || "rede") + ")", "err"); }
   finally { V9.busy = 0; var s2 = $("v6wst"); if (s2) s2.textContent = v6wst(); } }
