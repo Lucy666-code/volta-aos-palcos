@@ -926,7 +926,7 @@ function rectWave(c, Wd, Hd, opt) {
   const span = 7 * 864e5, X = t => 4 + (Wd - 8) * (t - d0) / span, mid = Hd * 0.47, R_ = rnd(Math.floor(d0 / 864e5));
   const cues = (c && c.gigs ? c.gigs : []).map(g => ({ g, t: pd(g.at) })).filter(q => q.t >= d0 && q.t < d0.getTime() + span).slice(0, 4);
   const xn = X(now);
-  for (let x = 4; x < Wd - 4; x += 1.2) { let amp = 3.5 + R_() * 5.5 + Math.sin(x * 0.3) * 1.8; cues.forEach(q => { amp += 17 * Math.exp(-Math.pow((x - X(q.t)) / 9, 2)); }); amp = Math.min(amp, Hd * 0.36); P.rrect(x, mid - amp, 0.75, amp * 2, 0, wc(x < xn ? 0.3 : 0.85), true); }
+  const big = !!(opt && opt.fill), k_ = big ? Hd / 72 : 1; /* fill: só o pequeno da Tela de Início */ for (let x = 4; x < Wd - 4; x += 1.2) { let amp = (3.5 + R_() * 5.5 + Math.sin(x * 0.3) * 1.8) * k_ * (big ? 1.6 * (0.65 + 0.55 * Math.abs(Math.sin(x * 0.045 + 1))) : 1); cues.forEach(q => { amp += 17 * k_ * Math.exp(-Math.pow((x - X(q.t)) / (big ? 9 * Math.max(1, Wd / 160) : 9), 2)); }); amp = Math.min(amp, Hd * (big ? 0.38 : 0.36)); P.rrect(x, mid - amp, 0.75, amp * 2, 0, wc(x < xn ? 0.3 : 0.85), true); }
   "STQQSSD".split("").forEach((l, k) => { const x = 4 + (Wd - 8) * (k + 0.5) / 7; P.text(l, x - 5, Hd - 9, 10, 5.6, Font.boldMonospacedSystemFont, wc(k === (now.getDay() + 6) % 7 ? 1 : 0.55), "c"); if (k) P.line(4 + (Wd - 8) * k / 7, Hd - 12, 4 + (Wd - 8) * k / 7, Hd - 9.5, wc(0.35), 0.6); });
   cues.forEach((q, i) => { const x = X(q.t), p = new Path(); [[x - 4, 1], [x + 4, 1], [x, 6]].forEach((v, k) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (k) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); P.text("ABCD"[i], x + 4.5, 0, 10, 6.5, Font.boldMonospacedSystemFont, wc(1)); });
   P.rrect(xn - 0.6, 3, 1.2, Hd - 15, 0, wc(1), true);
@@ -1136,17 +1136,11 @@ function build(c, fam, stale, img) {
       if (f === "small") {
         // pequeno: waveform alta, uma linha com a gig da semana (ou a próxima) e os selos do dia embaixo
         w.setPadding(11, 11, 10, 11); hd(w); w.addSpacer(4);
-        const ww = W - 22, wh = cs.length > 1 ? 64 : 74, im = w.addImage(rectWave(c, ww, wh, { noNext: true })); im.imageSize = new Size(ww, wh); w.addSpacer(5);
+        const ww = W - 22, wh = cs.length > 1 ? 86 : 92, im = w.addImage(rectWave(c, ww, wh, { noNext: true, fill: true })); // waveform grande, preenche o quadrado im.imageSize = new Size(ww, wh); w.addSpacer(5);
         if (cs.length) cs.slice(0, 2).forEach((x, i) => { cueRow(w, x, i, 9.5); w.addSpacer(2); });
         else if (c.next) { const a = T(w, c.next.t, 10.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; if (c.next.ge) { const x = T(w, "próxima · " + semana(c.next.at) + " " + dia(c.next.at) + " · " + c.next.ge.n, 8.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.75; } }
         else T(w, "Semana livre", 10, MU);
-        w.addSpacer();
-        { const r = w.addStack(); r.centerAlignContent(); r.spacing = 5; let k = 0; // selos curtos: ícone + número, cabem sempre
-          if (c.tasks.length) { chip(r, c.late ? "box" : "check", String(c.tasks.length), c.late > 0); k++; }
-          if (c.lateP || c.pend) { chip(r, "cash", brl(c.lateP || c.pend).replace("R$ ", "R$"), c.lateP > 0); k++; }
-          if (k < 2 && c.po) { chip(r, "play", String(c.po), false); k++; }
-          if (k < 2 && c.ct) { chip(r, "user", String(c.ct), false); k++; }
-          if (!k) chip(r, "check", "livre", false); }
+
       }
       else { w.setPadding(11, 14, 10, 14); const top = w.addStack(); top.centerAlignContent(); hd(top); w.addSpacer(4); const ww = W - 28, hh = cs.length > 1 ? H - 66 : H - 52, im = w.addImage(rectWave(c, ww, hh)); im.imageSize = new Size(ww, hh); w.addSpacer(4); const r = w.addStack(); r.spacing = 14; if (cs.length) cs.slice(0, 2).forEach((x, i) => { const col = r.addStack(); col.size = new Size((ww - 14) / 2, 0); cueRow(col, x, i, 10.5); }); else { const x = T(r, c.next ? "Nada nesta semana · próxima: " + c.next.t + " em " + dleft(c.next.at) + " dias" : "Semana livre", 10.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } w.addSpacer(); }
       staleNote(); return w;
