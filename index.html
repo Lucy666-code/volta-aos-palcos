@@ -3466,9 +3466,9 @@ async function v9ovp(q, ms) { var E = ["https://overpass-api.de/api/interpreter"
 function v9simp(g, tol) { var o = [], last = null; g.forEach(function (p, i) { if (!i || i == g.length - 1 || !last || Math.abs(p.lon - last.lon) + Math.abs(p.lat - last.lat) > tol) { o.push([+p.lon.toFixed(4), +p.lat.toFixed(4)]); last = p; } }); return o; }
 /* região: rodovias, grandes rios, lagoas, litoral e cidades */
 async function v9osmReg(g) { var key = "reg:" + g.la.toFixed(1) + "," + g.lo.toFixed(1), c = V9.OSM[key] || await v9get(key); if (c) return V9.OSM[key] = c;
-  var b1 = function (d) { return [g.la - d, g.lo - d / Math.cos(g.la * D) , g.la + d, g.lo + d / Math.cos(g.la * D)].map(function (v) { return v.toFixed(2); }).join(","); }, B7 = b1(7.5), B4 = b1(4);
-  var q = "[out:json][timeout:180];(way[\"highway\"~\"^(motorway|trunk)$\"](" + B7 + ");way[\"highway\"=\"primary\"](" + B4 + ");relation[\"waterway\"=\"river\"](" + B7 + ");relation[\"natural\"=\"water\"][\"water\"~\"lagoon|lake|reservoir\"](" + B7 + ");way[\"natural\"=\"coastline\"](" + B7 + ");node[\"place\"~\"^(city|town)$\"](" + B7 + "););out geom qt;";
-  var el = await v9ovp(q, 180000), o = { road: [], river: [], water: [], coast: [], place: [] };
+  var b1 = function (d) { return [g.la - d, g.lo - d / Math.cos(g.la * D) , g.la + d, g.lo + d / Math.cos(g.la * D)].map(function (v) { return v.toFixed(2); }).join(","); }, B7 = b1(5.5), B4 = b1(2.4);
+  var q = "[out:json][timeout:180];(way[\"highway\"~\"^(motorway|trunk)$\"](" + B7 + ");way[\"highway\"=\"primary\"](" + B4 + ");relation[\"waterway\"=\"river\"][\"wikidata\"](" + B7 + ");relation[\"natural\"=\"water\"][\"water\"~\"lagoon|lake|reservoir\"](" + B7 + ");way[\"natural\"=\"coastline\"](" + B7 + ");node[\"place\"~\"^(city|town)$\"](" + B7 + "););out geom qt;";
+  var el = await v9ovp(q, 75000), o = { road: [], river: [], water: [], coast: [], place: [] };
   el.forEach(function (e) { var t = e.tags || {};
     if (e.type == "node") { if (t.name) o.place.push([t.name, +e.lat.toFixed(3), +e.lon.toFixed(3), t.place == "city" ? 1 : 0, +(t.population || 0)]); }
     else if (e.type == "way" && e.geometry) { if (t.highway) o.road.push([{ motorway: 3, trunk: 2 }[t.highway] || 1, v9simp(e.geometry, .01), t.ref || ""]); else if (t.natural == "coastline") o.coast.push(v9simp(e.geometry, .004)); }
@@ -3478,12 +3478,12 @@ async function v9osmReg(g) { var key = "reg:" + g.la.toFixed(1) + "," + g.lo.toF
 async function v9osmCid(g) { var key = "cid:" + g.la.toFixed(3) + "," + g.lo.toFixed(3), c = V9.OSM[key] || await v9get(key); if (c) return V9.OSM[key] = c;
   var bb = function (km) { var dy = km / 110.57, dx = km / (111.32 * Math.cos(g.la * D)); return [g.la - dy, g.lo - dx, g.la + dy, g.lo + dx].map(function (v) { return v.toFixed(4); }).join(","); }, B = bb(3.8), Bb = bb(1.6);
   var q = "[out:json][timeout:180];(way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$\"](" + B + ");way[\"railway\"~\"^(rail|subway|light_rail)$\"](" + B + ");way[\"natural\"=\"water\"](" + B + ");relation[\"natural\"=\"water\"](" + B + ");way[\"leisure\"=\"park\"](" + B + "););out geom qt;";
-  var el = await v9ovp(q, 180000), cls = { motorway: 5, trunk: 4, primary: 3, secondary: 2, tertiary: 1 }, o = { road: [], rail: [], water: [], park: [], wname: [], bld: [] }, pt = function (gm) { return gm.map(function (p) { return [+p.lon.toFixed(5), +p.lat.toFixed(5)]; }); };
+  var el = await v9ovp(q, 75000), cls = { motorway: 5, trunk: 4, primary: 3, secondary: 2, tertiary: 1 }, o = { road: [], rail: [], water: [], park: [], wname: [], bld: [] }, pt = function (gm) { return gm.map(function (p) { return [+p.lon.toFixed(5), +p.lat.toFixed(5)]; }); };
   el.forEach(function (e) { var t = e.tags || {};
     if (e.type == "way" && e.geometry) { if (t.highway) o.road.push([cls[t.highway.replace("_link", "")] || 0, pt(e.geometry)]); else if (t.railway) o.rail.push(pt(e.geometry)); else if (t.natural == "water") { o.water.push(pt(e.geometry)); if (t.name && e.geometry.length > 20) o.wname.push([t.name, e.geometry[0].lat, e.geometry[0].lon]); } else if (t.leisure == "park") o.park.push(pt(e.geometry)); }
     else if (e.type == "relation") { var mm = (e.members || []).filter(function (m) { return m.geometry; }); mm.forEach(function (m) { o.water.push(pt(m.geometry)); }); if (t.name && mm[0]) { var gq = mm[Math.floor(mm.length / 2)].geometry; o.wname.push([t.name, gq[0].lat, gq[0].lon]); } } });
   el = null;
-  if (!S.cfg.zoom || S.cfg.zoom.c3d !== false) { try { var eb = await v9ovp("[out:json][timeout:120];(way[\"building\"](" + Bb + "););out geom qt;", 120000); eb.forEach(function (e) { if (!e.geometry) return; var t = e.tags || {}, h = parseFloat(t.height); if (!(h > 0)) h = parseFloat(t["building:levels"]) * 3.2; if (!(h > 0)) h = /apartments|commercial|office/.test(t.building || "") ? 9 : 6; o.bld.push([+h.toFixed(1), pt(e.geometry)]); }); } catch (e) { } }
+  if (!S.cfg.zoom || S.cfg.zoom.c3d !== false) { try { var eb = await v9ovp("[out:json][timeout:90];(way[\"building\"](" + Bb + "););out geom qt;", 60000); eb.forEach(function (e) { if (!e.geometry) return; var t = e.tags || {}, h = parseFloat(t.height); if (!(h > 0)) h = parseFloat(t["building:levels"]) * 3.2; if (!(h > 0)) h = /apartments|commercial|office/.test(t.building || "") ? 9 : 6; o.bld.push([+h.toFixed(1), pt(e.geometry)]); }); } catch (e) { } }
   await v9set(key, o); return V9.OSM[key] = o; }
 /* ---------- alvo (próxima gig), viagem e textos de cada nível ---------- */
 async function v9target() { var now = lt(new Date()).slice(0, 16), b = null; allEv().forEach(function (e) { if (isGig(e) && e.at >= now && (!b || e.at < b.at)) b = e; });
@@ -3607,16 +3607,22 @@ async function v9push(force) { if (V9.busy) return; V9.busy = 1; var st = $("v6w
   try { var T = await v9target(); if (!T) return; var tx = v9texts(T); key = JSON.stringify([T.g, T.at, T.A && T.A.n, S.cfg.zoom || {}, V9.v]);
     var lf = {}; try { lf = JSON.parse(lsg("vp-v9-f") || "{}"); } catch (e) { } if (!force && lsg("vp-v9") == key) return; if (!force && lf.k == key && Date.now() - (lf.t || 0) < 45 * 6e4) return; if (!force && !(lsg("vp-widget-on") || S.cfg.wdg)) return; if (!navigator.onLine) return;
     var tk = await gTokA(); if (!tk || !gDrv()) throw { code: "auth" };
-    await v9borders(); var reg = null, cid = null;
-    if (st) st.textContent = "Baixando estradas e rios da região…"; try { reg = await v9osmReg(T.g); } catch (e) { reg = null; }
-    if (st) st.textContent = "Baixando as ruas e os prédios da cidade…"; try { cid = await v9osmCid(T.g); } catch (e) { cid = null; }
+    await v9borders();
     var j = await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name)&q=" + encodeURIComponent("name contains 'volta-aos-palcos-z-'"))).json(), ids = {}; (j.files || []).forEach(function (f) { ids[f.name] = f.id; });
-    for (var lv of V9.LV) { if (st) st.textContent = "Desenhando o zoom: " + lv + "…"; await new Promise(function (r) { setTimeout(r, 0); });
-      var ar = v9arts(lv, T, lv == "reg" ? reg : lv == "cid" ? cid : null), t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v) };
+    var up = async function (lv, data) { if (st) st.textContent = "Desenhando o zoom: " + lv + "…"; await new Promise(function (r) { setTimeout(r, 0); });
+      var ar = v9arts(lv, T, data), t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v) };
       for (var k of ["S", "M", "G", "C"]) { var png = k == "C", blob = await new Promise(function (r) { ar[k].toBlob(r, png ? "image/png" : "image/jpeg", .86); }), nm = "volta-aos-palcos-z-" + lv + "-" + k + (png ? ".png" : ".jpg"), id = ids[nm];
-        if (!id) { var cr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nm, parents: ["appDataFolder"], mimeType: png ? "image/png" : "image/jpeg", appProperties: ap }) })).json(); id = cr.id; if (!id) throw { code: "semid" }; }
+        if (!id) { var cr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nm, parents: ["appDataFolder"], mimeType: png ? "image/png" : "image/jpeg", appProperties: ap }) })).json(); id = cr.id; if (!id) throw { code: "semid" }; ids[nm] = id; }
         else await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: ap }) });
-        await dApi("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": png ? "image/png" : "image/jpeg" }, body: blob }); } }
+        await dApi("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": png ? "image/png" : "image/jpeg" }, body: blob }); } };
+    /* 1ª etapa: mundo, continente e país (não dependem de download) */
+    for (var lv0 of ["mundo", "cont", "pais"]) await up(lv0, null);
+    try { localStorage.setItem("vp-v9-1", key); } catch (e) { }
+    /* 2ª etapa: região e cidade com o OpenStreetMap (baixados juntos; se um falhar, o outro segue) */
+    if (st) st.textContent = "Baixando estradas, ruas e prédios (pode levar 1 a 2 min)…";
+    var rs = await Promise.all([v9osmReg(T.g).catch(function () { return null; }), v9osmCid(T.g).catch(function () { return null; })]);
+    await up("reg", rs[0]); await up("cid", rs[1]);
+    if (!rs[0] || !rs[1]) { try { localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now(), osm: 1 })); } catch (e) { } if (force) toast("Zoom atualizado. Os detalhes de " + (!rs[0] ? "região" : "cidade") + " ficam pra próxima (servidor de mapas lento)"); V9.busy = 0; return; }
     try { localStorage.setItem("vp-v9", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets atualizado");
   } catch (e) { try { if (key) localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now() })); } catch (x) { } if (force) toast("Não consegui atualizar o zoom dos widgets (" + (e && (e.code || e.s || e.message) || "rede") + ")", "err"); }
   finally { V9.busy = 0; var s2 = $("v6wst"); if (s2) s2.textContent = v6wst(); } }
