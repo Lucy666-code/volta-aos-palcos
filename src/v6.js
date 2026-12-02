@@ -192,6 +192,7 @@ function v6wglobe(k){var t=7000*Math.asin([-.36,-.12,.12,.36][k%4]),w=320,h=300,
  return c.toDataURL("image/png").split(",")[1]}
 async function v6wpush(force){if(V6W.busy)return;var sig=v6wsig(),l={};try{l=JSON.parse(lsg("vp-wlast")||"{}")}catch(e){}
  if(!force&&l.s==sig&&l.v==8&&Date.now()-(l.t||0)<12*36e5)return;
+ if(!force&&Date.now()-(+lsg("vp-werr-t")||0)<20*6e4)return; /* falhou há pouco: espera 20 min antes de redesenhar os globos de novo */
  if(!navigator.onLine){if(force)toast("Sem internet agora","err");return}
  V6W.busy=1;var st=$("v6wst"),step="login";if(st)st.textContent="Desenhando o globo…";
  try{var tk=await gTokA();if(!tk||!gDrv())throw{code:"auth"};step="lista";
@@ -200,9 +201,9 @@ async function v6wpush(force){if(V6W.busy)return;var sig=v6wsig(),l={};try{l=JSO
    step="arquivo";var id=ids[nm];if(!id){var c=await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:nm,parents:["appDataFolder"],mimeType:"image/png"})})).json();id=c.id;if(!id)throw{code:"semid"}}
    step="envio";await dApi("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"image/png"},body:new Blob([u8],{type:"image/png"})});
    if(st)st.textContent="Enviando o globo… "+(k+1)+"/"+V6W.N;await new Promise(function(r){setTimeout(r,0)})}
-  try{localStorage.setItem("vp-wlast",JSON.stringify({s:sig,t:Date.now(),v:8}));localStorage.removeItem("vp-werr")}catch(e){}
+  try{localStorage.setItem("vp-wlast",JSON.stringify({s:sig,t:Date.now(),v:8}));localStorage.removeItem("vp-werr");localStorage.removeItem("vp-werr-t")}catch(e){}
   if(force)toast("Globo do widget atualizado")}
- catch(e){var m=e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":"Não consegui enviar o globo ("+step+(e&&e.s?" "+e.s:e&&e.code?" "+e.code:e&&e.message?" "+e.message:"")+")";if(force)toast(m,"err");try{localStorage.setItem("vp-werr",m)}catch(x){}}
+ catch(e){var m=e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":"Não consegui enviar o globo ("+step+(e&&e.s?" "+e.s:e&&e.code?" "+e.code:e&&e.message?" "+e.message:"")+")";if(force)toast(m,"err");try{localStorage.setItem("vp-werr",m);localStorage.setItem("vp-werr-t",String(Date.now()))}catch(x){}}
  finally{V6W.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
 /* depois de cada sincronização, se o widget está em uso e as gigs mudaram, gera de novo */
 var v6_cls=cloudSync;cloudSync=async function(){var r=await v6_cls.apply(this,arguments);try{if((lsg("vp-widget-on")||S.cfg.wdg)&&document.visibilityState=="visible")setTimeout(function(){v6wpush(false)},2500)}catch(e){}return r};
@@ -217,9 +218,9 @@ var v7_ff=fField;fField=function(m,k,it,f){if(f[2]!="addr")return v7_ff.apply(th
 var V7G={c:null,last:0,tm:0};
 function v7gc(){if(!V7G.c){try{V7G.c=JSON.parse(lsg("vp-geo")||"{}")}catch(e){V7G.c={}}}return V7G.c}
 function v7gk(q){return nz(String(q||"")).replace(/\s+/g," ").trim()}
-async function v7geo(q){var k=v7gk(q);if(k.length<4)return null;var c=v7gc();if(c[k]!==undefined&&(c[k]||Date.now()-(c["t:"+k]||0)<864e5))return c[k];
+async function v7geo(q,cy){var k=v7gk(q);if(k.length<4)return null;if(cy)k+="@"+cy.la+","+cy.lo;var c=v7gc();if(c[k]!==undefined&&(c[k]||Date.now()-(c["t:"+k]||0)<864e5))return c[k];
  var w=1100-(Date.now()-V7G.last);if(w>0)await new Promise(function(r){setTimeout(r,w)});V7G.last=Date.now();
- var r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pt-BR&q="+encodeURIComponent(q)),j=await r.json(),x=j&&j[0];
+ var r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pt-BR"+(cy?"&bounded=1&viewbox="+[cy.lo-.6,cy.la+.6,cy.lo+.6,cy.la-.6].map(function(v){return v.toFixed(3)}).join(","):"")+"&q="+encodeURIComponent(q)),j=await r.json(),x=j&&j[0];
  var v=x?[+(+x.lat).toFixed(5),+(+x.lon).toFixed(5),String(x.display_name||"").split(",").slice(0,3).join(",").trim()]:null;
  c[k]=v;c["t:"+k]=Date.now();try{localStorage.setItem("vp-geo",JSON.stringify(c))}catch(e){}return v}
 function v7addrIn(el){clearTimeout(V7G.tm);V7G.tm=setTimeout(function(){v7addrHint(el)},1200)}
@@ -232,7 +233,7 @@ async function v7addrHint(el){var h=$("lh_g_addr");if(!h)return;var v=el.value.t
 async function v7place(){var now=lt(new Date()).slice(0,16),b=null;allEv().forEach(function(e){if(isGig(e)&&e.at>=now&&(!b||e.at<b.at))b=e});
  var vt=S.cfg.gig&&S.cfg.gig.slice(0,16)>=now&&(!b||S.cfg.gig<b.at);if(vt){var c0=look(nz(S.cfg.place));return c0?{at:S.cfg.gig.slice(0,16),la:c0.la,lo:c0.lo,src:"cidade"}:null}
  if(!b)return null;var g=b.gig?S.gigs.filter(function(x){return x.id==b.gig})[0]:null,cy=geoOf(b),q=g&&g.addr?g.addr+(cy&&nz(g.addr).indexOf(nz(cy.n))<0?", "+cy.n:""):(!b.gig&&b.loc&&/\d/.test(b.loc)?b.loc:"");
- if(q){try{var p=await v7geo(q);if(p&&(!cy||Math.abs(p[0]-cy.la)<1.5&&Math.abs(p[1]-cy.lo)<1.5))return{at:b.at.slice(0,16),la:p[0],lo:p[1],src:"endereço"}}catch(e){}}
+ if(q){try{var p=await v7geo(q,cy);if(p&&(!cy||Math.abs(p[0]-cy.la)<.6&&Math.abs(p[1]-cy.lo)<.6))return{at:b.at.slice(0,16),la:p[0],lo:p[1],src:"endereço"}}catch(e){}}
  return cy?{at:b.at.slice(0,16),la:cy.la,lo:cy.lo,src:"cidade"}:null}
 var V7KM=10,V7O=720;
 async function v7osm(la,lo){var dy=V7KM*1.25/110.57,dx=V7KM*1.25/(111.32*Math.cos(la*Math.PI/180)),bb=[la-dy,lo-dx,la+dy,lo+dx].map(function(v){return v.toFixed(4)}).join(","),
@@ -257,9 +258,9 @@ function v7draw(el,la,lo){var O=V7O,H=O/2,k=H/V7KM,cl=Math.cos(la*Math.PI/180),c
  [2,3].forEach(function(r){road(R[r],"rgba(0,0,0,.75)",r==3?3.6:2.6);road(R[r],r==3?"#fff":"rgba(255,255,255,.88)",r==3?2:1.35)});
  x.restore();return{cv:c,n:R[0].length+R[1].length+R[2].length+R[3].length}}
 var V7C={busy:0};
-async function v7cityPush(force){if(V7C.busy)return;var st=$("v6wst");
- try{var pl=await v7place();if(!pl)return;var key=pl.at+"|"+pl.la.toFixed(4)+","+pl.lo.toFixed(4),l={};try{l=JSON.parse(lsg("vp-wcity")||"{}")}catch(e){}
-  if(!force&&l.k==key&&Date.now()-(l.t||0)<20*864e5)return;if(!navigator.onLine)return;V7C.busy=1;
+async function v7cityPush(force){if(V7C.busy)return;V7C.busy=1;var st=$("v6wst"),key="";
+ try{var pl=await v7place();if(!pl)return;key=pl.at+"|"+pl.la.toFixed(4)+","+pl.lo.toFixed(4);var l={},lf={};try{lf=JSON.parse(lsg("vp-wcity-f")||"{}")}catch(e){}if(!force&&lf.k==key&&Date.now()-(lf.t||0)<45*6e4)return;try{l=JSON.parse(lsg("vp-wcity")||"{}")}catch(e){}
+  if(!force&&l.k==key&&Date.now()-(l.t||0)<20*864e5)return;if(!navigator.onLine)return;
   if(st)st.textContent="Baixando as ruas da cidade… (pode levar até 1 min)";
   var mk=pl.la.toFixed(3)+","+pl.lo.toFixed(3),el;
   el=await v7osm(pl.la,pl.lo);if(st)st.textContent="Desenhando o mapa da cidade…";
@@ -270,13 +271,15 @@ async function v7cityPush(force){if(V7C.busy)return;var st=$("v6wst");
   if(!id){var c=await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"volta-aos-palcos-c.png",parents:["appDataFolder"],mimeType:"image/png",appProperties:ap})})).json();id=c.id;if(!id)throw{code:"semid"}}
   else await dApi("https://www.googleapis.com/drive/v3/files/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:ap})});
   await dApi("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"image/png"},body:blob});
-  try{localStorage.setItem("vp-wcity",JSON.stringify({k:key,t:Date.now(),src:pl.src}));localStorage.removeItem("vp-wcity-err")}catch(e){}
+  try{localStorage.setItem("vp-wcity",JSON.stringify({k:key,t:Date.now(),src:pl.src}));localStorage.removeItem("vp-wcity-err");localStorage.removeItem("vp-wcity-f")}catch(e){}
   if(force)toast("Mapa da cidade do widget atualizado")}
- catch(e){var m=e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":e&&e.name=="AbortError"?"o servidor de mapas demorou demais, tente de novo":"("+(e&&(e.code||e.s||e.message)||"rede")+")";try{localStorage.setItem("vp-wcity-err","Mapa da cidade: não consegui "+m)}catch(x){}if(force)toast("Não consegui fazer o mapa da cidade: "+m,"err")}
+ catch(e){var m=e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":e&&e.name=="AbortError"?"o servidor de mapas demorou demais, tente de novo":"("+(e&&(e.code||e.s||e.message)||"rede")+")";try{localStorage.setItem("vp-wcity-err","Mapa da cidade: não consegui "+m);if(key)localStorage.setItem("vp-wcity-f",JSON.stringify({k:key,t:Date.now()}))}catch(x){}if(force)toast("Não consegui fazer o mapa da cidade: "+m,"err")}
  finally{V7C.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
 var v7_st=v6wst;v6wst=function(){var a=v7_st(),l={};try{l=JSON.parse(lsg("vp-wcity")||"{}")}catch(e){}var er=lsg("vp-wcity-err");
  return a+" · "+(V7C.busy?"Mapa da cidade: fazendo…":er?er:l.t?"Mapa da cidade pronto ("+(l.src=="endereço"?"no endereço da gig":"centro da cidade")+") "+ago(l.t):"Mapa da cidade: ainda não feito")};
 /* ao abrir o app: se o Google está ligado, confere se o mapa da cidade da próxima gig já existe (só baixa se mudou) */
 setTimeout(function(){try{if(navigator.onLine&&gDrv())v7cityPush(false)}catch(e){}},6000);
+/* agenda do Google atualizou (gig nova, mudou de cidade ou de hora): confere o mapa da cidade na hora, sem esperar abrir o app de novo */
+var v7_sy=sync;sync=async function(){var r=await v7_sy.apply(this,arguments);try{if(navigator.onLine&&gDrv())setTimeout(function(){v7cityPush(false)},1500)}catch(e){}return r};
 var v7_wp=v6wpush;v6wpush=async function(force){await v7_wp.apply(this,arguments);try{await v7cityPush(force)}catch(e){}};
 try{render()}catch(e){}

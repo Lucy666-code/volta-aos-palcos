@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 22:00
+// Versão 2026-12-02 09:27
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -136,12 +136,14 @@ function limpa(t, ge) {
 }
 function nz(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
 let CT = null;
+const LKST = /(^|[^a-z])(rua|r|av|avenida|alameda|al|travessa|tv|praca|pca|estrada|estr|rodovia|rod|largo|viaduto|ponte|beco|ladeira|vila)\.?\s+(d[aeo]s?\s+)?$/;
 function look(t) {
   t = nz(t); if (!t) return null;
   if (!CT) CT = CITIES_S.split("|").map(x => { const p = x.split(";"), n = p[0].split("/"); return { n: n[0], k: n.map(nz), la: +p[1], lo: +p[2], co: p[3] || "" }; });
-  let b = null, bl = 0;
-  CT.forEach(c => c.k.forEach(k => { const i = t.indexOf(k); if (i < 0 || k.length <= bl) return; const a = i === 0 || !/[a-z]/.test(t.charAt(i - 1)), z = i + k.length >= t.length || !/[a-z]/.test(t.charAt(i + k.length)); if (a && z) { b = c; bl = k.length; } }));
-  return b;
+  // mesma regra do app: ignora "rua São Paulo" e, com duas cidades no texto, fica com a última
+  let b = null, be = -1, bl = 0, f = null, fl = 0;
+  CT.forEach(c => c.k.forEach(k => { if (!k) return; let i = -1; while ((i = t.indexOf(k, i + 1)) >= 0) { const a = i === 0 || !/[a-z]/.test(t.charAt(i - 1)), z = i + k.length >= t.length || !/[a-z]/.test(t.charAt(i + k.length)); if (!a || !z) continue; if (k.length > fl) { f = c; fl = k.length; } if (LKST.test(t.slice(0, i))) continue; const e = i + k.length; if (e > be || (e === be && k.length > bl)) { b = c; be = e; bl = k.length; } } }));
+  return b || f;
 }
 function contactOf(S, name) {
   const n = nz(String(name || "").replace(/\(.*?\)/g, "")).trim(); if (!n) return null;
@@ -638,7 +640,7 @@ function circCont(c, pt, bare) {
 /* ===== círculo CIDADE: zoom na cidade da gig e o aro vira relógio com o ponteiro na hora do set ===== */
 function circCity(c, pt, bare) {
   const S = px(pt || 70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
-  const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a))), nx = c && c.next, ok = CITY && CITY.img && nx && (CITY.at === nx.at.slice(0, 16) || (CITY.at && CITY.at.slice(0, 10) === nx.at.slice(0, 10)) || (nx.ge && CITY.k && (q => q.length === 2 && Math.abs(q[0] - nx.ge.la) < 0.6 && Math.abs(q[1] - nx.ge.lo) < 0.6)(CITY.k.split(",").map(Number))));
+  const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a))), nx = c && c.next, kq = CITY && CITY.k ? CITY.k.split(",").map(Number) : [], ok = CITY && CITY.img && nx && (nx.ge && kq.length === 2 && !isNaN(kq[0]) ? Math.abs(kq[0] - nx.ge.la) < 0.7 && Math.abs(kq[1] - nx.ge.lo) < 0.7 : (CITY.at === nx.at.slice(0, 16) || (CITY.at && CITY.at.slice(0, 10) === nx.at.slice(0, 10)))); // com cidade conhecida, só aceita o mapa se ele for DESSA cidade
   if (CITY && CITY.img && nx && !ok) CERR = "outra";
   if (ok) {
     // textura de pontos leve (mesma da família) + mapa real centrado no local da gig
