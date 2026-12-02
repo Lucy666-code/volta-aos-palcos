@@ -63,7 +63,7 @@ function readJ(f) { try { return FM.fileExists(f) ? JSON.parse(FM.readString(f))
 function slim(S, G) {
   const td = today(), cfg = S.cfg || {};
   return {
-    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "", pix: cfg.pix || "", name: cfg.name || "", kit: cfg.kit == null ? null : String(cfg.kit) },
+    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "", pix: cfg.pix || "", name: cfg.name || "", kit: cfg.kit == null ? null : String(cfg.kit), hs: (cfg.zoom && cfg.zoom.hs) || "transp" },
     gigs: (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, title: g.title, at: g.at, loc: g.loc, addr: g.addr || "", val: g.val, who: g.who || "", end: g.end || "" })),
     gtk: (S.tasks || []).filter(t => t.gigId && !t.done).map(t => ({ gigId: t.gigId, title: t.title, sub: (t.sub || []).filter(x => !x.d).map(x => x.t).slice(0, 8) })),
     cts: (S.contacts || []).filter(x => x.name).map(x => ({ name: x.name, phone: String(x.phone || "").replace(/\D/g, ""), role: x.role || "", next: x.next || "" })).slice(0, 120),
@@ -140,9 +140,10 @@ async function getModel(md, vk) {
 /* ZOOM CONTÍNUO: arte pronta do app (volta-aos-palcos-z-<nivel>-<S|M|G|C>) + textos em appProperties */
 const ZA = {};
 function zLv(prm) { const q = nz(prm).trim(); return !q ? "mundo" : /contin/.test(q) ? "cont" : /^pais/.test(q) ? "pais" : /^regiao/.test(q) ? "reg" : /cidade|noite/.test(q) ? "cid" : null; }
-function zKind(fam) { return fam === "small" ? "S" : fam === "medium" ? "M" : fam === "large" ? "G" : fam === "accessoryCircular" ? "C" : null; }
+let ZHS = "transp";
+function zKind(fam) { const cor = ZHS === "cor"; return fam === "small" || fam === "medium" ? (cor ? "K" : "A") : fam === "large" ? (cor ? "Q" : "B") : fam === "accessoryCircular" ? "C" : null; }
 async function getZoom(lv, k) {
-  const nm = "volta-aos-palcos-z-" + lv + "-" + k + (k === "C" ? ".png" : ".jpg"), p = FM.joinPath(DIR, "vp-z-" + lv + "-" + k + (k === "C" ? ".png" : ".jpg")), meta = readJ(IMGMETA) || {}, f = FILES.filter(x => x.name === nm)[0];
+  const nm = "volta-aos-palcos-z-" + lv + "-" + k + ".png", p = FM.joinPath(DIR, "vp-z-" + lv + "-" + k + ".png"), meta = readJ(IMGMETA) || {}, f = FILES.filter(x => x.name === nm)[0];
   let im = null;
   if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 20000) {
     try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta["ap:" + nm] = f.appProperties || {}; FM.writeString(IMGMETA, JSON.stringify(meta)); } catch (e) { im = null; }
@@ -219,7 +220,7 @@ function compute(D) {
   /* cobrar e retornar */
   const owe = (S.pay || []).filter(p => p.st !== "Recebido" && p.date && p.date < td && (+p.val || 0) > 0).map(p => { const v = Math.max(0, +p.val || 0), s_ = Math.min(v, Math.max(0, +p.sinal || 0)); return { p, falta: v - s_, ct: contactOf(S, p.who), days: Math.round((new Date(td + "T12:00") - new Date(p.date + "T12:00")) / 864e5) }; }).sort((a, b) => b.days - a.days);
   const ret = (S.cts || []).filter(x => x.next && x.next <= td).sort((a, b) => a.next < b.next ? -1 : 1);
-  return { cts: S.cts || [], gtk: S.gtk || [], kit: cfg.kit == null ? null : String(cfg.kit), trips, gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  return { hs: cfg.hs || "transp", cts: S.cts || [], gtk: S.gtk || [], kit: cfg.kit == null ? null : String(cfg.kit), trips, gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -1204,13 +1205,15 @@ function zoomWidget(c, fam, prm, stale) {
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
   if (k === "C") { w.addAccessoryWidgetBackground = false; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
-  w.backgroundImage = z.img; const wh = famWH(fam), W = wh[0], H = wh[1];
-  const head = (st, wdt, fsT) => { const v = st.addStack(); v.layoutVertically(); v.size = new Size(wdt, 0); if (ap.bc) { const a = T(v, ap.bc, 6.3, MU2, "mono"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; } const t = T(v, ap.n || "", fsT, WH, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; const al = T(v, "ALT " + (ap.alt || ""), 6.8, MU2, "mono"); al.lineLimit = 1; return v; };
-  const bigRow = (st, fs, capFs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, b.big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (b.cap) { const v = r.addStack(); v.layoutVertically(); const x = T(v, b.cap, capFs, AC_, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; v.addSpacer(fs * 0.14); } return r; };
-  if (fam === "small") { w.setPadding(9, 12, 10, 10); head(w, W - 62, 9.5); w.addSpacer(); bigRow(w, 24, 6.8); }
-  else if (fam === "medium") { w.setPadding(13, 14, 22, 14); const L = w.addStack(); L.layoutVertically(); L.size = new Size(Math.min(190, W * 0.56), H - 35); head(L, Math.min(190, W * 0.56), 9); L.addSpacer();
-    bigRow(L, 36, 9.5); if (nx) { L.addSpacer(2); const a = T(L, nx.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(L, semana(nx.at) + " " + dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 9, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } }
-  else { w.setPadding(14, 15, 13, 15); head(w, W - 80, 11); w.addSpacer(); bigRow(w, 40, 11); if (nx) { w.addSpacer(3); const a = T(w, nx.t, 15, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(w, semana(nx.at) + ", " + dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 10, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } }
+  bgCard(w); const wh = famWH(fam), W = wh[0], H = wh[1];
+  const head = (st, fsT) => { const h_ = st.addStack(); h_.centerAlignContent(); h_.spacing = 4; const i_ = h_.addImage(icon(lv === "cid" ? "pin" : "radar", 8, 0.95, c.ac)); i_.imageSize = new Size(8, 8); const t = T(h_, ap.n || "", fsT, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; h_.addSpacer(4); const al = T(h_, ap.alt || "", fsT * 0.82, MU2, "mono"); al.lineLimit = 1; al.minimumScaleFactor = 0.7; return h_; };
+  const bigRow = (st, fs, capFs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 4; const a = T(r, b.big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (b.cap) { const v = r.addStack(); v.layoutVertically(); const x = T(v, b.cap, capFs, MU, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; v.addSpacer(fs * 0.12); } return r; };
+  const lens = (st, sz) => { const s_ = st.addStack(); s_.addSpacer(); const im = s_.addImage(z.img); im.imageSize = new Size(sz, sz); s_.addSpacer(); };
+  if (fam === "small") { w.setPadding(9, 10, 8, 10); head(w, 7.5); w.addSpacer(1); lens(w, H - 48); w.addSpacer(1); bigRow(w, 15, 7); }
+  else if (fam === "medium") { const G = H - 12; w.setPadding(6, 14, 6, 8); const row = w.addStack(); row.centerAlignContent(); const L = row.addStack(); L.layoutVertically(); L.size = new Size(W - 22 - G - 6, G - 10); L.addSpacer(4); head(L, 8); L.addSpacer();
+    bigRow(L, 34, 9); if (nx) { L.addSpacer(2); const a = T(L, nx.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(L, dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 9, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } L.addSpacer(4);
+    row.addSpacer(); const im = row.addImage(z.img); im.imageSize = new Size(G, G); }
+  else { w.setPadding(12, 14, 12, 14); head(w, 9); w.addSpacer(4); lens(w, Math.min(W - 40, H - 118)); w.addSpacer(); bigRow(w, 36, 10); if (nx) { w.addSpacer(2); const a = T(w, nx.t, 14, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(w, semana(nx.at) + ", " + dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 9.5, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } }
   if (stale) { const s3 = T(w, "sem internet · dados de " + dia(loc(new Date(stale))), 7, MU2); s3.lineLimit = 1; }
   return w;
 }
@@ -1910,7 +1913,8 @@ async function main() {
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
-  { const lvz = zLv(String((typeof args !== "undefined" && args.widgetParameter) || "")), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { } }
+  { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
+    const lvz = zLv(String((typeof args !== "undefined" && args.widgetParameter) || "")), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
