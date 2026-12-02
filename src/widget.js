@@ -918,32 +918,59 @@ function segText(P, str, cx, cy, h, col) {
     x0 += cw + gap;
   });
 }
-/* 5. JOG DA CDJ-3000 (vista de cima): gomos da lateral, anel metálico, prato com sulcos, display redondo com aro de metal.
-   No display: a marca do CUE em cima = a gig; o marcador de posição gira até ela (começa logo depois do CUE com 30+ dias). */
+/* 5. JOG DA CDJ-3000 (vista de cima), com luz vindo de cima à esquerda:
+   rebaixo do painel com sombra, gomos da lateral em cápsula, anel de metal escovado com reflexos,
+   prato com sulcos em faixas e brilho, display redondo com aro cromado, vidro, anel de 60 marcas (acende até o marcador),
+   marca do CUE em cima = a gig; o marcador de posição gira até ela (330° de curso, 30+ dias = logo depois do CUE). */
 function circJog(c, z) {
-  const S = 70, P = pen(S, S, z), H = S / 2, g = setGig(c), s = setState(g), n = g ? dleft(g.at) : null;
-  // recesso do painel em volta do jog
-  P.circ(H, H, 34.6, wc(0.06), true); P.circ(H, H, 34.6, wc(0.22), false, 0.5);
-  // gomos da lateral (a pegada do jog)
-  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); P.line(H + ca * 31.6, H + sa * 31.6, H + ca * 33.4, H + sa * 33.4, wc(0.42 + 0.25 * Math.max(0, -Math.sin(a + 0.8))), 1.5); }
-  // anel metálico do prato: duas tonalidades + brilho em cima à esquerda
-  P.circ(H, H, 30.2, wc(0.85), false, 1.5); P.circ(H, H, 28.8, wc(0.3), false, 0.6);
-  { const p = new Path(); for (let i = 0; i <= 30; i++) { const a = Math.PI * (1.05 + 0.4 * i / 30), pt = new Point(P.X(H + Math.cos(a) * 30.2), P.X(H + Math.sin(a) * 30.2)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(1)); P.ctx.setLineWidth(P.X(1.6)); P.ctx.strokePath(); }
-  // prato: superfície escura com sulcos finos
-  P.circ(H, H, 28.4, wc(0.07), true);
-  for (let r = 27.4; r > 16.2; r -= 1.15) P.circ(H, H, r, wc(0.05 + (r > 24 ? 0.03 : 0)), false, 0.35);
-  // display redondo do centro: aro de metal duplo + tela
-  P.circ(H, H, 15.4, wc(0.9), false, 1.3); P.circ(H, H, 14.2, wc(0.35), false, 0.5); P.circ(H, H, 13.9, new Color("#000000", 0.6), true);
-  for (let d = 0; d < 360; d += 30) { const a = d * RAD; P.circ(H + Math.cos(a) * 12.1, H + Math.sin(a) * 12.1, 0.35, wc(0.35), true); }
-  // marca do CUE (a gig) no topo do display
-  { const p = new Path(); [[H - 1.8, H - 13.6], [H + 1.8, H - 13.6], [H, H - 11]].forEach((v, i) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
-  // marcador de posição girando (330° de curso, de 30 dias até o CUE)
-  const f = n == null ? 0 : s && s.live ? 1 : 1 - Math.min(n, 30) / 30, a = (-90 + 15 + f * 330) * RAD;
-  { const p = new Path(); for (let i = 0; i <= 24; i++) { const t = (-90 + 15) * RAD + (a - (-90 + 15) * RAD) * i / 24, pt = new Point(P.X(H + Math.cos(t) * 12.9), P.X(H + Math.sin(t) * 12.9)); if (i) p.addLine(pt); else p.move(pt); } if (f > 0) { P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.28)); P.ctx.setLineWidth(P.X(1.1)); P.ctx.strokePath(); } }
-  P.line(H + Math.cos(a) * 10.4, H + Math.sin(a) * 10.4, H + Math.cos(a) * 13.5, H + Math.sin(a) * 13.5, wc(1), 1.5);
-  // leitura no display em dígitos de LCD: dias, a hora do set no dia, "On" durante o set
+  const S = 70, P = pen(S, S, z), H = S / 2, g = setGig(c), s = setState(g), n = g ? dleft(g.at) : null, R_ = rnd(31);
+  const LD = -3 * Math.PI / 4, lit = a => 0.5 + 0.5 * Math.cos(a - LD), bk = a => new Color("#000000", a);
+  const arc = (r, a0, a1, col, lw) => { const p = new Path(), k = Math.max(4, Math.round(Math.abs(a1 - a0) * r / 1.2)); for (let i = 0; i <= k; i++) { const t = a0 + (a1 - a0) * i / k, pt = new Point(P.X(H + Math.cos(t) * r), P.X(H + Math.sin(t) * r)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(col); P.ctx.setLineWidth(P.X(lw)); P.ctx.strokePath(); };
+  // 1. rebaixo do painel: fundo, sombra em degradê pra dentro e quina iluminada embaixo à direita
+  P.circ(H, H, 34.9, wc(0.05), true);
+  for (let i = 0; i < 7; i++) P.circ(H, H, 34.6 - i * 0.35, bk(0.09), false, 0.4);
+  arc(34.7, LD + Math.PI - 1.1, LD + Math.PI + 1.1, wc(0.35), 0.5); arc(34.7, LD - 0.9, LD + 0.9, bk(0.5), 0.6);
+  // 2. gomos da lateral (cápsulas): corpo + brilho no lado da luz + sombra no outro
+  P.circ(H, H, 32.3, wc(0.07), false, 2.2); // faixa da lateral
+  for (let i = 0; i < 64; i++) {
+    const a = (i + 0.5) / 64 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), tx = -sa, ty = ca, L = lit(a);
+    P.line(H + ca * 31.3, H + sa * 31.3, H + ca * 33.2, H + sa * 33.2, wc(0.12 + 0.3 * L), 1.25);
+    P.line(H + ca * 31.4 + tx * 0.35, H + sa * 31.4 + ty * 0.35, H + ca * 33.1 + tx * 0.35, H + sa * 33.1 + ty * 0.35, wc(0.15 + 0.55 * L), 0.3);
+    P.line(H + ca * 31.4 - tx * 0.4, H + sa * 31.4 - ty * 0.4, H + ca * 33.1 - tx * 0.4, H + sa * 33.1 - ty * 0.4, bk(0.3), 0.25);
+  }
+  // sombra do prato sobre os gomos (o prato fica "por cima")
+  P.circ(H, H, 31.05, bk(0.55), false, 0.9);
+  // 3. anel de metal escovado: riscos radiais finos + bordas + dois reflexos
+  for (let i = 0; i < 260; i++) { const a = i / 260 * Math.PI * 2, L = lit(a); P.line(H + Math.cos(a) * 28.9, H + Math.sin(a) * 28.9, H + Math.cos(a) * 30.55, H + Math.sin(a) * 30.55, wc(0.22 + 0.45 * L + R_() * 0.12), 0.32); }
+  P.circ(H, H, 30.6, wc(0.85), false, 0.45); P.circ(H, H, 28.85, wc(0.4), false, 0.35);
+  arc(29.75, LD - 0.45, LD + 0.45, wc(1), 1.3); arc(29.75, LD + Math.PI - 0.2, LD + Math.PI + 0.2, wc(0.55), 0.9);
+  // 4. prato: superfície escura, sulcos em faixas (trilhas) e o brilho da luz correndo pelos sulcos
+  P.circ(H, H, 28.6, wc(0.06), true); P.circ(H, H, 28.6, bk(0.4), false, 0.5);
+  for (let r = 28.0, b = 0; r > 16.8; r -= 0.5, b++) { if (b % 7 === 6) continue; P.circ(H, H, r, wc(0.045), false, 0.22); [0.5, 0.36, 0.24, 0.13].forEach(sp => { arc(r, LD - sp, LD + sp, wc(0.045), 0.24); arc(r, LD + Math.PI - sp * 0.7, LD + Math.PI + sp * 0.7, wc(0.022), 0.22); }); } // reflexo que some aos poucos
+  // 5. display: aro cromado triplo, tela, vidro
+  P.circ(H, H, 16.3, bk(0.5), false, 0.7);
+  P.circ(H, H, 15.8, wc(0.75), false, 1.2); arc(15.8, LD - 0.7, LD + 0.7, wc(1), 1.25); arc(15.8, LD + Math.PI - 0.6, LD + Math.PI + 0.6, wc(0.35), 1.2);
+  P.circ(H, H, 15.0, bk(0.7), false, 0.6); P.circ(H, H, 14.55, wc(0.5), false, 0.35);
+  P.circ(H, H, 14.35, bk(0.72), true);
+  // anel de 60 marcas: acendem do começo do curso até o marcador
+  const A0 = (-90 + 15) * RAD, f = n == null ? 0 : s && s.live ? 1 : 1 - Math.min(n, 30) / 30, a = A0 + f * 330 * RAD;
+  for (let i = 0; i < 60; i++) {
+    const t = -Math.PI / 2 + i / 60 * Math.PI * 2, M = i % 5 === 0; let d = t - A0; while (d < 0) d += Math.PI * 2;
+    const on = f > 0 && d <= (a - A0) + 1e-6, r1 = M ? 11.6 : 12.2;
+    P.line(H + Math.cos(t) * r1, H + Math.sin(t) * r1, H + Math.cos(t) * 13.1, H + Math.sin(t) * 13.1, wc(on ? 0.95 : 0.2), M ? 0.6 : 0.4);
+  }
+  // marca do CUE (a gig) em cima, fora do anel de marcas
+  { const p = new Path(); [[H - 1.6, H - 14.2], [H + 1.6, H - 14.2], [H, H - 12.4]].forEach((v, i) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
+  // marcador de posição com brilho
+  for (let k = 3; k >= 1; k--) P.line(H + Math.cos(a) * 9.6, H + Math.sin(a) * 9.6, H + Math.cos(a) * 13.6, H + Math.sin(a) * 13.6, wc(0.12), 1.4 + k * 0.9);
+  P.line(H + Math.cos(a) * 9.6, H + Math.sin(a) * 9.6, H + Math.cos(a) * 13.6, H + Math.sin(a) * 13.6, wc(1), 1.3);
+  // moldura da capa (artwork) atrás dos números
+  P.circ(H, H, 8.9, wc(0.07), true); P.circ(H, H, 8.9, wc(0.2), false, 0.3);
+  // leitura em dígitos de LCD, centralizada: dias, hora do set no dia, "On" durante o set
   const big = n == null ? "-" : s && s.live ? "On" : n === 0 ? (s ? pad(s.a.getHours()) + "h" : "0") : String(Math.min(n, 999));
-  segText(P, big, H, H + 0.6, big.length >= 3 ? 5.6 : 7.6, wc(1));
+  segText(P, big, H, H + 0.3, big.length >= 3 ? 5.2 : 7.2, wc(1));
+  // reflexo do vidro do display
+  arc(13.75, LD - 0.55, LD + 0.25, wc(0.4), 0.5); arc(12.95 - 0.1, LD - 0.35, LD + 0.05, wc(0.18), 0.35);
   return P.img();
 }
 /* 8. WAVEFORM DA SEMANA: a semana como a visão geral da faixa na CDJ; gigs = hot cues, agulha = agora */
