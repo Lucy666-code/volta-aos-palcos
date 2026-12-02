@@ -3434,7 +3434,7 @@ var v8_st=v6wst;v6wst=function(){var a=v8_st();return a+" · "+(V8.busy?"Globo n
    volta-aos-palcos-z-<nivel>-<S|M|G|C>.(jpg|png) com appProperties (título, trilha, altitude, número e legenda).
    O widget usa a imagem de fundo e escreve os textos por cima. Dados: litoral do app, divisas (geo/divisas.json),
    OpenStreetMap da região e da cidade da gig (1 vez por gig, guardado no aparelho). Zoom de cada nível em Ajustes. */
-var V9 = { busy: 0, again: 0, v: 6, LV: ["mundo", "cont", "pais", "reg", "cid"], B: null, OSM: {}, prevT: 0,
+var V9 = { busy: 0, again: 0, v: 7, LV: ["mundo", "cont", "pais", "reg", "cid"], B: null, OSM: {}, prevT: 0,
   /* faixas de zoom (0 = mais longe, 1 = mais perto) */
   ZR: { mundo: [.62, .95], cont: [45, 22], pais: [16, 7], reg: [6.5, 2.2], cid: [10, 2] }, DEF: { mundo: .6, cont: .45, pais: .55, reg: .55, cid: .6 } };
 function v9c3don() { return !(S.cfg.zoom && S.cfg.zoom.c3d === false); } /* S aqui é o estado global do app */
@@ -3461,8 +3461,10 @@ async function v9state(cy) { var k = "vp-uf:" + cy.n, c = lsg(k); if (c) { try {
 function v9db() { return new Promise(function (ok) { try { var r = indexedDB.open("vp-osm", 1); r.onupgradeneeded = function () { r.result.createObjectStore("k"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }
 async function v9get(k) { var db = await v9db(); if (!db) return null; return new Promise(function (ok) { try { var q = db.transaction("k").objectStore("k").get(k); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }
 async function v9set(k, v) { var db = await v9db(); if (!db) return; try { db.transaction("k", "readwrite").objectStore("k").put(v, k); } catch (e) { } }
-async function v9ovp(q, ms) { var E = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"], er = null;
-  for (var i = 0; i < E.length; i++) { try { var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms || 120000), r = await fetch(E[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac.signal }); clearTimeout(t); if (!r.ok) throw { s: r.status }; var j = await r.json(); if (j && j.elements) return j.elements; } catch (e) { er = e; } } throw er || { code: "osm" }; }
+/* pergunta aos 3 servidores do OpenStreetMap AO MESMO TEMPO e usa o primeiro que responder (os gratuitos às vezes travam) */
+async function v9ovp(q, ms) { var E = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"], acs = [];
+  var one = function (u) { var ac = new AbortController(); acs.push(ac); var t = setTimeout(function () { ac.abort(); }, ms || 120000); return fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac.signal }).then(function (r) { if (!r.ok) throw { s: r.status }; return r.json(); }).then(function (j) { clearTimeout(t); if (!j || !j.elements) throw { code: "osm" }; return j.elements; }, function (e) { clearTimeout(t); throw e; }); };
+  return new Promise(function (ok, no) { var left = E.length, done = false; E.forEach(function (u) { one(u).then(function (el) { if (done) return; done = true; acs.forEach(function (a) { try { a.abort(); } catch (e) { } }); ok(el); }, function (e) { if (--left === 0 && !done) no(e || { code: "osm" }); }); }); }); }
 function v9simp(g, tol) { var o = [], last = null; g.forEach(function (p, i) { if (!i || i == g.length - 1 || !last || Math.abs(p.lon - last.lon) + Math.abs(p.lat - last.lat) > tol) { o.push([+p.lon.toFixed(4), +p.lat.toFixed(4)]); last = p; } }); return o; }
 /* região: rodovias, grandes rios, lagoas, litoral e cidades */
 async function v9osmReg(g) { var key = "reg:" + g.la.toFixed(1) + "," + g.lo.toFixed(1), c = V9.OSM[key] || await v9get(key); if (c) return V9.OSM[key] = c;
@@ -3559,7 +3561,7 @@ function v9lens(lv, S, o, T, OSM) {
 }
 /* cidade: 3D (tipo Apple Maps) ou de cima, com todas as ruas */
 function v9city(c, x, S, o, P, T, OSM, f) {
-  var H = S /2, Rc = H - 1, g = T.g, la0 = g.la, lo0 = g.lo, cl = Math.cos(la0 * D), X = function (lo) { return (lo - lo0) * cl * 111320; }, Y = function (la) { return (la - la0) * 110540; }, km = v9val("cid"), is3d = v9c3don() && !o.flat;
+  var H = S /2, Rc = H - 1, g = T.g, la0 = g.la, lo0 = g.lo, cl = Math.cos(la0 * D), X = function (lo) { return (lo - lo0) * cl * 111320; }, Y = function (la) { return (la - la0) * 110540; }, km = v9val("cid"), is3d = v9c3don() && !o.flat && !!(OSM && OSM.bld && OSM.bld.length); /* sem prédios: vista de cima */
   var RM = Math.min(3600, Math.max(1500, km * 1000 * .6)), pit = is3d ? 50 * D : 0, Dd = is3d ? RM * 1.25 : RM * 10, F = Rc * Dd / (RM * .5), cx = H, cy = H + (is3d ? Rc * .02 : 0), EX = 2.4;
   if (!is3d) F = Rc * Dd / (km * 1000 * .5);
   var pr = function (xm, ym, z) { var d = Dd + ym * Math.sin(pit); return [cx + F * xm / d, cy - F * (ym * Math.cos(pit) + (z || 0) * EX) / d, d]; }, PP = function (q) { return pr(X(q[0]), Y(q[1]), 0); }, inR = function (q) { return Math.hypot(X(q[0]), Y(q[1])) < RM * (is3d ? 1 : 1.5); };
