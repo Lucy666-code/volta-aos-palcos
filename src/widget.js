@@ -1114,7 +1114,20 @@ function rectWave(c, Wd, Hd, opt) {
   const span = 7 * 864e5, X = t => 4 + (Wd - 8) * (t - d0) / span, mid = Hd * 0.47, R_ = rnd(Math.floor(d0 / 864e5));
   const cues = (c && c.gigs ? c.gigs : []).map(g => ({ g, t: pd(g.at) })).filter(q => q.t >= d0 && q.t < d0.getTime() + span).slice(0, 4);
   const xn = X(now);
-  const big = !!(opt && opt.fill), k_ = big ? Hd / 72 : 1; /* fill: só o pequeno da Tela de Início */ for (let x = 4; x < Wd - 4; x += 1.2) { let amp = (3.5 + R_() * 5.5 + Math.sin(x * 0.3) * 1.8) * k_ * (big ? 1.6 * (0.65 + 0.55 * Math.abs(Math.sin(x * 0.045 + 1))) : 1); cues.forEach(q => { amp += 17 * k_ * Math.exp(-Math.pow((x - X(q.t)) / (big ? 9 * Math.max(1, Wd / 160) : 9), 2)); }); amp = Math.min(amp, Hd * (big ? 0.38 : 0.36)); P.rrect(x, mid - amp, 0.75, amp * 2, 0, wc(x < xn ? 0.3 : 0.85), true); }
+  // waveform com definição de CDJ: barras finas, duas camadas (pico + corpo), batidas e seções que sobem e descem
+  const big = !!(opt && opt.fill), sc = Hd * (big ? 0.4 : 0.36), step = Wd > 200 ? 0.62 : 0.55, bw = step * 0.62, ph = R_() * 6;
+  for (let x = 4; x < Wd - 4; x += step) {
+    // posição na semana (0..1): cada dia tem a sua "faixa" com subida, drop e quebra; batidas proporcionais ao tamanho
+    const u = (x - 4) / (Wd - 8), dayU = (u * 7) % 1, day = Math.floor(u * 7), ph2 = ph + day * 1.7;
+    const build = Math.pow(Math.sin(Math.PI * Math.min(1, dayU * 1.15)), 0.7), brk = dayU > 0.42 && dayU < 0.52 ? 0.35 : 1, wob = 0.78 + 0.22 * Math.sin(u * Math.PI * 7 * 5 + ph2);
+    const sec = (0.28 + 0.72 * build) * brk * wob, beat = 0.58 + 0.42 * Math.pow(Math.abs(Math.sin(u * Math.PI * 7 * (Wd > 200 ? 12 : 8))), 3), hat = 0.92 + 0.08 * Math.sin(x * 3.1);
+    let pk = sc * sec * beat * hat * (0.7 + 0.45 * R_());
+    cues.forEach(q => { pk += Hd * 0.2 * Math.exp(-Math.pow((x - X(q.t)) / (9 * Math.max(1, Wd / 160)), 2)); });
+    pk = Math.min(pk, Hd * (big ? 0.44 : 0.4)); const body = pk * (0.48 + 0.14 * R_()), past = x < xn;
+    P.rrect(x, mid - pk, bw, pk * 2, 0, wc(past ? 0.18 : 0.42), true);
+    P.rrect(x, mid - body, bw, body * 2, 0, wc(past ? 0.38 : 0.95), true);
+  }
+  P.line(4, mid, Wd - 4, mid, wc(0.25), 0.3);
   "STQQSSD".split("").forEach((l, k) => { const x = 4 + (Wd - 8) * (k + 0.5) / 7; P.text(l, x - 5, Hd - 9, 10, 5.6, Font.boldMonospacedSystemFont, wc(k === (now.getDay() + 6) % 7 ? 1 : 0.55), "c"); if (k) P.line(4 + (Wd - 8) * k / 7, Hd - 12, 4 + (Wd - 8) * k / 7, Hd - 9.5, wc(0.35), 0.6); });
   cues.forEach((q, i) => { const x = X(q.t), p = new Path(); [[x - 4, 1], [x + 4, 1], [x, 6]].forEach((v, k) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (k) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); P.text("ABCD"[i], x + 4.5, 0, 10, 6.5, Font.boldMonospacedSystemFont, wc(1)); });
   P.rrect(xn - 0.6, 3, 1.2, Hd - 15, 0, wc(1), true);
@@ -1725,17 +1738,15 @@ function build(c, fam, stale, img) {
     return w;
   }
   if (f === "small" && /voo/.test(prm)) {
-    const tr = c.trip; w.setPadding(11, 12, 11, 12);
-    const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icon("radar", 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); T(hh, "PRÓXIMO VOO", 7.5, MU, "mono"); hh.addSpacer();
+    // pequeno do voo: globo grande no centro, textos compactos (pedido do Nicolas)
+    const tr = c.trip; w.setPadding(8, 9, 7, 9);
+    const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 3; const hi = hh.addImage(icon("radar", 7, 0.95, c.ac)); hi.imageSize = new Size(7, 7); T(hh, "PRÓXIMO VOO", 6.5, MU, "mono"); hh.addSpacer();
     if (!tr) { w.addSpacer(); T(w, "Sem voo", 17, WH, "h"); w.addSpacer(2); const x = T(w, "Cadastre em Gigs › Logística", 10, MU); x.lineLimit = 2; w.addSpacer(); return w; }
-    const nd = dleft(tr.at), b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, nd === 0 ? "HOJE" : nd + "D", 8, new Color(c.ac), "mono");
+    const nd = dleft(tr.at), b_ = hh.addStack(); b_.setPadding(1, 4, 1, 4); b_.cornerRadius = 4; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, nd === 0 ? "HOJE" : nd + "D", 6.5, new Color(c.ac), "mono");
+    w.addSpacer(1);
+    { /* globo do tamanho dos outros pequenos (cidade, continente) */ const Lz = H - 44, ln = lensNew(c, "voo", Lz, 1); if (ln) { const s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(ln); im.imageSize = new Size(Lz, Lz); s_.addSpacer(); } else { const im = w.addImage(routeArt(W - 20, 86, c, tr, { codes: false })); im.imageSize = new Size(W - 20, 86); } }
     w.addSpacer(2);
-    { const ln = lensNew(c, "voo", 70, 1); if (ln) { const s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(ln); im.imageSize = new Size(70, 70); s_.addSpacer(); } else { const im = w.addImage(routeArt(W - 24, 70, c, tr, { codes: false })); im.imageSize = new Size(W - 24, 70); } }
-    w.addSpacer(3);
-    const rr = w.addStack(); rr.centerAlignContent(); rr.spacing = 6; const a1 = T(rr, iata(tr.from, tr.a), 20, WH, "mono"); T(rr, "→", 13, MU, "b"); const a2 = T(rr, iata(tr.to, tr.b), 20, WH, "mono");
-    const fl = [tr.air, tr.flight].filter(Boolean).join(" "), k_ = km(tr.a, tr.b);
-    const l2 = T(w, fl || (k_ ? k_.toLocaleString("pt-BR") + " km · ~" + flyTime(k_) + " de voo" : (tr.kind || "Viagem")), 9.5, MU); l2.lineLimit = 1; l2.minimumScaleFactor = 0.75;
-    w.addSpacer(2); rowIcon(w, "cal", dia(tr.at) + " · " + (tr.board ? "embarque " + tr.board : hora(tr.at)), 9);
+    const rr = w.addStack(); rr.centerAlignContent(); rr.spacing = 3; T(rr, iata(tr.from, tr.a), 9.5, WH, "mono"); T(rr, "→", 7.5, MU, "b"); T(rr, iata(tr.to, tr.b), 9.5, WH, "mono"); rr.addSpacer(4); { const fl = [tr.flight, dia(tr.at), tr.board ? "emb. " + tr.board : hora(tr.at)].filter(Boolean).join(" · "); const x = T(rr, fl, 7, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; }
   } else if (f === "small") {
     w.setPadding(12, 12, 11, 10);
     const top = w.addStack(); top.centerAlignContent();
