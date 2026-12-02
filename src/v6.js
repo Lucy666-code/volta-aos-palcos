@@ -270,9 +270,13 @@ async function v7cityPush(force){if(V7C.busy)return;var st=$("v6wst");
   if(!id){var c=await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"volta-aos-palcos-c.png",parents:["appDataFolder"],mimeType:"image/png",appProperties:ap})})).json();id=c.id;if(!id)throw{code:"semid"}}
   else await dApi("https://www.googleapis.com/drive/v3/files/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:ap})});
   await dApi("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"image/png"},body:blob});
-  try{localStorage.setItem("vp-wcity",JSON.stringify({k:key,t:Date.now(),src:pl.src}))}catch(e){}
+  try{localStorage.setItem("vp-wcity",JSON.stringify({k:key,t:Date.now(),src:pl.src}));localStorage.removeItem("vp-wcity-err")}catch(e){}
   if(force)toast("Mapa da cidade do widget atualizado")}
- catch(e){if(force)toast(e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":"Não consegui fazer o mapa da cidade agora ("+(e&&(e.code||e.s||e.message)||"rede")+")","err")}
+ catch(e){var m=e&&e.code=="auth"?"Conecte o Google e ligue a sincronização primeiro":e&&e.name=="AbortError"?"o servidor de mapas demorou demais, tente de novo":"("+(e&&(e.code||e.s||e.message)||"rede")+")";try{localStorage.setItem("vp-wcity-err","Mapa da cidade: não consegui "+m)}catch(x){}if(force)toast("Não consegui fazer o mapa da cidade: "+m,"err")}
  finally{V7C.busy=0;var s2=$("v6wst");if(s2)s2.textContent=v6wst()}}
-var v7_wp=v6wpush;v6wpush=async function(force){await v7_wp.apply(this,arguments);try{if(force||lsg("vp-widget-on")||S.cfg.wdg)await v7cityPush(force)}catch(e){}};
+var v7_st=v6wst;v6wst=function(){var a=v7_st(),l={};try{l=JSON.parse(lsg("vp-wcity")||"{}")}catch(e){}var er=lsg("vp-wcity-err");
+ return a+" · "+(V7C.busy?"Mapa da cidade: fazendo…":er?er:l.t?"Mapa da cidade pronto ("+(l.src=="endereço"?"no endereço da gig":"centro da cidade")+") "+ago(l.t):"Mapa da cidade: ainda não feito")};
+/* ao abrir o app: se o Google está ligado, confere se o mapa da cidade da próxima gig já existe (só baixa se mudou) */
+setTimeout(function(){try{if(navigator.onLine&&gDrv())v7cityPush(false)}catch(e){}},6000);
+var v7_wp=v6wpush;v6wpush=async function(force){await v7_wp.apply(this,arguments);try{await v7cityPush(force)}catch(e){}};
 try{render()}catch(e){}

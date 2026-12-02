@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 21:49
+// Versão 2026-12-01 21:54
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -111,13 +111,14 @@ async function getImg() {
 }
 
 /* mapa da cidade da próxima gig (ruas e água reais do OpenStreetMap, desenhado pelo app em alta resolução) */
-let CITY = null;
+let CITY = null, CERR = "";
 async function getCity() {
   const nm = "volta-aos-palcos-c.png", p = FM.joinPath(DIR, "vp-c.png"), meta = readJ(IMGMETA) || {}, f = FILES.filter(x => x.name === nm)[0];
-  if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 10000) {
-    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 6; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta.cAt = (f.appProperties || {}).at || ""; FM.writeString(IMGMETA, JSON.stringify(meta)); return { img: im, at: meta.cAt }; } catch (e) { }
+  if (f && TK && (meta[nm] !== f.modifiedTime || !FM.fileExists(p)) && Date.now() - T0 < 18000) {
+    try { const r = new Request("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); r.headers = { Authorization: "Bearer " + TK }; r.timeoutInterval = 8; const im = await r.loadImage(); FM.writeImage(p, im); meta[nm] = f.modifiedTime; meta.cAt = (f.appProperties || {}).at || ""; meta.cK = (f.appProperties || {}).k || ""; FM.writeString(IMGMETA, JSON.stringify(meta)); return { img: im, at: meta.cAt, k: meta.cK }; } catch (e) { CERR = "baixar"; }
   }
-  return FM.fileExists(p) ? { img: FM.readImage(p), at: meta.cAt || "" } : null;
+  if (!f && !FM.fileExists(p)) CERR = "app";
+  return FM.fileExists(p) ? { img: FM.readImage(p), at: meta.cAt || "", k: meta.cK || "" } : null;
 }
 
 /* ================= contas (mesmas regras do app) ================= */
@@ -635,7 +636,8 @@ function circCont(c) {
 /* ===== círculo CIDADE: zoom na cidade da gig e o aro vira relógio com o ponteiro na hora do set ===== */
 function circCity(c) {
   const S = px(70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
-  const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a))), nx = c && c.next, ok = CITY && CITY.img && nx && CITY.at === nx.at.slice(0, 16);
+  const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a))), nx = c && c.next, ok = CITY && CITY.img && nx && (CITY.at === nx.at.slice(0, 16) || (CITY.at && CITY.at.slice(0, 10) === nx.at.slice(0, 10)) || (nx.ge && CITY.k && (q => q.length === 2 && Math.abs(q[0] - nx.ge.la) < 0.6 && Math.abs(q[1] - nx.ge.lo) < 0.6)(CITY.k.split(",").map(Number))));
+  if (CITY && CITY.img && nx && !ok) CERR = "outra";
   if (ok) {
     // textura de pontos leve (mesma da família) + mapa real centrado no local da gig
     for (let y = 4 * W; y < S; y += 6 * W) for (let x = 4 * W; x < S; x += 6 * W) if (Math.hypot(x - H, y - H) < Rc - 1.5 * W) { ctx.setFillColor(wc_(0.05)); ctx.fillEllipse(new Rect(x - 0.6 * W, y - 0.6 * W, 1.2 * W, 1.2 * W)); }
@@ -927,7 +929,9 @@ async function main() {
   else w = msg(fam, "Sem conexão agora", "Tento de novo em alguns minutos.", img);
   if (config.runsInWidget) { Script.setWidget(w); return; }
   const a = new Alert(); a.title = "Volta aos Palcos";
-  a.message = D ? (img ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: no app, Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." : "Não consegui ler os dados: " + (err || "?") + ".";
+  if (D) try { CITY = CITY || await getCity(); } catch (e) { }
+  const cst = !D ? "" : CITY && CITY.img ? " Mapa da cidade ok (" + (CITY.at || "?") + ")." : CERR === "app" ? " Mapa da cidade ainda não feito: no app, Ajustes › Widget › Atualizar agora e espere terminar." : " Mapa da cidade: não consegui baixar agora.";
+  a.message = D ? (img ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: no app, Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." + cst : "Não consegui ler os dados: " + (err || "?") + ".";
   a.addAction("Ver pequeno"); a.addAction("Ver médio"); a.addAction("Ver grande"); a.addAction("Trocar código"); a.addCancelAction("Fechar");
   const i = await a.presentAlert();
   if (i === 3) { if (await setup(true)) await aviso("Pronto", "Código trocado. Toque no script de novo pra ver o widget."); return; }
