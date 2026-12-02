@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-02 11:07
+// Versão 2026-12-02 11:16
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -921,7 +921,7 @@ function circJog(c, z) {
   return P.img();
 }
 /* 8. WAVEFORM DA SEMANA: a semana como a visão geral da faixa na CDJ; gigs = hot cues, agulha = agora */
-function rectWave(c, Wd, Hd) {
+function rectWave(c, Wd, Hd, opt) {
   Wd = Wd || 160; Hd = Hd || 72; const P = pen(Wd, Hd), now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
   const span = 7 * 864e5, X = t => 4 + (Wd - 8) * (t - d0) / span, mid = Hd * 0.47, R_ = rnd(Math.floor(d0 / 864e5));
   const cues = (c && c.gigs ? c.gigs : []).map(g => ({ g, t: pd(g.at) })).filter(q => q.t >= d0 && q.t < d0.getTime() + span).slice(0, 4);
@@ -930,7 +930,7 @@ function rectWave(c, Wd, Hd) {
   "STQQSSD".split("").forEach((l, k) => { const x = 4 + (Wd - 8) * (k + 0.5) / 7; P.text(l, x - 5, Hd - 9, 10, 5.6, Font.boldMonospacedSystemFont, wc(k === (now.getDay() + 6) % 7 ? 1 : 0.55), "c"); if (k) P.line(4 + (Wd - 8) * k / 7, Hd - 12, 4 + (Wd - 8) * k / 7, Hd - 9.5, wc(0.35), 0.6); });
   cues.forEach((q, i) => { const x = X(q.t), p = new Path(); [[x - 4, 1], [x + 4, 1], [x, 6]].forEach((v, k) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (k) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); P.text("ABCD"[i], x + 4.5, 0, 10, 6.5, Font.boldMonospacedSystemFont, wc(1)); });
   P.rrect(xn - 0.6, 3, 1.2, Hd - 15, 0, wc(1), true);
-  if (!cues.length) { const g = c && c.next; P.text(g ? "PRÓXIMA: " + (g.ge ? iata(g.ge.n, g.ge) : g.t.slice(0, 10).toUpperCase()) + " " + dleft(g.at) + "D" : "SEMANA LIVRE", Wd - 84, 0, 80, 6.5, Font.boldMonospacedSystemFont, wc(0.9), "r"); }
+  if (!cues.length && !(opt && opt.noNext)) { const g = c && c.next; P.text(g ? "PRÓXIMA: " + (g.ge ? iata(g.ge.n, g.ge) : g.t.slice(0, 10).toUpperCase()) + " " + dleft(g.at) + "D" : "SEMANA LIVRE", Wd - 84, 0, 80, 6.5, Font.boldMonospacedSystemFont, wc(0.9), "r"); }
   return P.img();
 }
 /* 10. CANHOTO DA PASSAGEM: a passagem em miniatura com picote e código */
@@ -1133,7 +1133,21 @@ function build(c, fam, stale, img) {
     };
     if (LK === "sem") {
       const cs = cues();
-      if (f === "small") { w.setPadding(11, 11, 10, 11); hd(w); w.addSpacer(5); const ww = W - 22, im = w.addImage(rectWave(c, ww, 66)); im.imageSize = new Size(ww, 66); w.addSpacer(4); if (cs.length) cs.slice(0, 2).forEach((x, i) => { cueRow(w, x, i, 9.5); w.addSpacer(2); }); else { const x = T(w, c.next ? "Próxima: " + c.next.t + " · " + dleft(c.next.at) + "d" : "Semana livre", 9.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } w.addSpacer(); }
+      if (f === "small") {
+        // pequeno: waveform alta, uma linha com a gig da semana (ou a próxima) e os selos do dia embaixo
+        w.setPadding(11, 11, 10, 11); hd(w); w.addSpacer(4);
+        const ww = W - 22, wh = cs.length > 1 ? 64 : 74, im = w.addImage(rectWave(c, ww, wh, { noNext: true })); im.imageSize = new Size(ww, wh); w.addSpacer(5);
+        if (cs.length) cs.slice(0, 2).forEach((x, i) => { cueRow(w, x, i, 9.5); w.addSpacer(2); });
+        else if (c.next) { const a = T(w, c.next.t, 10.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; if (c.next.ge) { const x = T(w, "próxima · " + semana(c.next.at) + " " + dia(c.next.at) + " · " + c.next.ge.n, 8.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.75; } }
+        else T(w, "Semana livre", 10, MU);
+        w.addSpacer();
+        { const r = w.addStack(); r.centerAlignContent(); r.spacing = 5; let k = 0; // selos curtos: ícone + número, cabem sempre
+          if (c.tasks.length) { chip(r, c.late ? "box" : "check", String(c.tasks.length), c.late > 0); k++; }
+          if (c.lateP || c.pend) { chip(r, "cash", brl(c.lateP || c.pend).replace("R$ ", "R$"), c.lateP > 0); k++; }
+          if (k < 2 && c.po) { chip(r, "play", String(c.po), false); k++; }
+          if (k < 2 && c.ct) { chip(r, "user", String(c.ct), false); k++; }
+          if (!k) chip(r, "check", "livre", false); }
+      }
       else { w.setPadding(11, 14, 10, 14); const top = w.addStack(); top.centerAlignContent(); hd(top); w.addSpacer(4); const ww = W - 28, hh = cs.length > 1 ? H - 66 : H - 52, im = w.addImage(rectWave(c, ww, hh)); im.imageSize = new Size(ww, hh); w.addSpacer(4); const r = w.addStack(); r.spacing = 14; if (cs.length) cs.slice(0, 2).forEach((x, i) => { const col = r.addStack(); col.size = new Size((ww - 14) / 2, 0); cueRow(col, x, i, 10.5); }); else { const x = T(r, c.next ? "Nada nesta semana · próxima: " + c.next.t + " em " + dleft(c.next.at) + " dias" : "Semana livre", 10.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } w.addSpacer(); }
       staleNote(); return w;
     }
