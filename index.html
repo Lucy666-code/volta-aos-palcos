@@ -3635,6 +3635,11 @@ function v9zset(lv, v) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom[lv] = +v / 10
 var V9T = 0; function v9zdone() { save(); clearTimeout(V9T); V9T = setTimeout(function () { v9push(true); }, 1500); }
 function v9c3d(b) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom.c3d = S.cfg.zoom.c3d === false; save(); b.textContent = S.cfg.zoom.c3d ? "Ligado" : "Desligado"; b.classList.toggle("g", S.cfg.zoom.c3d); b.setAttribute("aria-pressed", S.cfg.zoom.c3d); clearTimeout(V9T); V9T = setTimeout(function () { v9push(true); }, 1500); }
 var v9_wa = v6wadd; v6wadd = function (h) { var o = v9_wa(h), k = '<div class="row"><div class="grow"><div class="t">Globo do widget</div>', i = o.indexOf(k); return i < 0 ? o : o.slice(0, i) + v9zoomUI() + o.slice(i); };
+/* atualização sozinha: versão nova do app ativou → recarrega (se tiver formulário aberto, espera fechar) */
+(function () { if (!("serviceWorker" in navigator)) return; var had = !!navigator.serviceWorker.controller, go = function () { if (typeof busyUI == "function" && busyUI()) { setTimeout(go, 3000); return; } location.reload(); };
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (had) go(); had = true; });
+  var chk = function () { navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () { }); };
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState == "visible") chk(); }); setInterval(chk, 30 * 6e4); })();
 render();
 
 </script><!--/v9-->
