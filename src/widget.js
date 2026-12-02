@@ -910,12 +910,14 @@ function circConst(c, z) {
 /* dígitos de LCD (7 segmentos), desenhados e centralizados exatos em (cx, cy) */
 const SEG = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg", "h": "fegc", "n": "egc", "O": "abcdef", "-": "g" };
 function segText(P, str, cx, cy, h, col) {
-  const cw = h * 0.52, gap = h * 0.24, lw = h * 0.14, chars = String(str).split("").filter(ch => SEG[ch] !== undefined), tw = chars.length * cw + Math.max(0, chars.length - 1) * gap;
+  // largura de cada caractere = o que aparece dele ("1" é só um traço), pra centralizar pelo desenho de verdade
+  const cw = h * 0.52, gap = h * 0.24, lw = h * 0.14, chars = String(str).split("").filter(ch => SEG[ch] !== undefined), wOf = ch => ch === "1" ? 0 : cw;
+  const tw = chars.reduce((t, ch) => t + wOf(ch), 0) + Math.max(0, chars.length - 1) * gap;
   let x0 = cx - tw / 2; const y0 = cy - h / 2, m = lw * 0.6;
   chars.forEach(ch => {
-    const L = x0, R = x0 + cw, T_ = y0, M = y0 + h / 2, B = y0 + h, sg = { a: [L + m, T_, R - m, T_], b: [R, T_ + m, R, M - m], c: [R, M + m, R, B - m], d: [L + m, B, R - m, B], e: [L, M + m, L, B - m], f: [L, T_ + m, L, M - m], g: [L + m, M, R - m, M] };
+    const L = x0, R = x0 + wOf(ch), T_ = y0, M = y0 + h / 2, B = y0 + h, sg = { a: [L + m, T_, R - m, T_], b: [R, T_ + m, R, M - m], c: [R, M + m, R, B - m], d: [L + m, B, R - m, B], e: [L, M + m, L, B - m], f: [L, T_ + m, L, M - m], g: [L + m, M, R - m, M] };
     SEG[ch].split("").forEach(k => { const q = sg[k]; P.line(q[0], q[1], q[2], q[3], col, lw); });
-    x0 += cw + gap;
+    x0 += wOf(ch) + gap;
   });
 }
 /* 5. JOG DA CDJ-3000 (vista de cima), com luz vindo de cima à esquerda:
@@ -968,7 +970,7 @@ function circJog(c, z) {
   P.circ(H, H, 8.9, wc(0.07), true); P.circ(H, H, 8.9, wc(0.2), false, 0.3);
   // leitura em dígitos de LCD, centralizada: dias, hora do set no dia, "On" durante o set
   const big = n == null ? "-" : s && s.live ? "On" : n === 0 ? (s ? pad(s.a.getHours()) + "h" : "0") : String(Math.min(n, 999));
-  segText(P, big, H, H + 0.3, big.length >= 3 ? 5.2 : 7.2, wc(1));
+  segText(P, big, H, H, big.length >= 3 ? 5.2 : 7.2, wc(1));
   // reflexo do vidro do display
   arc(13.75, LD - 0.55, LD + 0.25, wc(0.4), 0.5); arc(12.95 - 0.1, LD - 0.35, LD + 0.05, wc(0.18), 0.35);
   return P.img();
