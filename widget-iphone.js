@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-01 21:46
+// Versão 2026-12-01 21:49
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -220,7 +220,7 @@ function zoomMap(S, c, label, deg, faint, center, opt) {
   const g0 = center || (c && c.next && c.next.ge ? c.next.ge : { la: -23.55, lo: -46.63, n: "" });
   const PL = faint === "plain";
   const la0 = g0.la * RAD, lo0 = g0.lo * RAD, sa = Math.sin(la0), ca = Math.cos(la0), H = S / 2, W = S / 144;
-  deg = deg || 15; const full = deg >= 80, span = deg * RAD, Rc = H - 3 * W, R = Rc / Math.sin(Math.min(span, Math.PI / 2));
+  deg = deg || 15; const full = deg >= 80, span = deg * RAD, Rc = H - 3 * W, R = Rc / Math.sin(Math.min(span, Math.PI / 2)) * (opt.far || 1);
   const P = (la, lo) => { const cl = Math.cos(la), dl = lo - lo0, cd = Math.cos(dl); return { x: H + R * cl * Math.sin(dl), y: H - R * (ca * Math.sin(la) - sa * cl * cd), z: sa * Math.sin(la) + ca * cl * cd }; };
   const inC = (p, m) => p.z > 0 && Math.hypot(p.x - H, p.y - H) < Rc - (m || 0);
   const TG = faint === "target", FA = faint === true ? 0.17 : 1, wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a * FA)));
@@ -255,6 +255,7 @@ function zoomMap(S, c, label, deg, faint, center, opt) {
       else if (k % 3 === 0) dot(p.x, p.y, 0.45 * W, (0.05 + 0.1 * dz) * (SUN ? 0.5 : 1));
     }
   }
+  if (opt.far) { ctx.setStrokeColor(wc_(0.55)); ctx.setLineWidth(1.1 * W); ctx.strokeEllipse(new Rect(H - R, H - R, R * 2, R * 2)); for (let i = 1; i <= 5; i++) { ctx.setStrokeColor(wc_(0.05 - i * 0.008)); ctx.setLineWidth(1.4 * W); ctx.strokeEllipse(new Rect(H - R - i * 1.6 * W, H - R - i * 1.6 * W, (R + i * 1.6 * W) * 2, (R + i * 1.6 * W) * 2)); } }
   // linha da costa
   near.forEach(q => { const pts = []; for (let j = 0; j < q.A.length; j += 2) pts.push(P(q.A[j], q.A[j + 1])); if (pts.length > 2) stroke(pts.concat([pts[0]]), wc_((full ? 0.75 : 0.85) * (SUN ? 0.9 : 1)), (full ? 1 : 1.25) * W); });
   if (opt.after) opt.after({ ctx, P, inC, stroke, dot, line, wc_, H, W, Rc, R, land });
@@ -280,7 +281,7 @@ function zoomMap(S, c, label, deg, faint, center, opt) {
   if (!PL) {
   // varredura do radar saindo da cidade (gira a cada atualização)
   const a0 = (Date.now() / 6e4 % 60) / 60 * Math.PI * 2;
-  if (!opt.noSweep) for (let i = 0; i < 26; i++) { const a = a0 - i * 0.03, r = Rc - 2 * W; line(H, H, H + Math.cos(a) * r, H + Math.sin(a) * r, 0.32 * (1 - i / 26), 1.6 * W); }
+  if (!opt.noSweep) for (let i = 0; i < 26; i++) { const a = a0 - i * 0.03, r = Math.min(Rc - 2 * W, R - W); line(H, H, H + Math.cos(a) * r, H + Math.sin(a) * r, 0.32 * (1 - i / 26), 1.6 * W); }
   // cidade: mira + ondas de radar
   [[22, 0.18], [15, 0.4], [9, 0.85]].forEach(r => { ctx.setStrokeColor(wc_(r[1])); ctx.setLineWidth(1.3 * W); ctx.strokeEllipse(new Rect(H - r[0] * W, H - r[0] * W, r[0] * 2 * W, r[0] * 2 * W)); });
   [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(v => line(H + v[0] * 12 * W, H + v[1] * 12 * W, H + v[0] * 18 * W, H + v[1] * 18 * W, 0.9, 1.4 * W));
@@ -621,7 +622,7 @@ function dialFx(base, o) {
 }
 function nDays(c, at) { const n = at ? dleft(at) : null; return n == null ? { big: "—", unit: "SEM GIG" } : n === 0 ? { big: "HOJE", unit: hora(at) } : n === 1 ? { big: "1", unit: "DIA" } : { big: String(n), unit: "DIAS" }; }
 function circGlobe(c) {
-  const S = px(70), base = zoomMap(S, c, "", 90), n = c && c.gigs ? c.gigs.length : 0, d = nDays(c, c && c.next && c.next.at);
+  const S = px(70), base = zoomMap(S, c, "", 90, false, null, { far: 0.84 }), n = c && c.gigs ? c.gigs.length : 0, d = nDays(c, c && c.next && c.next.at);
   return dialFx(base, { top: n ? "RADAR · " + n + (n === 1 ? " GIG" : " GIGS") : "RADAR", big: d.big, unit: d.unit });
 }
 
