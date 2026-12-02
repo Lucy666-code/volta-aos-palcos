@@ -306,8 +306,8 @@ function famWH(f) {
 }
 function coord(ge) { if (!ge) return ["", ""]; return [Math.abs(ge.la).toFixed(2) + "°" + (ge.la < 0 ? "S" : "N"), Math.abs(ge.lo).toFixed(2) + "°" + (ge.lo < 0 ? "W" : "E")]; }
 /* caneta: desenha em pontos (pt) numa tela na escala real do iPhone */
-function pen(wpt, hpt) {
-  const s = Math.min(3, Device.screenScale ? Device.screenScale() : 3), ctx = new DrawContext();
+function pen(wpt, hpt, z) {
+  const s = Math.min(3, Device.screenScale ? Device.screenScale() : 3) * (z || 1), ctx = new DrawContext(); // z: desenha maior mantendo as medidas (nitidez na Tela de Início)
   ctx.size = new Size(Math.round(wpt * s), Math.round(hpt * s)); ctx.opaque = false; ctx.respectScreenScale = false;
   const X = v => v * s, P = {
     ctx, s, X,
@@ -407,8 +407,8 @@ function gigInfo(st, c, nameFs, ic, lines, noPin) {
   if (!noPin && (c.next.ge || c.next.loc)) { st.addSpacer(2); rowIcon(st, "pin", c.next.ge ? c.next.ge.n : c.next.loc, ic); }
 }
 function head2(st, c, label) { const r = st.addStack(); r.centerAlignContent(); r.spacing = 5; const i = r.addImage(icon("radar", 10, 0.95, c.ac)); i.imageSize = new Size(10, 10); T(r, label, 8.5, MU, "mono"); }
-function circTasks(c) {
-  const S = px(70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
+function circTasks(c, pt) {
+  const S = px(pt || 70), W = S / 144, H = S / 2, Rc = H - 3 * W, ctx = new DrawContext(); ctx.size = new Size(S, S); ctx.opaque = false; ctx.respectScreenScale = false;
   const wc_ = a => new Color("#ffffff", Math.max(0, Math.min(1, a)));
   const arc = (r, a0, a1, a, lw) => { const p = new Path(), N = Math.max(2, Math.round(Math.abs(a1 - a0) * 30)); for (let i = 0; i <= N; i++) { const t = a0 + (a1 - a0) * i / N, pt = new Point(H + Math.cos(t) * r, H + Math.sin(t) * r); if (i) p.addLine(pt); else p.move(pt); } ctx.addPath(p); ctx.setStrokeColor(wc_(a)); ctx.setLineWidth(lw); ctx.strokePath(); };
   // base: zoom máximo na cidade da próxima gig (3º nível de zoom: globo › continente › cidade)
@@ -863,8 +863,8 @@ function glowAt(P, x, y, r, a) { for (let i = 6; i >= 1; i--) P.circ(x, y, r * i
 function coastPen(P, F, a, lw) { rings().forEach(A => { const p = new Path(); let pen_ = false, any = false; for (let j = 0; j < A.length; j += 2) { const q = F.P(A[j] / RAD, A[j + 1] / RAD); if (q.z > 0) { const pt = new Point(P.X(q.x), P.X(q.y)); if (pen_) p.addLine(pt); else p.move(pt); pen_ = true; any = true; } else pen_ = false; } if (any) { P.ctx.addPath(p); P.ctx.setStrokeColor(wc(a)); P.ctx.setLineWidth(P.X(lw)); P.ctx.strokePath(); } }); }
 function starPen(P, x, y, r, a) { const p = new Path(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r, t = i * Math.PI / 4 - Math.PI / 2, pt = new Point(P.X(x + Math.cos(t) * rr), P.X(y + Math.sin(t) * rr)); if (i) p.addLine(pt); else p.move(pt); } p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(a)); P.ctx.fillPath(); }
 /* 1. GLOBO NOTURNO: o planeta na hora do set, noite com luzes de cidade, a gig brilhando */
-function circNight(c) {
-  const S = 70, P = pen(S, S), H = S / 2, R = H - 3, g = setGig(c), ge = g && g.ge ? g.ge : { la: -23.55, lo: -46.63 };
+function circNight(c, z) {
+  const S = 70, P = pen(S, S, z), H = S / 2, R = H - 3, g = setGig(c), ge = g && g.ge ? g.ge : { la: -23.55, lo: -46.63 };
   const F = orthoF(Math.max(-35, Math.min(35, ge.la * 0.45)), ge.lo + 8, R, H, H), t = g && String(g.at).length >= 16 ? pd(g.at) : new Date();
   const doy = (t - new Date(t.getFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI / 365 * (doy + 10)), slo = -((t.getUTCHours() + t.getUTCMinutes() / 60) - 12) * 15, sd = [Math.sin(dec * RAD), Math.cos(dec * RAD)], R_ = rnd(5);
   P.circ(H, H, R, wc(0.05), true);
@@ -896,8 +896,8 @@ function starGlobe(c, Spt, deg, opt) {
   return P.img();
 }
 /* 4. CONSTELAÇÃO: a turnê como estrelas ligadas sobre um globo apagado */
-function circConst(c) {
-  const S = 70, P = pen(S, S), H = S / 2, R = H - 3, gs = (c && c.gigs ? c.gigs : []).filter(x => x.ge).slice(0, 6), m = gs.length > 1 ? midGe(gs.map(x => x.ge)) : gs[0] ? gs[0].ge : { la: -15, lo: -40 };
+function circConst(c, z) {
+  const S = 70, P = pen(S, S, z), H = S / 2, R = H - 3, gs = (c && c.gigs ? c.gigs : []).filter(x => x.ge).slice(0, 6), m = gs.length > 1 ? midGe(gs.map(x => x.ge)) : gs[0] ? gs[0].ge : { la: -15, lo: -40 };
   const F = orthoF(Math.max(-40, Math.min(40, m.la)), m.lo, R, H, H), R_ = rnd(9);
   P.circ(H, H, R, wc(0.04), true); coastPen(P, F, 0.16, 0.45);
   for (let i = 0; i < 55; i++) { const a = R_() * 7, r = R_() * R; P.circ(H + Math.cos(a) * r, H + Math.sin(a) * r, 0.3, wc(0.15 + R_() * 0.3), true); }
@@ -908,8 +908,8 @@ function circConst(c) {
   return P.img();
 }
 /* 5. JOG DA CDJ: serrilhado, prato, marcador que gira até a gig (volta inteira = 30 dias) e o display com os dias */
-function circJog(c) {
-  const S = 70, P = pen(S, S), H = S / 2, g = setGig(c), s = setState(g), n = g ? dleft(g.at) : null;
+function circJog(c, z) {
+  const S = 70, P = pen(S, S, z), H = S / 2, g = setGig(c), s = setState(g), n = g ? dleft(g.at) : null;
   for (let d = 0; d < 360; d += 4) { const t = d * RAD; P.line(H + Math.cos(t) * (H - 1), H + Math.sin(t) * (H - 1), H + Math.cos(t) * (H - 5), H + Math.sin(t) * (H - 5), wc(0.55), 0.9); }
   P.circ(H, H, H - 6, wc(0.8), false, 1.2); P.circ(H, H, H - 9, wc(0.08), true);
   const f = n == null ? 0 : s && s.live ? 1 : 1 - Math.min(n, 30) / 30, a = -Math.PI / 2 + f * Math.PI * 2;
@@ -921,8 +921,8 @@ function circJog(c) {
   return P.img();
 }
 /* 8. WAVEFORM DA SEMANA: a semana como a visão geral da faixa na CDJ; gigs = hot cues, agulha = agora */
-function rectWave(c) {
-  const Wd = 160, Hd = 72, P = pen(Wd, Hd), now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+function rectWave(c, Wd, Hd) {
+  Wd = Wd || 160; Hd = Hd || 72; const P = pen(Wd, Hd), now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
   const span = 7 * 864e5, X = t => 4 + (Wd - 8) * (t - d0) / span, mid = Hd * 0.47, R_ = rnd(Math.floor(d0 / 864e5));
   const cues = (c && c.gigs ? c.gigs : []).map(g => ({ g, t: pd(g.at) })).filter(q => q.t >= d0 && q.t < d0.getTime() + span).slice(0, 4);
   const xn = X(now);
@@ -934,8 +934,8 @@ function rectWave(c) {
   return P.img();
 }
 /* 10. CANHOTO DA PASSAGEM: a passagem em miniatura com picote e código */
-function rectStub(c) {
-  const Wd = 160, Hd = 72, P = pen(Wd, Hd), tr = c && c.trip, M = Font.boldMonospacedSystemFont, px_ = Wd - 44;
+function rectStub(c, z) {
+  const Wd = 160, Hd = 72, P = pen(Wd, Hd, z), tr = c && c.trip, M = Font.boldMonospacedSystemFont, px_ = Wd - 44;
   const sh = passShape(Wd - 1, Hd - 1, 8, px_, 0, 5).map(q => [q[0] + 0.5, q[1] + 0.5]), p = new Path(); sh.forEach((q, i) => { const pt = new Point(P.X(q[0]), P.X(q[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath();
   P.ctx.addPath(p); P.ctx.setFillColor(wc(0.1)); P.ctx.fillPath(); P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.6)); P.ctx.setLineWidth(P.X(0.8)); P.ctx.strokePath();
   for (let y = 9; y < Hd - 8; y += 3.5) P.circ(px_ + 0.5, y, 0.6, wc(0.6), true);
@@ -1097,6 +1097,64 @@ function build(c, fam, stale, img) {
     return r;
   };
   const sunMoon = (st, s, fs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, hm(s.a), fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; const v = r.addStack(); v.layoutVertically(); T(v, s.night ? "☾ DE NOITE" : "☀ DE DIA", fs * 0.24, AC, "mono"); T(v, "ATÉ " + hm(s.e).toUpperCase(), fs * 0.24, MU2, "mono"); v.addSpacer(fs * 0.12); return r; };
+  /* ===== Tela de Início: versões pequena e média dos widgets da Tela Bloqueada (noturno · constelacao · jog · semana · canhoto · tarefas) ===== */
+  const LK = /noturn/.test(prm) ? "not" : /constela/.test(prm) ? "con" : /^\s*jog/.test(prm) ? "jog" : /semana|wave/.test(prm) ? "sem" : /canhoto|passagem/.test(prm) ? "can" : /tarefa|task/.test(prm) ? "tar" : "";
+  if (LK && f !== "large") {
+    const g = setGig(c), s = setState(g), gs = c.gigs.filter(x => x.ge), nd = g ? dleft(g.at) : null, tr = c.trip;
+    w.url = APP + (LK === "sem" ? "#semana" : LK === "tar" ? "#tarefas" : "#gigs");
+    const art = sz => LK === "not" ? circNight(c, sz / 70) : LK === "con" ? circConst(c, sz / 70) : LK === "jog" ? circJog(c, sz / 70) : circTasks(c, sz);
+    const head = LK === "not" ? ["clock", "NA HORA DO SET"] : LK === "con" ? ["radar", "SUA TURNÊ"] : LK === "jog" ? ["radar", "JOG"] : LK === "sem" ? ["cal", "SEMANA"] : LK === "can" ? ["", "EMBARQUE"] : ["check", "HOJE"];
+    const badgeT = LK === "can" ? (tr ? xBadge(tr.at) : "") : LK === "tar" ? (c.late ? c.late + " ATRASADA" + (c.late > 1 ? "S" : "") : "") : LK === "con" ? (gs.length ? gs.length + (gs.length === 1 ? " GIG" : " GIGS") : "") : (g ? (s && s.live ? "NO AR" : xBadge(g.at)) : "");
+    const bl = (st, big, unit, fs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (unit) { const v = r.addStack(); v.layoutVertically(); T(v, unit, fs * 0.27, AC, "mono"); v.addSpacer(fs * 0.12); } return r; };
+    const mg = (st, x, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 7; const b = r.addStack(); b.setPadding(2, 6, 2, 6); b.cornerRadius = 6; b.backgroundColor = wc(0.1); b.borderWidth = 1; b.borderColor = wc(0.2); T(b, dleft(x.at) + "d", fs - 2, WH, "mono"); const a = T(r, x.t + (x.ge ? " · " + x.ge.n : ""), fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.75; return r; };
+    const hd = st => xHead(st, head[0], head[1], badgeT, LK === "can" ? planeIc(9, 0.95, c.ac) : null);
+    const cues = () => { const now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7)); return c.gigs.filter(x => { const t = pd(x.at); return t >= d0 && t < d0.getTime() + 7 * 864e5; }).slice(0, 4); };
+    const cueRow = (st, x, i, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 6; const b = r.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.backgroundColor = wc(0.12); b.borderWidth = 1; b.borderColor = wc(0.3); T(b, "ABCD"[i], fs - 2, WH, "mono"); const a = T(r, semana(x.at) + " " + hora(x.at) + " · " + x.t, fs, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; return r; };
+    const taskRow = (st, t, fs) => { const r = st.addStack(); r.centerAlignContent(); r.spacing = 6; r.url = APP + "#tarefas"; const late = t.due < today(); const i = r.addImage(icon("box", fs - 1, late ? 0.95 : 0.7, late ? "#ff6b6b" : "#ffffff")); i.imageSize = new Size(fs - 1, fs - 1); const a = T(r, t.title + (t.tm ? " · " + t.tm : ""), fs, late ? RED : WH); a.lineLimit = 1; a.minimumScaleFactor = 0.75; return r; };
+    /* texto ao lado da arte (médio) e embaixo (pequeno) */
+    const info = (L, med) => {
+      if (LK === "not" || LK === "jog") {
+        if (!g) { T(L, "Sem gig marcada", med ? 15 : 12, WH, "b"); return; }
+        if (LK === "jog") { const r = L.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, s && s.live ? "NO AR" : nd === 0 ? hm(s ? s.a : pd(g.at)) : String(nd), med ? 36 : 22, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; if (!(s && s.live) && nd > 0) { const v = r.addStack(); v.layoutVertically(); T(v, nd === 1 ? "DIA" : "DIAS", med ? 10 : 8, AC, "mono"); v.addSpacer(med ? 5 : 3); } }
+        else { const r = L.addStack(); r.bottomAlignContent(); r.spacing = 5; const a = T(r, s ? hm(s.a) : dia(g.at), med ? 34 : 22, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; if (s) { const v = r.addStack(); v.layoutVertically(); T(v, s.night ? "☾ NOITE" : "☀ DIA", med ? 9 : 7.5, AC, "mono"); v.addSpacer(med ? 5 : 3); } }
+        L.addSpacer(med ? 4 : 2); const nm = T(L, g.t, med ? 13.5 : 11, WH, "b"); nm.lineLimit = 1; nm.minimumScaleFactor = 0.7;
+        if (med) { L.addSpacer(3); const d_ = L.addStack(); d_.centerAlignContent(); d_.spacing = 8; rowIcon(d_, "cal", semana(g.at) + ", " + dia(g.at), 9); if (g.ge) rowIcon(d_, "pin", g.ge.n, 9); if (s && !s.live && s.ms < 864e5) { L.addSpacer(4); setCount(L, s, 12); } }
+        else { const x = T(L, (LK === "jog" ? dia(g.at) + " · " : semana(g.at) + " " + dia(g.at) + " · ") + (g.ge ? g.ge.n : ""), 9, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; }
+      } else if (LK === "con") {
+        if (!gs.length) { T(L, "Nenhuma gig com cidade", med ? 13 : 11, WH, "b"); return; }
+        const cities = {}; gs.forEach(x => cities[x.ge.n] = 1); const nc = Object.keys(cities).length;
+        if (med) { bl(L, String(gs.length), gs.length === 1 ? "GIG NO CÉU" : "GIGS NO CÉU", 34); L.addSpacer(4); gs.slice(0, 3).forEach(x => { mg(L, x, 11); L.addSpacer(3); }); }
+        else { const a = T(L, gs.length + (gs.length === 1 ? " gig" : " gigs") + " · " + nc + (nc === 1 ? " cidade" : " cidades"), 11, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const x = T(L, "próxima: " + (gs[0].ge.n) + " · " + dleft(gs[0].at) + "d", 9, MU); x.lineLimit = 1; }
+      } else {
+        const tk = c.tasks || [];
+        if (med) { const r = L.addStack(); r.bottomAlignContent(); r.spacing = 5; T(r, String(tk.length), 34, WH, "h"); const v = r.addStack(); v.layoutVertically(); T(v, tk.length === 1 ? "PENDENTE" : "PENDENTES", 9, AC, "mono"); T(v, (c.tdn || 0) + " FEITA" + (c.tdn === 1 ? "" : "S") + " HOJE", 8, MU2, "mono"); v.addSpacer(5); L.addSpacer(5); if (!tk.length) T(L, "Dia livre, nada pendente", 11.5, MU); tk.slice(0, 3).forEach(t => { taskRow(L, t, 11); L.addSpacer(3); }); if (tk.length > 3) T(L, "+" + (tk.length - 3) + " no app", 8.5, MU2, "mono"); }
+        else { const a = T(L, tk.length ? tk.length + (tk.length === 1 ? " pendente" : " pendentes") : "Dia livre", 12, WH, "b"); a.lineLimit = 1; if (tk[0]) { const x = T(L, tk[0].title, 9, tk[0].due < today() ? RED : MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } }
+      }
+    };
+    if (LK === "sem") {
+      const cs = cues();
+      if (f === "small") { w.setPadding(11, 11, 10, 11); hd(w); w.addSpacer(5); const ww = W - 22, im = w.addImage(rectWave(c, ww, 66)); im.imageSize = new Size(ww, 66); w.addSpacer(4); if (cs.length) cs.slice(0, 2).forEach((x, i) => { cueRow(w, x, i, 9.5); w.addSpacer(2); }); else { const x = T(w, c.next ? "Próxima: " + c.next.t + " · " + dleft(c.next.at) + "d" : "Semana livre", 9.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } w.addSpacer(); }
+      else { w.setPadding(11, 14, 10, 14); const top = w.addStack(); top.centerAlignContent(); hd(top); w.addSpacer(4); const ww = W - 28, hh = cs.length > 1 ? H - 66 : H - 52, im = w.addImage(rectWave(c, ww, hh)); im.imageSize = new Size(ww, hh); w.addSpacer(4); const r = w.addStack(); r.spacing = 14; if (cs.length) cs.slice(0, 2).forEach((x, i) => { const col = r.addStack(); col.size = new Size((ww - 14) / 2, 0); cueRow(col, x, i, 10.5); }); else { const x = T(r, c.next ? "Nada nesta semana · próxima: " + c.next.t + " em " + dleft(c.next.at) + " dias" : "Semana livre", 10.5, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } w.addSpacer(); }
+      staleNote(); return w;
+    }
+    if (LK === "can") {
+      if (f === "small") { w.setPadding(11, 11, 10, 11); hd(w); w.addSpacer(); const ww = W - 22, z = ww / 160, im = w.addImage(rectStub(c, z)); im.imageSize = new Size(ww, 72 * z); w.addSpacer(); if (tr) { const bd = tripBoard(tr), ms = bd - new Date(); const r = w.addStack(); r.centerAlignContent(); r.spacing = 4; T(r, ms > 0 && ms < 864e5 ? "EMB. EM" : "EMB.", 7.5, MU2, "mono"); if (ms > 0 && ms < 864e5) { const d = r.addDate(bd); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(11); d.textColor = AC; d.lineLimit = 1; } else { const x = T(r, semana(tr.at) + " " + dia(tr.at) + " · " + hm(bd), 10.5, AC, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; } } }
+      else { w.setPadding(8, 8, 8, 8); const z = Math.min((W - 16) / 160, (H - 16) / 72), s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(rectStub(c, z)); im.imageSize = new Size(160 * z, 72 * z); s_.addSpacer(); }
+      staleNote(); return w;
+    }
+    if (f === "small") {
+      w.setPadding(10, 11, 9, 11); hd(w); w.addSpacer(3);
+      const A = LK === "not" || LK === "jog" ? H - 96 : H - 74, s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(art(A)); im.imageSize = new Size(A, A); s_.addSpacer();
+      w.addSpacer(2); info(w, false); w.addSpacer();
+    } else {
+      const G = H - 12; w.setPadding(6, 15, 6, 8);
+      const row = w.addStack(); row.centerAlignContent();
+      const L = row.addStack(); L.layoutVertically(); L.size = new Size(W - 23 - G - 6, G - 6); L.addSpacer(4);
+      hd(L); L.addSpacer(); info(L, true); L.addSpacer();
+      row.addSpacer(); const im = row.addImage(art(G)); im.imageSize = new Size(G, G);
+    }
+    staleNote(); return w;
+  }
   if (isSetP(prm)) {
     const g = setGig(c), s = setState(g), cc = g ? Object.assign({}, c, { next: g }) : c;
     w.url = APP + "#gigs";

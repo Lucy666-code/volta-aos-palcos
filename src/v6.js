@@ -281,5 +281,7 @@ var v7_st=v6wst;v6wst=function(){var a=v7_st(),l={};try{l=JSON.parse(lsg("vp-wci
 setTimeout(function(){try{if(navigator.onLine&&gDrv())v7cityPush(false)}catch(e){}},6000);
 /* agenda do Google atualizou (gig nova, mudou de cidade ou de hora): confere o mapa da cidade na hora, sem esperar abrir o app de novo */
 var v7_sy=sync;sync=async function(){var r=await v7_sy.apply(this,arguments);try{if(navigator.onLine&&gDrv())setTimeout(function(){v7cityPush(false)},1500)}catch(e){}return r};
+/* gig apagada, mudada ou criada em qualquer aparelho: depois de cada sincronização confere se o mapa da cidade ainda é da próxima gig (só refaz se mudou) */
+var v7_cs=cloudSync;cloudSync=async function(){var r=await v7_cs.apply(this,arguments);try{if(navigator.onLine&&gDrv()&&!V7C.busy)setTimeout(function(){v7cityPush(false)},3000)}catch(e){}return r};
 var v7_wp=v6wpush;v6wpush=async function(force){await v7_wp.apply(this,arguments);try{await v7cityPush(force)}catch(e){}};
 try{render()}catch(e){}
