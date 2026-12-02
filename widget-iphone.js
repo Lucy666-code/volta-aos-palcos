@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-02 11:20
+// Versão 2026-12-02 11:24
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -907,17 +907,43 @@ function circConst(c, z) {
   P.circ(H, H, R, wc(0.4), false, 0.8);
   return P.img();
 }
-/* 5. JOG DA CDJ: serrilhado, prato, marcador que gira até a gig (volta inteira = 30 dias) e o display com os dias */
+/* dígitos de LCD (7 segmentos), desenhados e centralizados exatos em (cx, cy) */
+const SEG = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg", "h": "fegc", "n": "egc", "O": "abcdef", "-": "g" };
+function segText(P, str, cx, cy, h, col) {
+  const cw = h * 0.52, gap = h * 0.24, lw = h * 0.14, chars = String(str).split("").filter(ch => SEG[ch] !== undefined), tw = chars.length * cw + Math.max(0, chars.length - 1) * gap;
+  let x0 = cx - tw / 2; const y0 = cy - h / 2, m = lw * 0.6;
+  chars.forEach(ch => {
+    const L = x0, R = x0 + cw, T_ = y0, M = y0 + h / 2, B = y0 + h, sg = { a: [L + m, T_, R - m, T_], b: [R, T_ + m, R, M - m], c: [R, M + m, R, B - m], d: [L + m, B, R - m, B], e: [L, M + m, L, B - m], f: [L, T_ + m, L, M - m], g: [L + m, M, R - m, M] };
+    SEG[ch].split("").forEach(k => { const q = sg[k]; P.line(q[0], q[1], q[2], q[3], col, lw); });
+    x0 += cw + gap;
+  });
+}
+/* 5. JOG DA CDJ-3000 (vista de cima): gomos da lateral, anel metálico, prato com sulcos, display redondo com aro de metal.
+   No display: a marca do CUE em cima = a gig; o marcador de posição gira até ela (começa logo depois do CUE com 30+ dias). */
 function circJog(c, z) {
   const S = 70, P = pen(S, S, z), H = S / 2, g = setGig(c), s = setState(g), n = g ? dleft(g.at) : null;
-  for (let d = 0; d < 360; d += 4) { const t = d * RAD; P.line(H + Math.cos(t) * (H - 1), H + Math.sin(t) * (H - 1), H + Math.cos(t) * (H - 5), H + Math.sin(t) * (H - 5), wc(0.55), 0.9); }
-  P.circ(H, H, H - 6, wc(0.8), false, 1.2); P.circ(H, H, H - 9, wc(0.08), true);
-  const f = n == null ? 0 : s && s.live ? 1 : 1 - Math.min(n, 30) / 30, a = -Math.PI / 2 + f * Math.PI * 2;
-  if (f > 0) { const p = new Path(), k = Math.max(2, Math.round(60 * f)); for (let i = 0; i <= k; i++) { const t = -Math.PI / 2 + f * Math.PI * 2 * i / k, pt = new Point(P.X(H + Math.cos(t) * (H - 9)), P.X(H + Math.sin(t) * (H - 9))); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.35)); P.ctx.setLineWidth(P.X(3)); P.ctx.strokePath(); }
-  { const ca = Math.cos(a), sa = Math.sin(a), px_ = -sa, py_ = ca, r1 = H - 7, r2 = H - 19, p = new Path(); [[r1, 2.2], [r1, -2.2], [r2, -1.2], [r2, 1.2]].forEach((q, i) => { const pt = new Point(P.X(H + ca * q[0] + px_ * q[1]), P.X(H + sa * q[0] + py_ * q[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
-  P.circ(H, H, H * 0.42, new Color("#000000", 0.55), true); P.circ(H, H, H * 0.42, wc(0.5), false, 0.8);
-  const big = n == null ? "—" : s && s.live ? "ON" : n === 0 ? hm(s ? s.a : pd(g.at)) : String(n), fs = big.length > 3 ? 9.5 : big.length > 2 ? 12 : 16;
-  P.text(big, H - 20, H - fs * 0.68, 40, fs, Font.heavySystemFont, wc(1), "c");
+  // recesso do painel em volta do jog
+  P.circ(H, H, 34.6, wc(0.06), true); P.circ(H, H, 34.6, wc(0.22), false, 0.5);
+  // gomos da lateral (a pegada do jog)
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); P.line(H + ca * 31.6, H + sa * 31.6, H + ca * 33.4, H + sa * 33.4, wc(0.42 + 0.25 * Math.max(0, -Math.sin(a + 0.8))), 1.5); }
+  // anel metálico do prato: duas tonalidades + brilho em cima à esquerda
+  P.circ(H, H, 30.2, wc(0.85), false, 1.5); P.circ(H, H, 28.8, wc(0.3), false, 0.6);
+  { const p = new Path(); for (let i = 0; i <= 30; i++) { const a = Math.PI * (1.05 + 0.4 * i / 30), pt = new Point(P.X(H + Math.cos(a) * 30.2), P.X(H + Math.sin(a) * 30.2)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setStrokeColor(wc(1)); P.ctx.setLineWidth(P.X(1.6)); P.ctx.strokePath(); }
+  // prato: superfície escura com sulcos finos
+  P.circ(H, H, 28.4, wc(0.07), true);
+  for (let r = 27.4; r > 16.2; r -= 1.15) P.circ(H, H, r, wc(0.05 + (r > 24 ? 0.03 : 0)), false, 0.35);
+  // display redondo do centro: aro de metal duplo + tela
+  P.circ(H, H, 15.4, wc(0.9), false, 1.3); P.circ(H, H, 14.2, wc(0.35), false, 0.5); P.circ(H, H, 13.9, new Color("#000000", 0.6), true);
+  for (let d = 0; d < 360; d += 30) { const a = d * RAD; P.circ(H + Math.cos(a) * 12.1, H + Math.sin(a) * 12.1, 0.35, wc(0.35), true); }
+  // marca do CUE (a gig) no topo do display
+  { const p = new Path(); [[H - 1.8, H - 13.6], [H + 1.8, H - 13.6], [H, H - 11]].forEach((v, i) => { const pt = new Point(P.X(v[0]), P.X(v[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
+  // marcador de posição girando (330° de curso, de 30 dias até o CUE)
+  const f = n == null ? 0 : s && s.live ? 1 : 1 - Math.min(n, 30) / 30, a = (-90 + 15 + f * 330) * RAD;
+  { const p = new Path(); for (let i = 0; i <= 24; i++) { const t = (-90 + 15) * RAD + (a - (-90 + 15) * RAD) * i / 24, pt = new Point(P.X(H + Math.cos(t) * 12.9), P.X(H + Math.sin(t) * 12.9)); if (i) p.addLine(pt); else p.move(pt); } if (f > 0) { P.ctx.addPath(p); P.ctx.setStrokeColor(wc(0.28)); P.ctx.setLineWidth(P.X(1.1)); P.ctx.strokePath(); } }
+  P.line(H + Math.cos(a) * 10.4, H + Math.sin(a) * 10.4, H + Math.cos(a) * 13.5, H + Math.sin(a) * 13.5, wc(1), 1.5);
+  // leitura no display em dígitos de LCD: dias, a hora do set no dia, "On" durante o set
+  const big = n == null ? "-" : s && s.live ? "On" : n === 0 ? (s ? pad(s.a.getHours()) + "h" : "0") : String(Math.min(n, 999));
+  segText(P, big, H, H + 0.6, big.length >= 3 ? 5.6 : 7.6, wc(1));
   return P.img();
 }
 /* 8. WAVEFORM DA SEMANA: a semana como a visão geral da faixa na CDJ; gigs = hot cues, agulha = agora */
