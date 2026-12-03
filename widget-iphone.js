@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 10:16
+// Versão 2026-12-03 10:27
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -656,15 +656,21 @@ function dialFx(base, o) {
     ctx.setFont(Font.boldMonospacedSystemFont(fs)); ctx.setTextColor(wc_(0.95)); ctx.setTextAlignedCenter();
     for (let i = 0; i < t.length; i++) { const a = a0 + i * step, x = H + Math.cos(a) * r, y = H + Math.sin(a) * r; ctx.drawTextInRect(t[i], new Rect(x - fs, y - fs * 0.62, fs * 2, fs * 1.4)); }
   }
+  // estilo A · Vidro (03/12, aprovado): faixa escura embaixo pro número + aro fino; sem marcador do norte
+  if (o.big) {
+    const y0 = S * 0.56;
+    for (let y = y0; y < H + Rc; y += 1.2 * W) { const dy = y - H, hw = Math.sqrt(Math.max(0, Rc * Rc - dy * dy)); if (hw <= 0) continue; const t = (y - y0) / (S * 0.2); ctx.setStrokeColor(bk(Math.min(0.88, t * t * 0.88))); ctx.setLineWidth(1.4 * W); const p = new Path(); p.move(new Point(H - hw, y)); p.addLine(new Point(H + hw, y)); ctx.addPath(p); ctx.strokePath(); }
+    ctx.setStrokeColor(wc_(0.6)); ctx.setLineWidth(2.6 * W); ctx.strokeEllipse(new Rect(H - Rc + 1.3 * W, H - Rc + 1.3 * W, (Rc - 1.3 * W) * 2, (Rc - 1.3 * W) * 2));
+  }
   // marcador do norte (triângulo no aro)
-  { const p = new Path(), y0 = H - Rc - 0.5 * W; p.move(new Point(H, y0 + 7 * W)); p.addLine(new Point(H - 4 * W, y0)); p.addLine(new Point(H + 4 * W, y0)); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); }
+  if (!o.big) { const p = new Path(), y0 = H - Rc - 0.5 * W; p.move(new Point(H, y0 + 7 * W)); p.addLine(new Point(H - 4 * W, y0)); p.addLine(new Point(H + 4 * W, y0)); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); }
   // leitura embaixo: número grande + unidade, sobre uma sombra macia
   if (o.big) {
-    const y = S * 0.64 + (o.dy || 0) * W, ic = o.icon ? 14 * W : 0, bf = 19 * W;
+    const bf = (String(o.big).length > 3 ? 23 : 29) * W, y = S * 0.795 - bf * 0.62, ic = o.icon ? 17 * W : 0;
     // sem sombra escura atrás do número (pedido do Nicolas)
     ctx.setTextAlignedCenter(); ctx.setFont(Font.heavySystemFont(bf)); ctx.setTextColor(wc_(1)); ctx.drawTextInRect(o.big, new Rect(ic / 2, y, S, bf * 1.2));
     if (o.icon) {
-      const bw = String(o.big).length * bf * 0.6, ix = H - bw / 2 - 4 * W, iy = y + bf * 0.62;
+      const bw = String(o.big).length * bf * 0.6, ix = H - bw / 2 - S / 144 * 4, iy = y + bf * 0.6, W = S / 144 * 1.25;
       if (o.icon === "moon") { // meia-lua de verdade: arco de fora + arco de dentro (sem bolinha preta por cima)
         const p = new Path(), pts = crescent(6 * W, 3.2 * W, -2.4 * W, 5.4 * W); pts.forEach((q, i) => { const pt = new Point(ix + q[0], iy + q[1]); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); }
       else if (o.icon === "sun") { circ(ix, iy, 3.6 * W, wc_(1)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, p = new Path(); p.move(new Point(ix + Math.cos(a) * 5.4 * W, iy + Math.sin(a) * 5.4 * W)); p.addLine(new Point(ix + Math.cos(a) * 7.6 * W, iy + Math.sin(a) * 7.6 * W)); ctx.addPath(p); ctx.setStrokeColor(wc_(1)); ctx.setLineWidth(1.4 * W); ctx.strokePath(); } }
@@ -1186,25 +1192,16 @@ function zoomBig(c, lv, ap) {
   return { big: ap.t1 || "—", cap: ap.t2 || "" };
 }
 function zoomCirc(c, lv, z) {
-  const P = pen(70, 70), ap = z.ap, nx = c && c.next, M = Font.heavySystemFont; P.ctx.drawImageInRect(z.img, new Rect(0, 0, P.X(70), P.X(70)));
-  let t = "", ic = "";
-  if (lv === "mundo") t = nx ? String(dleft(nx.at)) : "—"; else if (lv === "cont") { t = ap.t1 || "1"; ic = "pin"; } else if (lv === "pais") t = ap.t1 || "—";
-  else if (lv === "reg") { const k_ = parseInt(String(ap.t1 || "").replace(/\D/g, "")); if (k_) { t = flyTime(k_); ic = "plane"; } else t = nx ? dleft(nx.at) + "d" : "—"; } else { t = nx && nx.at.length >= 16 ? hora(nx.at) : "—"; ic = nx && pd(nx.at).getHours() >= 18 || nx && pd(nx.at).getHours() < 6 ? "moon" : "sun"; }
-  const fs = t.length > 3 ? 11.5 : 13, tw = t.length * fs * 0.6, icw = ic ? 11 : 0, x0 = 35 - (tw + icw) / 2, y = 51;
-  [[-.7, 0], [.7, 0], [0, -.7], [0, .7], [-.5, -.5], [.5, .5], [-.5, .5], [.5, -.5]].forEach(o => P.text(t, x0 + icw + o[0], y + o[1], tw + 8, fs, M, new Color("#000000", 0.45)));
-  P.text(t, x0 + icw, y, tw + 8, fs, M, wc(1));
-  const cy = y + fs * 0.68;
-  if (ic === "pin") { P.circ(x0 + 4, cy - 2, 3.2, wc(1), true); const p = new Path(); p.move(new Point(P.X(x0 + 1.2), P.X(cy - 1))); p.addLine(new Point(P.X(x0 + 6.8), P.X(cy - 1))); p.addLine(new Point(P.X(x0 + 4), P.X(cy + 4))); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); P.circ(x0 + 4, cy - 2, 1.2, new Color("#000000", 1), true); }
-  else if (ic === "plane") planeAt(P, x0 + 4, cy, 5, 0, wc(1));
-  else if (ic === "moon") { const p = new Path(), pts = crescent(4.2, 2, -1.6, 3.8); pts.forEach((q, i) => { const pt = new Point(P.X(x0 + 4 + q[0]), P.X(cy + q[1])); if (i) p.addLine(pt); else p.move(pt); }); p.closeSubpath(); P.ctx.addPath(p); P.ctx.setFillColor(wc(1)); P.ctx.fillPath(); }
-  else if (ic === "sun") { P.circ(x0 + 4, cy, 2.4, wc(1), true); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; P.line(x0 + 4 + Math.cos(a) * 3.6, cy + Math.sin(a) * 3.6, x0 + 4 + Math.cos(a) * 5, cy + Math.sin(a) * 5, wc(1), 0.8); } }
-  return P.img();
+  const ap = z.ap, nx = c && c.next; let t = "", ic = "";
+  if (lv === "mundo") t = nx ? (dleft(nx.at) === 0 ? "HOJE" : String(dleft(nx.at))) : "—"; else if (lv === "cont") { t = ap.t1 || "1"; ic = "pin"; } else if (lv === "pais") t = ap.t1 || "—";
+  else if (lv === "reg") { const k_ = parseInt(String(ap.t1 || "").replace(/\D/g, "")); if (k_) { t = flyTime(k_); ic = "plane"; } else t = nx ? dleft(nx.at) + "d" : "—"; } else { t = nx && nx.at.length >= 16 ? hora(nx.at) : "—"; ic = nx && nx.at.length >= 16 ? (pd(nx.at).getHours() >= 18 || pd(nx.at).getHours() < 6 ? "moon" : "sun") : ""; }
+  return dialFx(z.img, { pt: 70, big: String(t).toUpperCase(), icon: ic || undefined });
 }
 function zoomWidget(c, fam, prm, stale) {
   const lv = zLv(prm), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
-  if (k === "C") { w.addAccessoryWidgetBackground = false; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
+  if (k === "C") { w.addAccessoryWidgetBackground = true; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
   bgCard(w); const wh = famWH(fam), W = wh[0], H = wh[1];
   const head = (st, fsT) => { const h_ = st.addStack(); h_.centerAlignContent(); h_.spacing = 4; const i_ = h_.addImage(icon(lv === "cid" ? "pin" : "radar", 8, 0.95, c.ac)); i_.imageSize = new Size(8, 8); const t = T(h_, ap.n || "", fsT, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; h_.addSpacer(4); const al = T(h_, ap.alt || "", fsT * 0.82, MU2, "mono"); al.lineLimit = 1; al.minimumScaleFactor = 0.7; return h_; };
   const bigRow = (st, fs, capFs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 4; const a = T(r, b.big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (b.cap) { const v = r.addStack(); v.layoutVertically(); const x = T(v, b.cap, capFs, MU, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; v.addSpacer(fs * 0.12); } return r; };
@@ -1293,14 +1290,14 @@ function build(c, fam, stale, img) {
   }
   const prm = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase();
   if (fam === "accessoryCircular" && /voo/.test(prm)) {
-    w.addAccessoryWidgetBackground = false; const tr = c && c.trip;
+    w.addAccessoryWidgetBackground = true; const tr = c && c.trip;
     const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer();
     if (tr) { v.addImage(flightDial(c, tr)).imageSize = new Size(70, 70); }
     else { const a = v.addText("✈"); a.font = Font.heavySystemFont(20); const b = v.addText("sem voo"); b.font = Font.systemFont(9); }
     v.addSpacer(); s.addSpacer(); return w;
   }
   if (fam === "accessoryCircular" && /contin|noite|cidade/.test(prm)) {
-    w.addAccessoryWidgetBackground = false;
+    w.addAccessoryWidgetBackground = true;
     const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(/noite|cidade/.test(prm) ? circCity(c) : circCont(c)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
   }
@@ -1310,7 +1307,7 @@ function build(c, fam, stale, img) {
     return w;
   }
   if (fam === "accessoryCircular") {
-    w.addAccessoryWidgetBackground = false;
+    w.addAccessoryWidgetBackground = true;
     const n = c && c.next ? dleft(c.next.at) : null, s = w.addStack(); s.addSpacer();
     const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(circGlobe(c)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer();
     return w;
