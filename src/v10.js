@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 26, dq: {} };
+var V10 = { v: 28, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -55,7 +55,7 @@ v9push = async function (force) {
       var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
       if (part == "l") { var zl = v10zL(lv); V10.LS = 2; try { ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); } finally { V10.LS = 1; } /* 432 px: nítido até nos círculos maiores */ ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
       else { var K, Q; if (lv == "mundo" || lv == "cont" || lv == "pais") { /* estilo C (linhas), altíssima definição, variação 2 com pontinhos menores (aprovado) */ V10.NF = 1; V10.DET = { st: 4.6, r: .4, a: .58, grow: 1 }; try { V10.LS = 640 / 216; K = v10lockArt(lv, T, data); await v10tick(); V10.LS = 1040 / 216; Q = v10lockArt(lv, T, data); } finally { V10.LS = 1; V10.NF = 0; V10.DET = 0; } } else { var cx_ = lv == "cid" ? { max: 1 } : {}; K = v9lens(lv, 160, Object.assign({ K: 4, few: 1, ng: 1 }, cx_), T, data); await v10tick(); Q = v9lens(lv, 260, Object.assign({ K: 4, ng: 1 }, cx_), T, data); } /* ng: sem luz no oceano, atmosfera e reflexo (viravam névoa no Transparente) */ K = v10cut(K); Q = v10cut(Q);
-        if (lv == "cid") { /* versão da noite (janelas acesas); o widget troca sozinho das 18h às 6h */ await v10tick(); var KN = v9lens(lv, 160, { K: 4, few: 1, ng: 1, max: 1, night: 1 }, T, data); await v10tick(); var QN = v9lens(lv, 260, { K: 4, ng: 1, max: 1, night: 1 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.KN = KN; ar.QN = QN; } else { ar.AN = v10hyb(KN); ar.BN = v10hyb(QN); } var dlN = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JMN = v10jogArt("M", QN, lv, dlN); ar.JSN = v10jogArt("S", KN, lv, dlN); } if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
+        if (lv == "cid") { /* versão da noite (janelas acesas); o widget troca sozinho das 18h às 6h */ await v10tick(); var KN = v9lens(lv, 160, { K: 4, few: 1, ng: 1, max: 1, night: 1 }, T, data); await v10tick(); var QN = v9lens(lv, 260, { K: 4, ng: 1, max: 1, night: 1 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.KN = KN; ar.QN = QN; } else { ar.AN = v10hyb(KN); ar.BN = v10hyb(QN); } var dlN = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JMN = v10jogArt("M", QN, lv, dlN); ar.JSN = v10jogArt("S", KN, lv, dlN); ar.JMCN = v10jogArt("M", QN, lv, dlN, false, 1); ar.JSCN = v10jogArt("S", KN, lv, dlN, false, 1); } if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); ar.JMC = v10jogArt("M", Q, lv, dl, false, 1); ar.JSC = v10jogArt("S", K, lv, dl, false, 1); }
       await v10tick(); if (V9.run !== run) throw { code: "parou" };
       /* envia as imagens desta parte ao mesmo tempo; a marca h entra só depois que a imagem subiu inteira */
       await Promise.all(Object.keys(ar).map(async function (k) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), n = nm(lv, k), id = ids[n];
@@ -142,7 +142,7 @@ try { render(); } catch (e) { }
    Médio (338×158) e pequeno (158×158): fundo = a própria vista ampliada, girando e desfocada (escura), jog (prato com covinhas + display com
    ponteiro/CUE/SLIP/VINYL/SYNC/MASTER) e o globo no centro. Tudo numa imagem; o widget escreve o texto por cima. */
 var V10J = { BG: .115, M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 158, cx: 79, cy: 75, r: 52 }, N: { mundo: "MUNDO", cont: "CONTINENTE", pais: "PAÍS", reg: "REGIÃO", cid: "CIDADE" } };
-function v10jogArt(sz, lens, lv, days, flip) { var G = V10J[sz], K = 4, /* 4x: cobre o maior iPhone (430 pt × 3) com sobra */ c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
+function v10jogArt(sz, lens, lv, days, flip, cut) { var G = V10J[sz], K = 4, /* 4x: cobre o maior iPhone (430 pt × 3) com sobra */ c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
   var cx = flip ? G.w - G.cx : G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
   /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
   var ox = sz == "M" ? G.w * (flip ? .8 : .2) : G.w * .4, oy = G.h / 2, Z = 4.3, /* 3 + 4: fundo maior, mais contraste, puxado pra esquerda pra preencher atrás do texto */ s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
@@ -176,9 +176,13 @@ function v10jogArt(sz, lens, lv, days, flip) { var G = V10J[sz], K = 4, /* 4x: c
   /* 3. o globo/mapa no centro (por cima do jog) */
   x.beginPath(); x.arc(cx, cy, r + .5, 0, 7); x.fillStyle = "#000"; x.fill(); /* nada do fundo aparece através do globo */
   x.drawImage(lens, cx - r, cy - r, r * 2, r * 2);
+  if (cut) { /* versão pra texto nativo (nítido): some suave onde o iPhone escreve o texto */ x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "destination-out"; var CW = c.width, CH = c.height;
+    if (sz == "M") { var gm = x.createLinearGradient(CW * .54, 0, CW * .64, 0); gm.addColorStop(0, "#000"); gm.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gm; x.fillRect(0, 0, CW * .64, CH); }
+    else { var gt = x.createLinearGradient(0, CH * .13, 0, CH * .19); gt.addColorStop(0, "#000"); gt.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gt; x.fillRect(0, 0, CW, CH * .19); var gb = x.createLinearGradient(0, CH * .76, 0, CH * .82); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "#000"); x.fillStyle = gb; x.fillRect(0, CH * .76, CW, CH * .24); }
+    x.restore(); }
   return v10hyb(c); }
 /* a Tela de Início também recebe as artes do jog (JM médio, JS pequeno) */
-var v10_kinds = v10kinds; v10kinds = function (part) { var k = v10_kinds(part); return part == "h" ? k.concat(["JM", "JS"]) : k; };
+var v10_kinds = v10kinds; v10kinds = function (part) { var k = v10_kinds(part); return part == "h" ? k.concat(["JM", "JS", "JMC", "JSC"]) : k; };
 
 /* ================= V10 · Tela Bloqueada em LINHAS (legível): nada de área branca sólida =================
    O iPhone pinta a Bloqueada de branco: área cheia vira bloco estourado e área escura vira véu. Então só linhas e pontinhos:
