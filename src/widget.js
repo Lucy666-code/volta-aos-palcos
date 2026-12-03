@@ -1201,7 +1201,7 @@ function zoomCirc(c, lv, z) {
 /* ===== JOG DA CDJ-3000 (Tela de Início, médio e pequeno): arte pronta do app + texto escrito na resolução da tela ===== */
 const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 52 / 158 } };
 function jogWidget(c, fam, art, o) {
-  const wh = famWH(fam), OV = 6, W = wh[0] + OV * 2, H = wh[1] + OV * 2, P = pen(W, H), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
+  const wh = famWH(fam), OV = 6, W = wh[0] + OV * 2, H = wh[1] + OV * 2, P = pen(W, H, 1.6), M = Font.boldMonospacedSystemFont /* 1.6× a tela (~4,8x): o iPhone reduz a imagem pra caber e assim não amolece o texto */, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
   const g = o.flip ? Object.assign({}, JG[fam], { cx: 1 - JG[fam].cx }) : JG[fam]; if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
   const ac = c.ac || "#3dff8f", ix = o.flip && fam === "medium" ? W - OV - 160 : (fam === "medium" ? 13 : 10) + OV, iy = (fam === "medium" ? 12 : 10) + OV; /* flip: globo à esquerda, textos à direita */
