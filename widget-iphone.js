@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 11:04
+// Versão 2026-12-03 11:17
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -659,7 +659,7 @@ function dialFx(base, o) {
   // estilo A · Vidro (03/12, aprovado): faixa escura embaixo pro número + aro fino; sem marcador do norte
   if (o.big) {
     const y0 = S * 0.56;
-    for (let y = y0 + S * 0.06; y < S; y += 1.2 * W) { const dy = y - H, hw = Math.sqrt(Math.max(0, H * H - dy * dy)); if (hw <= 0) continue; const t = (y - y0 - S * 0.06) / (S * 0.18); ctx.setStrokeColor(bk(Math.min(0.62, t * t * 0.62))); ctx.setLineWidth(1.4 * W); const p = new Path(); p.move(new Point(H - hw, y)); p.addLine(new Point(H + hw, y)); ctx.addPath(p); ctx.strokePath(); }
+    if (false) for (let y = y0 + S * 0.06; y < S; y += 1.2 * W) { const dy = y - H, hw = Math.sqrt(Math.max(0, H * H - dy * dy)); if (hw <= 0) continue; const t = (y - y0 - S * 0.06) / (S * 0.18); ctx.setStrokeColor(bk(Math.min(0.62, t * t * 0.62))); ctx.setLineWidth(1.4 * W); const p = new Path(); p.move(new Point(H - hw, y)); p.addLine(new Point(H + hw, y)); ctx.addPath(p); ctx.strokePath(); }
   }
   // marcador do norte (triângulo no aro)
   if (!o.big) { const p = new Path(), y0 = H - Rc - 0.5 * W; p.move(new Point(H, y0 + 7 * W)); p.addLine(new Point(H - 4 * W, y0)); p.addLine(new Point(H + 4 * W, y0)); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(wc_(1)); ctx.fillPath(); }
