@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 14, dq: {} };
+var V10 = { v: 15, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -38,7 +38,7 @@ function v10kinds(part) { return part == "l" ? ["C"] : (S.cfg.zoom || {}).hs == 
 v9push = async function (force) {
   if (V9.busy && Date.now() - (V9.bt || 0) < 4 * 6e4) { if (force) { V9.again = 1; toast("Atualizo o zoom assim que terminar o desenho atual"); } return; }
   V9.busy = 1; V9.bt = Date.now(); var run = V9.run = (V9.run || 0) + 1, key = "", say = function (t) { var e = $("v6wst"); if (e) e.textContent = t; };
-  try { var T = await v9target(); if (!T) return; var tx = v9texts(T), H = { h: {}, l: {} }; V9.LV.forEach(function (lv) { H.h[lv] = v10hh(T, lv); H.l[lv] = v10hl(T, lv); }); key = JSON.stringify(H);
+  try { var T = await v9target(); if (!T) return; var tx = v9texts(T), H = { h: {}, l: {} }; V9.LV.forEach(function (lv) { H.h[lv] = v10hh(T, lv); H.l[lv] = v10hl(T, lv); }); var VT0 = v10trip(T), vh0 = VT0 ? v10h(JSON.stringify([T.g, T.A && T.A.n, VT0.at, VT0.arr || "", V10.v, "voo"])) : null; key = JSON.stringify(H) + (vh0 || "");
     var lf = {}; try { lf = JSON.parse(lsg("vp-v9-f") || "{}"); } catch (e) { }
     if (!force && lsg("vp-v9") == key) return; if (!force && lf.k == key && Date.now() - (lf.t || 0) < 45 * 6e4) return; if (!force && !(lsg("vp-widget-on") || S.cfg.wdg)) return; if (!navigator.onLine) return;
     var tk = await gTokA(); if (!tk || !gDrv()) throw { code: "auth" };
@@ -48,7 +48,8 @@ v9push = async function (force) {
     /* qualidade que já está no Drive pra esta parte (-1 = falta ou está velha) */
     var have = function (lv, part) { var q = 9; v10kinds(part).forEach(function (k) { var a = aps[nm(lv, k)]; q = Math.min(q, a && a.h == H[part][lv] ? +(a.q || 0) : -1); }); return q; }, want = { mundo: 0, cont: 0, pais: 0, reg: 2, cid: 2 };
     var todo = []; V9.LV.forEach(function (lv) { ["l", "h"].forEach(function (pt) { if (have(lv, pt) < want[lv]) todo.push([lv, pt]); }); });
-    if (!todo.length) { try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets já está em dia"); return; }
+    var vneed = !!(VT0 && T.A && (aps["volta-aos-palcos-z-voo-C.png"] || {}).h != vh0);
+    if (!todo.length && !vneed) { try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets já está em dia"); return; }
     await v9borders();
     var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
       var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
@@ -71,6 +72,13 @@ v9push = async function (force) {
         var a = aps[nm(lv, v10kinds(pt)[0])], same = a && a.at == String(T.at).slice(0, 16) && a.la == T.g.la.toFixed(4) && a.lo == T.g.lo.toFixed(4) && a.v == String(V9.v);
         if (same && +(a.q || 0) > q) continue; if (have(lv, pt) >= q) continue; }
       await up(lv, pt, data, q); }
+    /* VOO da Tela Bloqueada: mesmo modelo da Tela de Início, em linhas, com a duração real do voo embaixo */
+    try { var VT = v10trip(T), vh = VT ? v10h(JSON.stringify([T.g, T.A && T.A.n, VT.at, VT.arr || "", V10.v, "voo"])) : null, vn = "volta-aos-palcos-z-voo-C.png";
+      if (VT && T.A && (aps[vn] || {}).h != vh) { say("Desenhando o voo da Tela Bloqueada…"); await v10tick(); if (!osm.reg) osm.reg = await v9osmReg(T.g).catch(function () { return null; });
+        var vc = v10lockVoo(T, { reg: osm.reg || {} }), vb = await new Promise(function (r) { vc.toBlob(r, "image/png"); }), vap = { t1: v10dur(VT), at: String(VT.at).slice(0, 16), v: String(V9.v) }, vid = ids[vn];
+        if (!vid) { var vcr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: vn, parents: ["appDataFolder"], mimeType: "image/png", appProperties: vap }) })).json(); vid = vcr.id; }
+        else await dApi("https://www.googleapis.com/drive/v3/files/" + vid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, vap, { h: null }) }) });
+        if (vid) { await dApi("https://www.googleapis.com/upload/drive/v3/files/" + vid + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "image/png" }, body: vb }); await dApi("https://www.googleapis.com/drive/v3/files/" + vid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { h: vh } }) }); } } } catch (e) { }
     if (miss.length) { try { localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now(), osm: 1 })); } catch (e) { } if (force) toast("Zoom atualizado. " + (miss[0] == "reg" ? "As estradas da região" : "Os prédios da cidade") + " chegam na próxima tentativa (servidor de mapas lento)"); return; }
     try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); localStorage.removeItem("vp-v9-stop"); } catch (e) { } if (force) toast("Zoom dos widgets atualizado");
   } catch (e) { if (e && e.code == "parou") return; try { if (key) localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now() })); } catch (x) { } if (force) toast("Não consegui atualizar o zoom dos widgets (" + (e && (e.code || e.s || e.message) || "rede") + ")", "err"); }
@@ -130,11 +138,11 @@ var V10J = { M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 15
 function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 3, c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
   var cx = G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
   /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
-  var ox = sz == "M" ? G.w * .36 : G.w * .5, oy = G.h / 2, Z = 2.9, s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
-  for (var k = -7; k <= 7; k++) { tq.save(); tq.translate(ox, oy); tq.rotate(k * .042); tq.translate(-ox, -oy); tq.filter = "blur(" + (9 / 3 * K) + "px) brightness(.78) contrast(1.15)"; tq.drawImage(lens, ox - s2 / 2, oy - s2 / 2, s2, s2); tq.restore(); }
-  tq.globalAlpha = 1; tq.filter = "none"; tq.globalCompositeOperation = "destination-in"; var g = tq.createLinearGradient(0, 0, G.w * .62, 0); g.addColorStop(0, "rgba(0,0,0,.15)"); g.addColorStop(1, "#000"); tq.fillStyle = g; tq.fillRect(0, 0, G.w, G.h);
+  var ox = sz == "M" ? G.w * .2 : G.w * .4, oy = G.h / 2, Z = 4.3, /* 3 + 4: fundo maior, mais contraste, puxado pra esquerda pra preencher atrás do texto */ s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
+  for (var k = -7; k <= 7; k++) { tq.save(); tq.translate(ox, oy); tq.rotate(k * .042); tq.translate(-ox, -oy); tq.filter = "blur(" + (9 / 3 * K) + "px) brightness(.95) contrast(1.7)"; tq.drawImage(lens, ox - s2 / 2, oy - s2 / 2, s2, s2); tq.restore(); }
+  tq.globalAlpha = 1; tq.filter = "none"; tq.globalCompositeOperation = "destination-in"; var g = tq.createLinearGradient(0, 0, G.w * .62, 0); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "#000"); tq.fillStyle = g; tq.fillRect(0, 0, G.w, G.h);
   var gr = tq.createRadialGradient(ox, oy, 0, ox, oy, G.w * .7); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); tq.fillStyle = gr; tq.fillRect(0, 0, G.w, G.h);
-  x.save(); x.globalAlpha = .7; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
+  x.save(); x.globalAlpha = .8; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
   /* 2. jog (medidas do manual, p.14 e p.26), em escala do esboço: r de referência 217 */
   x.save(); x.translate(cx, cy); var f = r / 217; x.scale(f, f); var R0 = 217, big = sz == "M";
   var arc = function (rr, a0, a1, a, lw) { x.beginPath(); x.arc(0, 0, rr, a0, a1); x.strokeStyle = W(a); x.lineWidth = lw; x.stroke(); };
@@ -194,3 +202,52 @@ function v10lockArt(lv, T, OSM) { var N = 216, c = document.createElement("canva
   /* alvo: anel + ponto */ var pm = lv == "cid" ? { x: H, y: H, z: 1 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); }
   /* embaixo some suave: o número fica limpo */ x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .58, 0, N * .9); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .58, N, N * .42); x.globalCompositeOperation = "source-over";
   return c; }
+
+/* ================= V10 · VOO na Tela Bloqueada no MESMO MODELO da Tela de Início (globo do voo), em linhas =================
+   moldura justa na rota, terra em pontinhos, litoral, rota em arco levantado com o avião no meio, partida = anel, chegada = mira, etiquetas IATA */
+function v10lockVoo(T, o) { o = o || {}; var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), H = N / 2; x.lineCap = "round"; x.lineJoin = "round";
+  var A = T.A, B = T.g; if (!A || !B) return null; var dg = v8gd(A, B), m = v8mid([A, B]), deg = Math.max(2.5, dg * (o.k || .9) + .8), la0 = m.la - deg * .3, lo0 = m.lo, R = H / Math.sin(deg * D), G = v8ortho(la0, lo0, R, H, H);
+  var Wc = function (a) { return "rgba(255,255,255," + a + ")"; }, inC = function (p) { return Math.hypot(p.x - H, p.y - H) < H - .5; };
+  var line = function (pts, ll) { x.beginPath(); var pen = false; pts.forEach(function (q) { var p = ll ? G.P(q[0], q[1]) : G.P(q[1], q[0]); if (p.z > .02 && inC(p)) { pen ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); pen = true; } else pen = false; }); };
+  x.save(); x.beginPath(); x.arc(H, H, H, 0, 7); x.clip();
+  var gs = deg >= 20 ? 5 : deg >= 6 ? 2 : 1, ext = deg * 2.4, k; for (k = Math.ceil((lo0 - ext) / gs) * gs; k <= lo0 + ext; k += gs) { var L = []; for (var a = la0 - ext; a <= la0 + ext; a += gs / 8) L.push([a, k]); line(L, 1); x.strokeStyle = Wc(.18); x.lineWidth = 1; x.stroke(); }
+  for (k = Math.ceil((la0 - ext) / gs) * gs; k <= la0 + ext; k += gs) { var L2 = []; for (var b = lo0 - ext; b <= lo0 + ext; b += gs / 8) L2.push([k, b]); line(L2, 1); x.strokeStyle = Wc(.18); x.lineWidth = 1; x.stroke(); }
+  var span = Math.min(85, deg * 1.7), RG = v8region(la0, lo0, span, span * 2 / 300); for (var y = 0; y < N; y += 6) for (var xx = ((y / 6) % 2 ? 3 : 0); xx < N; xx += 6) { var q = G.I(xx, y); if (!q || !RG.land(q[0], q[1])) continue; x.beginPath(); x.arc(xx, y, 1.15, 0, 7); x.fillStyle = Wc(.55); x.fill(); }
+  var Bd = V9.B || { est: [] }; x.setLineDash(o.reg ? [] : [3, 4]); Bd.est.forEach(function (l) { line(l); if (o.reg) { /* divisa bem marcada: vão escuro dos lados + linha firme */ x.save(); x.globalCompositeOperation = "destination-out"; x.strokeStyle = "#000"; x.lineWidth = 5; x.stroke(); x.restore(); x.strokeStyle = Wc(.82); x.lineWidth = 1.9; x.stroke(); } else { x.strokeStyle = Wc(.35); x.lineWidth = 1; x.stroke(); } }); x.setLineDash([]);
+  if (o.reg) (Bd.pais || []).forEach(function (l) { line(l); x.save(); x.globalCompositeOperation = "destination-out"; x.strokeStyle = "#000"; x.lineWidth = 6; x.stroke(); x.restore(); x.strokeStyle = Wc(.9); x.lineWidth = 2.3; x.stroke(); });
+  v8polys().forEach(function (pts) { line(pts); x.strokeStyle = Wc(.95); x.lineWidth = 2.2; x.stroke(); });
+  /* rodovias principais (opcional): somem suave onde os dados acabam, sem corte reto */ if (o.roads && o.reg && o.reg.road) { var rl = document.createElement("canvas"); rl.width = rl.height = N; var rx = rl.getContext("2d"), sv = x; x = rx; x.lineCap = "round"; o.reg.road.filter(function (r) { return r[0] >= 3; }).forEach(function (r) { line(r[1]); x.strokeStyle = Wc(.5); x.lineWidth = 1.3; x.stroke(); }); x = sv;
+    var pc = G.P(B.la, B.lo), fr = rx.createRadialGradient(pc.x, pc.y, N * .12, pc.x, pc.y, N * .42); fr.addColorStop(0, "#000"); fr.addColorStop(1, "rgba(0,0,0,0)"); rx.globalCompositeOperation = "destination-in"; rx.fillStyle = fr; rx.fillRect(0, 0, N, N); x.drawImage(rl, 0, 0); }
+  x.restore();
+  /* rota: arco levantado de lado (como na Tela de Início) */
+  var pa = G.P(A.la, A.lo), pb = G.P(B.la, B.lo), Lr = Math.hypot(pb.x - pa.x, pb.y - pa.y) || 1, nx = -(pb.y - pa.y) / Lr, ny = (pb.x - pa.x) / Lr, sg = nx > 0 ? 1 : -1, lift = Lr * .28;
+  var cv = function (t) { return { x: pa.x + (pb.x - pa.x) * t + nx * sg * lift * Math.sin(Math.PI * t), y: pa.y + (pb.y - pa.y) * t + ny * sg * lift * Math.sin(Math.PI * t) }; };
+  x.setLineDash([2, 6]); x.beginPath(); x.moveTo(pa.x, pa.y); x.lineTo(pb.x, pb.y); x.strokeStyle = Wc(.4); x.lineWidth = 1.4; x.stroke();
+  x.setLineDash([7, 5]); x.beginPath(); for (var t = 0; t <= 1.0001; t += .02) { var p = cv(t); t ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); } x.strokeStyle = Wc(1); x.lineWidth = 2.6; x.stroke(); x.setLineDash([]);
+  /* partida = anel · chegada = mira */
+  x.beginPath(); x.arc(pa.x, pa.y, 6, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke();
+  [10, 16].forEach(function (r, i) { x.beginPath(); x.arc(pb.x, pb.y, r, 0, 7); x.strokeStyle = Wc(i ? .5 : 1); x.lineWidth = 2; x.stroke(); }); x.beginPath(); x.arc(pb.x, pb.y, 3.6, 0, 7); x.fillStyle = Wc(1); x.fill();
+  [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (v) { x.beginPath(); x.moveTo(pb.x + v[0] * 19, pb.y + v[1] * 19); x.lineTo(pb.x + v[0] * 26, pb.y + v[1] * 26); x.strokeStyle = Wc(1); x.lineWidth = 2; x.stroke(); });
+  /* avião no meio do arco, num círculo (igual à Tela de Início) */
+  var pm = cv(.5), p2 = cv(.53), ang = Math.atan2(p2.y - pm.y, p2.x - pm.x); x.save(); x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(pm.x, pm.y, 15, 0, 7); x.fill(); x.restore();
+  x.beginPath(); x.arc(pm.x, pm.y, 14, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.save(); x.translate(pm.x, pm.y); x.rotate(ang); x.fillStyle = Wc(1); x.beginPath();
+  x.moveTo(9, 0); x.lineTo(2, -1.6); x.lineTo(-2, -8); x.lineTo(-4.5, -8); x.lineTo(-2, -1.6); x.lineTo(-6.5, -1.4); x.lineTo(-8.5, -4); x.lineTo(-10, -4); x.lineTo(-9, 0); x.lineTo(-10, 4); x.lineTo(-8.5, 4); x.lineTo(-6.5, 1.4); x.lineTo(-2, 1.6); x.lineTo(-4.5, 8); x.lineTo(-2, 8); x.lineTo(2, 1.6); x.closePath(); x.fill(); x.restore();
+  var RECT = []; var drawUF = function () { if (!o.reg) return; x.font = "800 15px -apple-system,Helvetica"; x.textAlign = "center"; x.textBaseline = "middle"; (Array.isArray(V9UF) ? V9UF : String(V9UF).split("|").map(function (q) { return q.split(";"); })).forEach(function (a_) { var p = G.P(+a_[1], +a_[2]); if (!(p.z > 0 && Math.hypot(p.x - H, p.y - H) < H - 14 && p.y < N * .64)) return;
+    var r = [p.x - 14, p.y - 10, 28, 20]; if (RECT.some(function (q) { return r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1]; })) return; RECT.push(r); x.save(); x.globalCompositeOperation = "destination-out"; x.fillRect(r[0], r[1], r[2], r[3]); x.restore(); x.fillStyle = Wc(.85); x.fillText(a_[0], p.x, p.y + 1); }); };
+  /* etiquetas IATA (pílula vazada) */
+  if (o.labels !== false) [[pa, pb, (V5IATA[nz(A.n || "")] || String(A.n || "").slice(0, 3)).toUpperCase()], [pb, pa, (V5IATA[nz(T.cy && T.cy.n || "")] || "").toUpperCase()]].forEach(function (e) { if (!e[2]) return; var P = e[0], Q = e[1], ux = P.x - Q.x, uy = P.y - Q.y, l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; x.font = "800 17px -apple-system,Helvetica"; var tw = x.measureText(e[2]).width + 12, lx = P.x + ux * 20 + (ux >= 0 ? 4 : -tw - 4), ly = P.y + uy * 20 - 11;
+    lx = Math.max(16, Math.min(N - 16 - tw, lx)); ly = Math.max(14, Math.min(N * .55, ly)); for (var it_ = 0; it_ < 12; it_++) { var far_ = 0; [[lx, ly], [lx + tw, ly], [lx, ly + 22], [lx + tw, ly + 22]].forEach(function (q) { far_ = Math.max(far_, Math.hypot(q[0] - H, q[1] - H)); }); if (far_ <= H - 6) break; var cx_ = lx + tw / 2 - H, cy_ = ly + 11 - H, l_ = Math.hypot(cx_, cy_) || 1, mv = far_ - (H - 6) + 1; lx -= cx_ / l_ * mv; ly -= cy_ / l_ * mv; } /* etiqueta sempre inteira dentro do círculo */ x.save(); x.globalCompositeOperation = "destination-out"; x.beginPath(); x.roundRect(lx - 2, ly - 2, tw + 4, 26, 7); x.fill(); x.restore(); RECT.push([lx - 4, ly - 4, tw + 8, 30]); x.beginPath(); x.roundRect(lx, ly, tw, 22, 6); x.strokeStyle = Wc(1); x.lineWidth = 1.8; x.stroke(); x.fillStyle = Wc(1); x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(e[2], lx + 6, ly + 11.5); });
+  /* sem siglas dos estados (pedido): só as linhas; a única escrita são os aeroportos */
+  x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .62, 0, N * .92); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .62, N, N * .38); x.globalCompositeOperation = "source-over";
+  return c; }
+
+/* ================= V10 · duração real do voo ================= */
+/* a viagem que leva até a próxima gig (mesma regra do v9target) */
+function v10trip(T) { if (!T || !T.cy) return null; var lim = lt(new Date(Date.now() - 3 * 864e5)).slice(0, 16); return (S.trips || []).filter(function (t) { var bb = look(nz(t.to || "")); return t.at && !t.done && bb && bb.n == T.cy.n && t.at.slice(0, 16) >= lim; }).sort(function (a, c) { return a.at < c.at ? -1 : 1; })[0] || null; }
+/* "Chega às" preenchido = duração exata; senão, estimativa pela distância (tempo de bloco típico) */
+function v10dur(t) { var m = 0; if (t.arr && /^\d{1,2}:\d{2}$/.test(t.arr) && t.at && t.at.length >= 16) { var a = t.at.slice(11, 16).split(":"), b = t.arr.split(":"); m = (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]); if (m <= 0) m += 1440; }
+  else { var A = look(nz(t.from || "")), B = look(nz(t.to || "")); if (!A || !B) return ""; var km = v8gd(A, B) * 111.2; if ((t.kind || "Avião") != "Avião") return ""; m = Math.round((km / 780 + .55) * 60 / 5) * 5; }
+  return Math.floor(m / 60) + "H" + (m % 60 ? String(m % 60).padStart(2, "0") : ""); }
+/* campo "Chega às" na viagem, logo depois do horário de embarque */
+(function () { try { var f = FM.viagem.f, i = f.findIndex(function (q) { return q[0] == "board"; }); if (i >= 0 && !f.some(function (q) { return q[0] == "arr"; })) f.splice(i + 1, 0, ["arr", "Chega às (horário de chegada)", "text", 0, { ph: "Ex: 13:45 · está na passagem. Vazio = estimativa", im: "numeric" }]); } catch (e) { } })();
+document.addEventListener("input", function (e) { var el = e.target; if (el && el.id == "g_arr") { var v = el.value.replace(/\D/g, "").slice(0, 4); el.value = v.length > 2 ? v.slice(0, v.length - 2) + ":" + v.slice(-2) : v; } }, true);

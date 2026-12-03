@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 12:34
+// Versão 2026-12-03 12:52
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -1192,7 +1192,8 @@ function zoomBig(c, lv, ap) {
 }
 function zoomCirc(c, lv, z) {
   const ap = z.ap, nx = c && c.next; let t = "", ic = "";
-  if (lv === "mundo") t = nx ? (dleft(nx.at) === 0 ? "HOJE" : String(dleft(nx.at))) : "—"; else if (lv === "cont") { t = ap.t1 || "1"; ic = "pin"; } else if (lv === "pais") t = ap.t1 || "—";
+  if (lv === "voo") { t = ap.t1 || "—"; ic = "plane"; }
+  else if (lv === "mundo") t = nx ? (dleft(nx.at) === 0 ? "HOJE" : String(dleft(nx.at))) : "—"; else if (lv === "cont") { t = ap.t1 || "1"; ic = "pin"; } else if (lv === "pais") t = ap.t1 || "—";
   else if (lv === "reg") { const k_ = parseInt(String(ap.t1 || "").replace(/\D/g, "")); if (k_) { t = flyTime(k_); ic = "plane"; } else t = nx ? dleft(nx.at) + "d" : "—"; } else { t = nx && nx.at.length >= 16 ? hora(nx.at) : "—"; ic = nx && nx.at.length >= 16 ? (pd(nx.at).getHours() >= 18 || pd(nx.at).getHours() < 6 ? "moon" : "sun") : ""; }
   return dialFx(z.img, { pt: 70, big: String(t).toUpperCase(), icon: ic || undefined });
 }
@@ -1219,7 +1220,7 @@ function jogWidget(c, fam, art, o) {
   w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); return w;
 }
 function zoomWidget(c, fam, prm, stale) {
-  const lv = zLv(prm) || (fam === "accessoryCircular" && /voo/.test(nz(prm)) ? "reg" : null), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
+  const lv = zLv(prm) || (fam === "accessoryCircular" && /voo/.test(nz(prm)) ? "voo" : null), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
   w.refreshAfterDate = new Date(Date.now() + (String(fam).indexOf("accessory") === 0 ? 5 : 10) * 60e3); /* pede pro iPhone atualizar sozinho (sem precisar tirar e pôr o widget) */
@@ -1935,7 +1936,7 @@ async function main() {
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
-    const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "reg" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
+    const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
     const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
