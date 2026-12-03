@@ -3667,13 +3667,13 @@ render();
 </script><!--/v9-->
 <!--v10--><style id="v10css">
 /* chaves dos Ajustes: ligada sempre na cor do app (outra regra deixava cinza e parecia desligada) */
-body .v6sec .row button.btn.sm[aria-pressed]{background-image:none!important;background-color:rgba(255,255,255,.14)!important}
-body .v6sec .row button.btn.sm[aria-pressed=true]{background-image:none!important;background-color:var(--ac)!important}
+body #app .v6sec .row button.btn.sm[aria-pressed]{background-image:none!important;background-color:rgba(255,255,255,.14)!important}
+body #app .v6sec .row button.btn.sm[aria-pressed=true]{background-image:none!important;background-color:var(--ac)!important}
 /* ON / OFF escrito dentro de toda chave (pedido do Nickolas: saber o estado sem adivinhar pela cor) */
-body .v6sec .row button.btn.sm[aria-pressed]{width:60px!important;min-width:60px!important}
-body .v6sec .row button.btn.sm[aria-pressed=true]::before{transform:translateX(28px)!important}
-body .v6sec .row button.btn.sm[aria-pressed]::after{content:"OFF";position:absolute;top:0;bottom:0;right:8px;display:flex;align-items:center;font:800 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.04em;color:rgba(255,255,255,.75)}
-body .v6sec .row button.btn.sm[aria-pressed=true]::after{content:"ON";right:auto;left:10px;color:#04121a}
+body #app .v6sec .row button.btn.sm[aria-pressed]{width:60px!important;min-width:60px!important}
+body #app .v6sec .row button.btn.sm[aria-pressed=true]::before{transform:translateX(28px)!important}
+body #app .v6sec .row button.btn.sm[aria-pressed]::after{content:"OFF";position:absolute;top:0;bottom:0;right:8px;display:flex;align-items:center;font:800 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.04em;color:rgba(255,255,255,.75)}
+body #app .v6sec .row button.btn.sm[aria-pressed=true]::after{content:"ON";right:auto;left:10px;color:#04121a}
 
 </style><script id="v10js">
 /* ================= V10 · geração dos widgets que funciona no iPhone =================
