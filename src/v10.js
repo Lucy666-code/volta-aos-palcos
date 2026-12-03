@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 17, dq: {} };
+var V10 = { v: 18, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -171,7 +171,7 @@ var v10_kinds = v10kinds; v10kinds = function (part) { var k = v10_kinds(part); 
 /* ================= V10 · Tela Bloqueada em LINHAS (legível): nada de área branca sólida =================
    O iPhone pinta a Bloqueada de branco: área cheia vira bloco estourado e área escura vira véu. Então só linhas e pontinhos:
    terra em pontinhos, litoral firme, fronteiras mais fracas, grade leve; região = rota + rodovias principais; cidade = avenidas principais. */
-function v10lockArt(lv, T, OSM) { var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), H = N / 2; x.lineCap = "round"; x.lineJoin = "round";
+function v10lockArt(lv, T, OSM) { var N = 216, LS = V10.LS || 1, c = document.createElement("canvas"); c.width = c.height = N * LS; var x = c.getContext("2d"), H = N / 2; x.scale(LS, LS); x.lineCap = "round"; x.lineJoin = "round";
   var g = T.g, far = lv == "mundo" ? Math.min(.97, v9val("mundo") * 1.02) : 1, deg = lv == "mundo" ? 90 : lv == "cid" ? v9val("cid") / 111 : v9val(lv), Rc = H, Rs = Rc * far,
     la0 = lv == "mundo" ? Math.max(-35, Math.min(35, g.la * .6)) : g.la, lo0 = lv == "mundo" ? g.lo + 8 : g.lo, R = deg >= 89 ? Rs : Rs / Math.sin(deg * D), G = v8ortho(la0, lo0, R, H, H);
   var Wc = function (a) { return "rgba(255,255,255," + a + ")"; }, inC = function (p) { return Math.hypot(p.x - H, p.y - H) < Rs - .5; };
@@ -191,15 +191,17 @@ function v10lockArt(lv, T, OSM) { var N = 216, c = document.createElement("canva
     /* região: só as rodovias principais */ if (lv == "reg" && OSM && OSM.road) OSM.road.filter(function (r) { return r[0] >= 3; }).forEach(function (r) { line(r[1]); x.strokeStyle = Wc(.5); x.lineWidth = 1.3; x.stroke(); });
     /* rota do voo (país e região) */ if (T.A && (lv == "reg" || lv == "pais")) { var A = T.A, P0 = G.P(A.la, A.lo), P1 = G.P(g.la, g.lo); x.setLineDash([6, 5]); x.beginPath(); for (var t = 0; t <= 1.0001; t += .02) { var la = A.la + (g.la - A.la) * t, lo = A.lo + (g.lo - A.lo) * t, p = G.P(la, lo); t ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); } x.strokeStyle = Wc(1); x.lineWidth = 2.6; x.stroke(); x.setLineDash([]); if (P0.z > 0 && inC(P0)) { x.beginPath(); x.arc(P0.x, P0.y, 5, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); } }
   } else if (OSM && OSM.road) {
-    /* cidade vista de cima: água em contorno, avenidas fortes, ruas bem fracas */
-    var cl = Math.cos(g.la * D), km = v9val("cid"), kp = Rs / km, PP = function (q) { return { x: H + (q[0] - g.lo) * cl * 111.32 * kp, y: H - (q[1] - g.la) * 110.57 * kp, z: 1 }; };
-    var path = function (pts) { x.beginPath(); pts.forEach(function (q, i) { var p = PP(q); i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); }); };
-    (OSM.water || []).forEach(function (w) { path(w); x.strokeStyle = Wc(.7); x.lineWidth = 1.6; x.stroke(); });
-    [[0, .14, .8], [1, .3, 1], [2, .5, 1.4], [3, .85, 2.2], [4, .95, 2.8], [5, .95, 3]].forEach(function (cfg) { OSM.road.filter(function (r) { return r[0] === cfg[0]; }).forEach(function (r) { path(r[1]); x.strokeStyle = Wc(cfg[1]); x.lineWidth = cfg[2]; x.stroke(); }); });
+    /* cidade (ideia 4 aprovada): água em hachura, ruas em pontinhos, avenidas em linha, ~1,6 km */
+    var cl = Math.cos(g.la * D), km = Math.max(1.6, v9val("cid") * 1.33), kp = Rs / km, PP = function (q) { return { x: H + (q[0] - g.lo) * cl * 111.32 * kp, y: H - (q[1] - g.la) * 110.57 * kp }; };
+    var path = function (pts, cx) { cx = cx || x; cx.beginPath(); pts.forEach(function (q, i) { var p = PP(q); i ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y); }); };
+    var m = document.createElement("canvas"); m.width = m.height = N; var mx = m.getContext("2d"); (OSM.water || []).forEach(function (w) { path(w, mx); mx.closePath(); mx.fillStyle = "#fff"; mx.fill(); });
+    mx.globalCompositeOperation = "source-in"; mx.strokeStyle = Wc(.45); mx.lineWidth = 1.4; for (var hk = -N; hk < N * 2; hk += 7) { mx.beginPath(); mx.moveTo(hk, 0); mx.lineTo(hk - N, N); mx.stroke(); } x.drawImage(m, 0, 0);
+    (OSM.water || []).forEach(function (w) { path(w); x.strokeStyle = Wc(.9); x.lineWidth = 2; x.stroke(); });
+    [[0, .14, .8], [1, .3, 1], [2, .5, 1.4], [3, .85, 2.2], [4, .95, 2.8], [5, .95, 3]].forEach(function (cf) { OSM.road.filter(function (r) { return r[0] === cf[0]; }).forEach(function (r) { if (cf[0] < 2) { x.setLineDash([.1, 4]); x.lineWidth = 2; } else { x.setLineDash([]); x.lineWidth = cf[2]; } path(r[1]); x.strokeStyle = Wc(cf[1]); x.stroke(); }); }); x.setLineDash([]);
   }
   x.restore();
   /* borda do globo só no mundo (é o que dá a forma de esfera) */ if (lv == "mundo") { x.beginPath(); x.arc(H, H, Rs - .8, 0, 7); x.strokeStyle = Wc(.55); x.lineWidth = 1.5; x.stroke(); }
-  /* alvo: anel + ponto */ var pm = lv == "cid" ? { x: H, y: H, z: 1 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); }
+  /* alvo: anel + ponto */ var pm = lv == "cid" ? { x: H, y: H, z: 1 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); } if (lv == "cid") [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (v) { x.beginPath(); x.moveTo(H + v[0] * 13, H + v[1] * 13); x.lineTo(H + v[0] * 22, H + v[1] * 22); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); });
   /* embaixo some suave: o número fica limpo */ x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .58, 0, N * .9); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .58, N, N * .42); x.globalCompositeOperation = "source-over";
   return c; }
 
