@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 11:37
+// Versão 2026-12-03 11:42
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -1196,12 +1196,35 @@ function zoomCirc(c, lv, z) {
   else if (lv === "reg") { const k_ = parseInt(String(ap.t1 || "").replace(/\D/g, "")); if (k_) { t = flyTime(k_); ic = "plane"; } else t = nx ? dleft(nx.at) + "d" : "—"; } else { t = nx && nx.at.length >= 16 ? hora(nx.at) : "—"; ic = nx && nx.at.length >= 16 ? (pd(nx.at).getHours() >= 18 || pd(nx.at).getHours() < 6 ? "moon" : "sun") : ""; }
   return dialFx(z.img, { pt: 70, big: String(t).toUpperCase(), icon: ic || undefined });
 }
+
+/* ===== JOG DA CDJ-3000 (Tela de Início, médio e pequeno): arte pronta do app + texto escrito na resolução da tela ===== */
+const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 52 / 158 } };
+function jogWidget(c, fam, art, o) {
+  const wh = famWH(fam), W = wh[0], H = wh[1], P = pen(W, H), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
+  P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
+  const g = JG[fam]; if (o.lens) { const rr = g.r * H; P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
+  const ac = c.ac || "#3dff8f", ix = fam === "medium" ? 13 : 10, iy = fam === "medium" ? 12 : 10;
+  try { P.ctx.drawImageInRect(icon(o.icon || "radar", 8, 0.95, ac), new Rect(P.X(ix), P.X(iy + 1), P.X(8), P.X(8))); } catch (e) { }
+  const hf = fam === "medium" ? 8 : 7, hx = ix + 12; P.text(o.head || "", hx, iy, 140, hf, M, wc(0.62));
+  if (o.alt) P.text(o.alt, hx + String(o.head || "").length * hf * 0.62 + 8, iy + 0.6, 90, hf * 0.85, M, wc(0.4));
+  if (o.badge) { const bw = String(o.badge).length * 6.4 + 10, bx = W - bw - 9; P.rrect(bx, iy - 1, bw, 12, 5, wc(0.9), false, 0.9); P.text(o.badge, bx, iy + 0.6, bw, 7, M, wc(0.95), "c"); }
+  if (fam === "medium") {
+    const bf = 34, y0 = 74; P.text(o.big, ix + 1, y0, 160, bf, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 3 + String(o.big).length * bf * 0.62, y0 + bf * 0.58, 120, 9, M, wc(0.6));
+    if (o.t) P.text(o.t, ix + 1, y0 + bf + 6, 205, 12.5, B, wc(1)); if (o.s) P.text(o.s, ix + 1, y0 + bf + 22, 205, 9, R, wc(0.62));
+  } else {
+    const y0 = H - 25; if (o.row) { P.text(o.row, ix, y0 + 1, W - 20, 10.5, M, wc(1)); if (o.s) P.text(o.s, ix, y0 + 13, W - 20, 7, M, wc(0.6)); }
+    else { P.text(o.big, ix, y0 - 4, 60, 18, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 4 + String(o.big).length * 18 * 0.62, y0 + 3, 110, 7.5, M, wc(0.7)); }
+  }
+  const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.backgroundColor = new Color("#000000", 0); const im = w.addImage(P.img()); im.imageSize = new Size(W, H);
+  w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); return w;
+}
 function zoomWidget(c, fam, prm, stale) {
   const lv = zLv(prm) || (fam === "accessoryCircular" && /voo/.test(nz(prm)) ? "reg" : null), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
   w.refreshAfterDate = new Date(Date.now() + (String(fam).indexOf("accessory") === 0 ? 5 : 10) * 60e3); /* pede pro iPhone atualizar sozinho (sem precisar tirar e pôr o widget) */
   if (k === "C") { w.addAccessoryWidgetBackground = false; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
+  { const J = ZA[lv + (fam === "medium" ? "JM" : fam === "small" ? "JS" : "-")]; if (J && J.img) { const jw = jogWidget(c, fam, J.img, { head: ap.n || "", alt: ap.alt || "", icon: lv === "cid" ? "pin" : "radar", big: b.big, cap: b.cap, t: nx ? nx.t : "", s: nx ? dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : "") : "" }); jw.url = w.url; return jw; } }
   bgCard(w); const wh = famWH(fam), W = wh[0], H = wh[1];
   const head = (st, fsT) => { const h_ = st.addStack(); h_.centerAlignContent(); h_.spacing = 4; const i_ = h_.addImage(icon(lv === "cid" ? "pin" : "radar", 8, 0.95, c.ac)); i_.imageSize = new Size(8, 8); const t = T(h_, ap.n || "", fsT, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; h_.addSpacer(4); const al = T(h_, ap.alt || "", fsT * 0.82, MU2, "mono"); al.lineLimit = 1; al.minimumScaleFactor = 0.7; return h_; };
   const bigRow = (st, fs, capFs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 4; const a = T(r, b.big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (b.cap) { const v = r.addStack(); v.layoutVertically(); const x = T(v, b.cap, capFs, MU, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; v.addSpacer(fs * 0.12); } return r; };
@@ -1792,6 +1815,7 @@ function build(c, fam, stale, img) {
     return w;
   }
   if (f === "small" && /voo/.test(prm)) {
+    { const J = ZA["regJS"], tr0 = c.trip; if (J && J.img && tr0) { const nd0 = dleft(tr0.at), ln0 = lensNew(c, "voo", 120, 1); const jw = jogWidget(c, "small", J.img, { head: "PRÓXIMO VOO", icon: "radar", badge: nd0 === 0 ? "HOJE" : nd0 + "D", lens: ln0, row: iata(tr0.from, tr0.a) + " → " + iata(tr0.to, tr0.b), s: [dia(tr0.at), hora(tr0.at)].filter(Boolean).join(" · ") }); jw.url = w.url; return jw; } }
     // pequeno do voo: globo grande no centro, textos compactos (pedido do Nicolas)
     const tr = c.trip; w.setPadding(8, 9, 7, 9);
     const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 3; const hi = hh.addImage(icon("radar", 7, 0.95, c.ac)); hi.imageSize = new Size(7, 7); T(hh, "PRÓXIMO VOO", 6.5, MU, "mono"); hh.addSpacer();
@@ -1911,7 +1935,8 @@ async function main() {
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
-    const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "reg" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { } }
+    const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "reg" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
+    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
