@@ -4020,6 +4020,13 @@ function v10city2d(T, OSM) { var N = 1040, c = document.createElement("canvas");
   (OSM.water || []).forEach(function (w) { path(w); q.strokeStyle = "#fff"; q.lineWidth = 6; q.stroke(); });
   [[0, .25, 7], [1, .45, 7], [2, .7, 6], [3, 1, 9], [4, 1, 11], [5, 1, 12]].forEach(function (cf) { (OSM.road || []).filter(function (r) { return r[0] === cf[0]; }).forEach(function (r) { if (cf[0] < 2) { q.setLineDash([.1, 13]); } else q.setLineDash([]); q.lineWidth = cf[2]; path(r[1]); q.strokeStyle = "rgba(255,255,255," + cf[1] + ")"; q.stroke(); }); }); q.setLineDash([]); q.restore(); return c; }
 
+/* Ajustes: zoom em duas seções recolhíveis (Tela de Início e Tela Bloqueada), iguais às outras */
+var v10_zui3 = v9zoomUI; v9zoomUI = function () { var h = v10_zui3(), kL = '<div class="row"><div class="grow"><div class="t">Zoom da Tela Bloqueada', kF = '<div class="row"><div class="grow"><div class="t">Fundo cheio nos mapas', kU = '<div class="row"><div class="grow"><div class="t">Ver no widget', i = h.indexOf(kL), j = h.indexOf(kF), u = h.indexOf(kU); if (i < 0 || j < 0) return h;
+  var O = v6secO(), sec = function (k, t, sub, icn, body) { return '<details class="v6sec" data-k="' + k + '"' + (O[k] ? " open" : "") + ' ontoggle="v6secT(this)"><summary><span class="v6si">' + ic(icn) + '</span><span class="grow"><b>' + t + '</b><span class="s">' + sub + '</span></span>' + ic("chevR") + '</summary><div class="v6sb2">' + body + "</div></details>"; };
+  var ini = h.slice(0, i).replace(/<div class="row"><div class="grow"><div class="t">Zoom dos widgets<\/div>.*?<\/div><\/div><\/div>/, ""), blq = h.slice(i, j).replace(/^<div class="row"><div class="grow"><div class="t">Zoom da Tela Bloqueada<\/div>.*?<\/div><\/div><\/div>/, ""), opts = u > j ? h.slice(j, u) : h.slice(j), upd = u > j ? h.slice(u) : "";
+  return sec("zinicio", "Zoom da Tela de Início", "Mundo, continente, país, região e cidade · mapa e cidade 3D/2D", "home", ini + opts) + sec("zbloq", "Zoom da Tela Bloqueada", "Os círculos embaixo do relógio", "clock", blq) + upd; };
+try { render(); } catch (e) { }
+
 </script><!--/v10-->
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisInit()"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").then(function(){var o=document.getElementById("offst");if(o)setTimeout(function(){o.textContent=navigator.serviceWorker.controller?"Pronto: funciona sem internet":"Instalando… abra de novo em alguns segundos"},1200)}).catch(function(){})})}</script>
