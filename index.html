@@ -3682,7 +3682,7 @@ body #app .v6sec .row button.btn.sm[aria-pressed=true]::after{content:"ON";right
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 13, dq: {} };
+var V10 = { v: 14, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -3806,13 +3806,13 @@ try { render(); } catch (e) { }
    ponteiro/CUE/SLIP/VINYL/SYNC/MASTER) e o globo no centro. Tudo numa imagem; o widget escreve o texto por cima. */
 var V10J = { M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 158, cx: 79, cy: 75, r: 52 }, N: { mundo: "MUNDO", cont: "CONTINENTE", pais: "PAÍS", reg: "REGIÃO", cid: "CIDADE" } };
 function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 3, c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
-  var cx = G.cx, cy = G.cy, r = G.r, A = .52, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
+  var cx = G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
   /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
   var ox = sz == "M" ? G.w * .36 : G.w * .5, oy = G.h / 2, Z = 2.9, s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
   for (var k = -7; k <= 7; k++) { tq.save(); tq.translate(ox, oy); tq.rotate(k * .042); tq.translate(-ox, -oy); tq.filter = "blur(" + (9 / 3 * K) + "px) brightness(.78) contrast(1.15)"; tq.drawImage(lens, ox - s2 / 2, oy - s2 / 2, s2, s2); tq.restore(); }
   tq.globalAlpha = 1; tq.filter = "none"; tq.globalCompositeOperation = "destination-in"; var g = tq.createLinearGradient(0, 0, G.w * .62, 0); g.addColorStop(0, "rgba(0,0,0,.15)"); g.addColorStop(1, "#000"); tq.fillStyle = g; tq.fillRect(0, 0, G.w, G.h);
   var gr = tq.createRadialGradient(ox, oy, 0, ox, oy, G.w * .7); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); tq.fillStyle = gr; tq.fillRect(0, 0, G.w, G.h);
-  x.save(); x.globalAlpha = .64; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
+  x.save(); x.globalAlpha = .7; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
   /* 2. jog (medidas do manual, p.14 e p.26), em escala do esboço: r de referência 217 */
   x.save(); x.translate(cx, cy); var f = r / 217; x.scale(f, f); var R0 = 217, big = sz == "M";
   var arc = function (rr, a0, a1, a, lw) { x.beginPath(); x.arc(0, 0, rr, a0, a1); x.strokeStyle = W(a); x.lineWidth = lw; x.stroke(); };
