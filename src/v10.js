@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 15, dq: {} };
+var V10 = { v: 17, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -54,7 +54,7 @@ v9push = async function (force) {
     var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
       var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
       if (part == "l") { var zl = v10zL(lv); ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
-      else { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, data); await v10tick(); var Q = v9lens(lv, 260, { K: 3 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
+      else { var K = v9lens(lv, 160, { K: 3, few: 1, ng: 1 }, T, data); await v10tick(); var Q = v9lens(lv, 260, { K: 3, ng: 1 }, T, data); /* ng: sem luz no oceano, atmosfera e reflexo (viravam névoa no Transparente) */ K = v10cut(K); Q = v10cut(Q); if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
       await v10tick(); if (V9.run !== run) throw { code: "parou" };
       /* envia as imagens desta parte ao mesmo tempo; a marca h entra só depois que a imagem subiu inteira */
       await Promise.all(Object.keys(ar).map(async function (k) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), n = nm(lv, k), id = ids[n];
@@ -251,3 +251,8 @@ function v10dur(t) { var m = 0; if (t.arr && /^\d{1,2}:\d{2}$/.test(t.arr) && t.
 /* campo "Chega às" na viagem, logo depois do horário de embarque */
 (function () { try { var f = FM.viagem.f, i = f.findIndex(function (q) { return q[0] == "board"; }); if (i >= 0 && !f.some(function (q) { return q[0] == "arr"; })) f.splice(i + 1, 0, ["arr", "Chega às (horário de chegada)", "text", 0, { ph: "Ex: 13:45 · está na passagem. Vazio = estimativa", im: "numeric" }]); } catch (e) { } })();
 document.addEventListener("input", function (e) { var el = e.target; if (el && el.id == "g_arr") { var v = el.value.replace(/\D/g, "").slice(0, 4); el.value = v.length > 2 ? v.slice(0, v.length - 2) + ":" + v.slice(-2) : v; } }, true);
+
+/* globo sem névoa: o que é escuro (mar acinzentado, sombra da borda) vira transparente; terra, linhas e marcações ficam */
+function v10cut(cv) { var c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; var x = c.getContext("2d"); x.drawImage(cv, 0, 0); var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (var i = 0; i < p.length; i += 4) { var m = Math.max(p[i], p[i + 1], p[i + 2]); p[i + 3] = Math.round(p[i + 3] * Math.max(0, Math.min(1, (m - 58) / 50))); }
+  x.putImageData(d, 0, 0); return c; }
