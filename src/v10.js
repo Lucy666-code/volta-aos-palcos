@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 22, dq: {} };
+var V10 = { v: 24, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -53,7 +53,7 @@ v9push = async function (force) {
     await v9borders();
     var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
       var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
-      if (part == "l") { var zl = v10zL(lv); ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
+      if (part == "l") { var zl = v10zL(lv); V10.LS = 2; try { ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); } finally { V10.LS = 1; } /* 432 px: nítido até nos círculos maiores */ ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
       else { var K, Q; if (lv == "mundo" || lv == "cont" || lv == "pais") { /* estilo C (linhas), altíssima definição, variação 2 com pontinhos menores (aprovado) */ V10.NF = 1; V10.DET = { st: 4.6, r: .4, a: .58, grow: 1 }; try { V10.LS = 640 / 216; K = v10lockArt(lv, T, data); await v10tick(); V10.LS = 1040 / 216; Q = v10lockArt(lv, T, data); } finally { V10.LS = 1; V10.NF = 0; V10.DET = 0; } } else { var cx_ = lv == "cid" ? { max: 1 } : {}; K = v9lens(lv, 160, Object.assign({ K: 4, few: 1, ng: 1 }, cx_), T, data); await v10tick(); Q = v9lens(lv, 260, Object.assign({ K: 4, ng: 1 }, cx_), T, data); } /* ng: sem luz no oceano, atmosfera e reflexo (viravam névoa no Transparente) */ K = v10cut(K); Q = v10cut(Q);
         if (lv == "cid") { /* versão da noite (janelas acesas); o widget troca sozinho das 18h às 6h */ await v10tick(); var KN = v9lens(lv, 160, { K: 4, few: 1, ng: 1, max: 1, night: 1 }, T, data); await v10tick(); var QN = v9lens(lv, 260, { K: 4, ng: 1, max: 1, night: 1 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.KN = KN; ar.QN = QN; } else { ar.AN = v10hyb(KN); ar.BN = v10hyb(QN); } var dlN = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JMN = v10jogArt("M", QN, lv, dlN); ar.JSN = v10jogArt("S", KN, lv, dlN); } if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
       await v10tick(); if (V9.run !== run) throw { code: "parou" };
@@ -82,7 +82,7 @@ v9push = async function (force) {
     /* VOO da Tela Bloqueada: mesmo modelo da Tela de Início, em linhas, com a duração real do voo embaixo */
     try { var VT = v10trip(T), vh = VT ? v10h(JSON.stringify([T.g, T.A && T.A.n, VT.at, VT.arr || "", V10.v, "voo"])) : null, vn = "volta-aos-palcos-z-voo-C.png";
       if (VT && T.A && (aps[vn] || {}).h != vh) { say("Desenhando o voo da Tela Bloqueada…"); await v10tick(); if (!osm.reg) osm.reg = await v9osmReg(T.g).catch(function () { return null; });
-        var vc = v10lockVoo(T, { reg: osm.reg || {} }), vb = await new Promise(function (r) { vc.toBlob(r, "image/png"); }), vap = { t1: v10dur(VT), at: String(VT.at).slice(0, 16), v: String(V9.v) }, vid = ids[vn];
+        V10.LS = 2; var vc; try { vc = v10lockVoo(T, { reg: osm.reg || {} }); } finally { V10.LS = 1; } var vb = await new Promise(function (r) { vc.toBlob(r, "image/png"); }), vap = { t1: v10dur(VT), at: String(VT.at).slice(0, 16), v: String(V9.v) }, vid = ids[vn];
         if (!vid) { var vcr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: vn, parents: ["appDataFolder"], mimeType: "image/png", appProperties: vap }) })).json(); vid = vcr.id; }
         else await dApi("https://www.googleapis.com/drive/v3/files/" + vid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, vap, { h: null }) }) });
         if (vid) { await dApi("https://www.googleapis.com/upload/drive/v3/files/" + vid + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "image/png" }, body: vb }); await dApi("https://www.googleapis.com/drive/v3/files/" + vid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { h: vh } }) }); } } } catch (e) { }
@@ -142,7 +142,7 @@ try { render(); } catch (e) { }
    Médio (338×158) e pequeno (158×158): fundo = a própria vista ampliada, girando e desfocada (escura), jog (prato com covinhas + display com
    ponteiro/CUE/SLIP/VINYL/SYNC/MASTER) e o globo no centro. Tudo numa imagem; o widget escreve o texto por cima. */
 var V10J = { M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 158, cx: 79, cy: 75, r: 52 }, N: { mundo: "MUNDO", cont: "CONTINENTE", pais: "PAÍS", reg: "REGIÃO", cid: "CIDADE" } };
-function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 3, c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
+function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 4, /* 4x: cobre o maior iPhone (430 pt × 3) com sobra */ c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
   var cx = G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
   /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
   var ox = sz == "M" ? G.w * .2 : G.w * .4, oy = G.h / 2, Z = 4.3, /* 3 + 4: fundo maior, mais contraste, puxado pra esquerda pra preencher atrás do texto */ s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
