@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 3, dq: {} };
+var V10 = { v: 4, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -100,7 +100,9 @@ function v10hyb(cv) { var c = document.createElement("canvas"); c.width = cv.wid
 /* Tela Bloqueada (estilo A · Vidro, igual ao esboço): mapa colorido virado em luz branca, ampliado até encostar na borda; mundo sempre de perto */
 function v10lock(cv, crop) { var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), w = N * crop; x.drawImage(cv, (N - w) / 2, (N - w) / 2, w, w); var d = x.getImageData(0, 0, N, N), p = d.data;
   for (var i = 0; i < p.length; i += 4) { var l = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2], a = Math.max(0, Math.min(1, (l - 18) / 190)); a = Math.min(1, Math.pow(a, .85) * 1.25) * (p[i + 3] / 255); p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = Math.round(a * 255); }
-  x.putImageData(d, 0, 0); return c; }
+  x.putImageData(d, 0, 0);
+  /* recorte redondo: o iPhone não recorta o círculo da Bloqueada, os cantos do quadrado apareciam */
+  x.globalCompositeOperation = "destination-in"; x.beginPath(); x.arc(N / 2, N / 2, N / 2 - 1.5, 0, 7); x.fillStyle = "#000"; x.fill(); x.globalCompositeOperation = "source-over"; return c; }
 function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM), zl = v10zL(lv);
   var L = zl === v9z(lv) && lv != "mundo" ? K : v10withZ(lv, zl, function () { return v9lens(lv, 160, { K: 3, few: 1, noLbl: lv == "mundo" ? 1 : 0 }, T, OSM); });
   return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v10lock(L, lv == "mundo" ? 1.07 : 1.2) }; }
