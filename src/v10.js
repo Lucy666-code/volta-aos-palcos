@@ -1,0 +1,100 @@
+/* ================= V10 · geração dos widgets que funciona no iPhone =================
+   1. O que um aparelho já desenhou e mandou pro Drive, o outro não refaz (marca h e q em cada arte do zoom).
+   2. Nunca troca uma arte boa (cidade 3D, região com estradas) por uma pior (sem prédios, sem ruas).
+   3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
+   4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
+   5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
+var V10 = { v: 1, dq: {} };
+function v10h(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function v10tick() { V9.bt = Date.now(); return new Promise(function (r) { setTimeout(r, 0); }); }
+
+/* ---------- 3. OpenStreetMap guardado no Drive (além do IndexedDB do aparelho) ---------- */
+function v10nm(k) { return "volta-aos-palcos-osm-" + String(k).replace(/[^a-z0-9.,:-]/gi, "_").replace(/:/g, "-") + ".json"; }
+async function v10find(nm) { var j = await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=5&fields=files(id,name)&q=" + encodeURIComponent("name='" + nm + "'"))).json(); return j.files && j.files[0] && j.files[0].id || null; }
+async function v10dget(k) { if (!gDrv() || !navigator.onLine) return null; try { var id = await v10find(v10nm(k)); if (!id) return null; var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 40000), r = await dApi(DRV + id + "?alt=media", { signal: ac.signal }), j = await r.json(); clearTimeout(t); return j && typeof j == "object" ? j : null; } catch (e) { return null; } }
+async function v10dput(k, v) { if (!gDrv() || !navigator.onLine) return; try { var nm = v10nm(k), id = await v10find(nm); if (!id) { var c = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nm, parents: ["appDataFolder"], mimeType: "application/json" }) })).json(); id = c.id; } if (id) await dApi("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) }); } catch (e) { } }
+var v10_get = v9get, v10_set = v9set;
+v9get = async function (k) { var c = await v10_get(k); if (c) return c; if (!/^(reg|cid|bld|v7):/.test(k)) return null; c = await v10dget(k); if (c) { V10.dq[k] = 1; await v10_set(k, c); } return c; };
+v9set = async function (k, v) { await v10_set(k, v); if (/^(reg|cid|bld|v7):/.test(k) && !V10.dq[k]) { V10.dq[k] = 1; v10dput(k, v); } };
+
+/* mapa da cidade (V7): os 3 servidores ao mesmo tempo + guardado no aparelho e no Drive */
+v7osm = async function (la, lo) { var k = "v7:" + la.toFixed(3) + "," + lo.toFixed(3), c = await v9get(k); if (c && c.length) return c;
+  var dy = V7KM * 1.25 / 110.57, dx = V7KM * 1.25 / (111.32 * Math.cos(la * Math.PI / 180)), bb = [la - dy, lo - dx, la + dy, lo + dx].map(function (v) { return v.toFixed(4); }).join(","),
+    q = '[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link)$"](' + bb + ');way["natural"="water"](' + bb + ');relation["natural"="water"](' + bb + ');way["waterway"="riverbank"](' + bb + ');way["natural"="coastline"](' + bb + '););out geom;';
+  var el = await v9ovp(q, 75000), g5 = function (g) { return g.map(function (p) { return { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }; }); };
+  el = el.map(function (e) { var t = e.tags || {}, o = { type: e.type, tags: { highway: t.highway, natural: t.natural, waterway: t.waterway } }; if (e.geometry) o.geometry = g5(e.geometry); if (e.members) o.members = e.members.filter(function (m) { return m.geometry; }).map(function (m) { return { role: m.role, geometry: g5(m.geometry) }; }); return o; });
+  if (el.length) await v9set(k, el); return el; };
+
+/* ---------- 1 e 2. zoom: cada nível só é refeito se mudou, e nunca piora ---------- */
+/* q: 0 = sem dados do mapa · 1 = cidade sem prédios (3D ligado) · 2 = completo */
+function v10hk(T, lv) { return v10h(JSON.stringify([T.g, T.at, T.A && T.A.n, V9.v, V10.v, v9z(lv), lv == "cid" ? v9c3don() : 0])); }
+v9push = async function (force) {
+  if (V9.busy && Date.now() - (V9.bt || 0) < 4 * 6e4) { if (force) { V9.again = 1; toast("Atualizo o zoom assim que terminar o desenho atual"); } return; }
+  V9.busy = 1; V9.bt = Date.now(); var run = V9.run = (V9.run || 0) + 1, st = $("v6wst"), key = "", say = function (t) { var e = $("v6wst"); if (e) e.textContent = t; };
+  try { var T = await v9target(); if (!T) return; var tx = v9texts(T), H = {}; V9.LV.forEach(function (lv) { H[lv] = v10hk(T, lv); }); key = JSON.stringify(H);
+    var lf = {}; try { lf = JSON.parse(lsg("vp-v9-f") || "{}"); } catch (e) { }
+    if (!force && lsg("vp-v9") == key) return; if (!force && lf.k == key && Date.now() - (lf.t || 0) < 45 * 6e4) return; if (!force && !(lsg("vp-widget-on") || S.cfg.wdg)) return; if (!navigator.onLine) return;
+    var tk = await gTokA(); if (!tk || !gDrv()) throw { code: "auth" };
+    var j = await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,appProperties)&q=" + encodeURIComponent("name contains 'volta-aos-palcos-z-'"))).json(), ids = {}, aps = {};
+    (j.files || []).forEach(function (f) { ids[f.name] = f.id; aps[f.name] = f.appProperties || {}; });
+    /* o que já está no Drive (feito por este ou outro aparelho): a arte C é a última enviada de cada nível */
+    var have = function (lv) { var a = aps["volta-aos-palcos-z-" + lv + "-C.png"]; return a && a.h == H[lv] ? +(a.q || 0) : -1; }, want = { mundo: 0, cont: 0, pais: 0, reg: 2, cid: 2 };
+    var todo = V9.LV.filter(function (lv) { return have(lv) < want[lv]; });
+    if (!todo.length) { try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets já está em dia"); return; }
+    await v9borders();
+    var up = async function (lv, data, q) { say("Desenhando o zoom: " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
+      var ar = v10lensSet(lv, T, data), t = tx[lv], ap0, ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), h: H[lv], q: String(q) }; ap0 = Object.assign({}, ap); delete ap0.h;
+      for (var k of ["A", "B", "K", "Q", "C"]) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), nm = "volta-aos-palcos-z-" + lv + "-" + k + ".png", id = ids[nm]; ar[k] = null; await v10tick();
+        if (!id) { var cr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nm, parents: ["appDataFolder"], mimeType: "image/png", appProperties: ap0 }) })).json(); id = cr.id; if (!id) throw { code: "semid" }; ids[nm] = id; }
+        else await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, ap0, { h: null }) }) });
+        await dApi("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "image/png" }, body: blob });
+        /* a marca h só entra depois que a imagem subiu inteira (se o iPhone pausar no meio, o nível é refeito) */
+        await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { h: H[lv] } }) }); V9.bt = Date.now(); } };
+    for (var lv0 of ["mundo", "cont", "pais"]) if (todo.indexOf(lv0) >= 0) await up(lv0, null, 0);
+    try { localStorage.setItem("vp-v9-1", key); } catch (e) { }
+    var miss = [];
+    for (var lv1 of ["reg", "cid"]) { if (todo.indexOf(lv1) < 0) continue;
+      say(lv1 == "reg" ? "Baixando as estradas da região…" : "Baixando as ruas e os prédios da cidade…"); V9.bt = Date.now();
+      var data = await (lv1 == "reg" ? v9osmReg(T.g) : v9osmCid(T.g)).catch(function () { return null; }); V9.bt = Date.now();
+      var q = !data ? 0 : lv1 == "cid" && v9c3don() && !(data.bld && data.bld.length) ? 1 : 2;
+      /* nunca piora: se o Drive já tem uma versão melhor da mesma gig, fica com ela */
+      var a = aps["volta-aos-palcos-z-" + lv1 + "-C.png"], same = a && a.at == String(T.at).slice(0, 16) && a.la == T.g.la.toFixed(4) && a.lo == T.g.lo.toFixed(4) && a.v == String(V9.v);
+      if (q < 2) miss.push(lv1);
+      if (same && +(a.q || 0) > q) continue;
+      if (have(lv1) >= q) continue;
+      await up(lv1, data, q); }
+    if (miss.length) { try { localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now(), osm: 1 })); } catch (e) { } if (force) toast("Zoom atualizado. " + (miss[0] == "reg" ? "As estradas da região" : "Os prédios da cidade") + " chegam na próxima tentativa (servidor de mapas lento)"); return; }
+    try { localStorage.setItem("vp-v9", key); localStorage.removeItem("vp-v9-f"); localStorage.removeItem("vp-v9-stop"); } catch (e) { } if (force) toast("Zoom dos widgets atualizado");
+  } catch (e) { if (e && e.code == "parou") return; try { if (key) localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now() })); } catch (x) { } if (force) toast("Não consegui atualizar o zoom dos widgets (" + (e && (e.code || e.s || e.message) || "rede") + ")", "err"); }
+  finally { if (V9.run === run) { V9.busy = 0; var s2 = $("v6wst"); if (s2) s2.textContent = v6wst(); if (V9.again) { V9.again = 0; setTimeout(function () { v9push(true); }, 300); } } } };
+
+/* ---------- globo novo (V8) e mapa da cidade (V7): se o Drive já tem o da gig certa, este aparelho não refaz ---------- */
+async function v10adopt() { if (!gDrv() || !navigator.onLine) return; V10.ad = Date.now();
+  var j = await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,appProperties)&q=" + encodeURIComponent("name contains 'volta-aos-palcos-m-' or name = 'volta-aos-palcos-c.png'"))).json(), ap = {};
+  (j.files || []).forEach(function (f) { ap[f.name] = f.appProperties || {}; });
+  try { var T = v8targets(), ok = ["mundo", "cont", "voo"].every(function (md) { var o = T[md]; if (!o) return true; return ["L", "M", "G"].every(function (vk) { var a = ap["volta-aos-palcos-m-" + md + "-" + vk + ".png"]; return a && a.v == String(V8.v) && a.la == o.la.toFixed(4) && a.lo == o.lo.toFixed(4) && a.deg == o.deg.toFixed(3); }); });
+    if (ok) { localStorage.setItem("vp-wm", JSON.stringify(T) + "|" + V8.v); localStorage.removeItem("vp-wm-f"); } } catch (e) { }
+  try { var pl = await v7place(), c = ap["volta-aos-palcos-c.png"]; if (pl && c && c.at == pl.at && c.k == pl.la.toFixed(3) + "," + pl.lo.toFixed(3)) { localStorage.setItem("vp-wcity", JSON.stringify({ k: pl.at + "|" + pl.la.toFixed(4) + "," + pl.lo.toFixed(4), t: Date.now(), src: pl.src })); localStorage.removeItem("vp-wcity-err"); localStorage.removeItem("vp-wcity-f"); V10.c7 = 1; } else V10.c7 = 0; } catch (e) { } }
+var v10_cp = v7cityPush; v7cityPush = async function (f) { try { await v10adopt(); } catch (e) { } return v10_cp.apply(this, arguments); };
+/* o mapa da cidade já está no Drive → mesmo apertando o botão, não baixa as ruas de novo (o globo e o zoom conferem sozinhos) */
+v8_cp = (function (o) { return async function (f) { return o.call(this, V10.c7 ? false : f); }; })(v8_cp);
+var v10_8 = v8push; v8push = async function (f) { if (f) { try { var T = v8targets(); if (lsg("vp-wm") == JSON.stringify(T) + "|" + V8.v) return; } catch (e) { } } return v10_8.call(this, f); };
+
+/* ---------- 4. nada fica preso em "desenhando…" ---------- */
+setInterval(function () { var now = Date.now(), fix = 0;
+  [[V7C, 5], [V8, 6], [V9, 4]].forEach(function (p) { var o = p[0]; if (!o.busy) { o.since = 0; return; } if (o === V9) { if (now - (o.bt || now) > p[1] * 6e4) { o.busy = 0; o.run = (o.run || 0) + 1; fix = 1; } return; } o.since = o.since || now; if (now - o.since > p[1] * 6e4) { o.busy = 0; o.since = 0; fix = 1; } });
+  if (fix) { try { localStorage.setItem("vp-v9-stop", String(now)); } catch (e) { } var s = $("v6wst"); if (s) s.textContent = v6wst(); } }, 15000);
+/* voltou pro app depois de o iPhone pausar: confere de novo (sem pressa) */
+document.addEventListener("visibilitychange", function () { if (document.visibilityState != "visible") { V10.hid = Date.now(); return; } if (V10.hid && Date.now() - V10.hid > 60000) setTimeout(function () { try { if (navigator.onLine && gDrv() && !V9.busy && !V8.busy && !V7C.busy) v7cityPush(false); } catch (e) { } }, 4000); });
+var v10_st = v6wst; v6wst = function () { var s = v10_st(), stop = +(lsg("vp-v9-stop") || 0); return (stop && Date.now() - stop < 30 * 6e4 && !V9.busy ? "O iPhone pausou o desenho no meio; continuo quando o app ficar aberto · " : "") + s; };
+
+/* ---------- 5. mapa colorido com transparência: no Escuro aparece igual ao colorido, no Transparente vira vidro ---------- */
+function v10hyb(cv) { var c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; var x = c.getContext("2d"); x.drawImage(cv, 0, 0); var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (var i = 0; i < p.length; i += 4) { var r = p[i], g = p[i + 1], b = p[i + 2], m = Math.max(r, g, b), a0 = p[i + 3] / 255; if (m < 6) { p[i + 3] = 0; continue; }
+    /* cor "sobre preto" vira cor cheia + opacidade (no fundo escuro do widget fica idêntica); fundo bem escuro some */
+    var a = m / 255, k = 255 / m; p[i] = Math.min(255, r * k); p[i + 1] = Math.min(255, g * k); p[i + 2] = Math.min(255, b * k); p[i + 3] = Math.round(255 * a0 * Math.max(0, Math.min(1, (a - .03) / .97))); }
+  x.putImageData(d, 0, 0); return c; }
+function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM); return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v9tone(v9lens(lv, 72, { gray: 1, noLbl: 1, K: 3 }, T, OSM), .72) }; }
+v9hs = function (m) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom.hs = m; save(); render(); toast(m == "cor" ? "Mapa colorido com fundo cheio (só modo Escuro)" : "Automático: colorido no modo Escuro, vidro no Transparente"); };
+var v10_zui = v9zoomUI; v9zoomUI = function () { return v10_zui().replace(/Escolha o mesmo modo do iPhone \(Personalizar\)\. Transparente: mapa em luz e vidro\. Escuro: mapa colorido/, "Automático: o mapa sai colorido no modo Escuro e vira vidro no Transparente. Fundo cheio: cores mais fortes, só pro modo Escuro").replace(/>Transparente<\/button>/, ">Automático</button>").replace(/>Escuro<\/button>/, ">Fundo cheio</button>"); };
+try { render(); } catch (e) { }
