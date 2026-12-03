@@ -601,6 +601,7 @@ function routeArt(Wpt, Hpt, c, tr, opt) {
 }
 /* ===== círculo do voo na Tela Bloqueada: mesmo visual do retângulo (terra em pontos, costa, grade, bezel) + rota ===== */
 function flightDial(c, tr, Spt_, bare) {
+  if (bare && ZA.vooH && ZA.vooH.img && (Spt_ || 70) >= 90) return ZA.vooH.img; /* grande e médio: o mesmo globo do voo pequeno */
   { const nw = tr && tr.a && tr.b ? lensNew(c, "voo", Spt_ || 70, bare ? lvOf(Spt_ || 70) : 0) : null; if (nw) { if (bare) return nw; const nd = dleft(tr.at); return dialFx(nw, { pt: Spt_ || 70, big: nd === 0 ? "HOJE" : nd + "d", icon: "plane" }); } }
   const Spt = Spt_ || 70, a = tr.a, b = tr.b;
   if (!a || !b || gcDist(a, b) > 55 * RAD) { const nd = dleft(tr.at); return routeArt(Spt, Spt, c, tr, { circle: true, label: nd === 0 ? "HOJE" : nd + "D" }); }
@@ -1201,7 +1202,7 @@ function zoomCirc(c, lv, z) {
 /* ===== JOG DA CDJ-3000 (Tela de Início, médio e pequeno): arte pronta do app + texto escrito na resolução da tela ===== */
 const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 52 / 158 } };
 /* fundo escuro do card no modo Escuro do iPhone (no Transparente o iOS ignora e põe o vidro) */
-function bgJog(w) { const g = new LinearGradient(); g.colors = [new Color("#0d0f14"), new Color("#050608")]; g.locations = [0, 1]; w.backgroundGradient = g; }
+function bgJog(w) { w.backgroundColor = new Color("#000000", 0); } /* sem fundo próprio: no Transparente fica o vidro do iPhone (um fundo escuro aparecia como bloco atrás do texto) */
 function jogWidget(c, fam, art, o) {
   const wh = famWH(fam), OV = 6, W = wh[0] + OV * 2, H = wh[1] + OV * 2, P = pen(W, H, 1.6), M = Font.boldMonospacedSystemFont /* 1.6× a tela (~4,8x): o iPhone reduz a imagem pra caber e assim não amolece o texto */, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
@@ -1847,7 +1848,7 @@ function build(c, fam, stale, img) {
     if (!tr) { w.addSpacer(); T(w, "Sem voo", 17, WH, "h"); w.addSpacer(2); const x = T(w, "Cadastre em Gigs › Logística", 10, MU); x.lineLimit = 2; w.addSpacer(); return w; }
     const nd = dleft(tr.at), b_ = hh.addStack(); b_.setPadding(1, 4, 1, 4); b_.cornerRadius = 4; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, nd === 0 ? "HOJE" : nd + "D", 6.5, new Color(c.ac), "mono");
     w.addSpacer(1);
-    { /* globo do tamanho dos outros pequenos (cidade, continente) */ const Lz = H - 44, ln = lensNew(c, "voo", Lz, 1); if (ln) { const s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(ln); im.imageSize = new Size(Lz, Lz); s_.addSpacer(); } else { const im = w.addImage(routeArt(W - 20, 86, c, tr, { codes: false })); im.imageSize = new Size(W - 20, 86); } }
+    { /* globo do tamanho dos outros pequenos (cidade, continente) */ const Lz = H - 44, ln = (ZA.vooH && ZA.vooH.img) || lensNew(c, "voo", Lz, 1); if (ln) { const s_ = w.addStack(); s_.addSpacer(); const im = s_.addImage(ln); im.imageSize = new Size(Lz, Lz); s_.addSpacer(); } else { const im = w.addImage(routeArt(W - 20, 86, c, tr, { codes: false })); im.imageSize = new Size(W - 20, 86); } }
     w.addSpacer(2);
     const rr = w.addStack(); rr.centerAlignContent(); rr.spacing = 3; T(rr, iata(tr.from, tr.a), 9.5, WH, "mono"); T(rr, "→", 7.5, MU, "b"); T(rr, iata(tr.to, tr.b), 9.5, WH, "mono"); rr.addSpacer(4); { const fl = [tr.flight, dia(tr.at), tr.board ? "emb. " + tr.board : hora(tr.at)].filter(Boolean).join(" · "); const x = T(rr, fl, 7, MU); x.lineLimit = 1; x.minimumScaleFactor = 0.7; }
   } else if (f === "small") {
@@ -1879,7 +1880,7 @@ function build(c, fam, stale, img) {
       if (fl && k_) { L.addSpacer(2); const kk = T(L, k_.toLocaleString("pt-BR") + " km · ~" + flyTime(k_), 9, MU2); kk.lineLimit = 1; }
     }
     row.addSpacer();
-    if (tr) { const mw = W - 23 - W * 0.5 - 4, mh = H - 18, lz = Math.min(mw, mh), ln = lensNew(c, "voo", lz, 2); if (ln) { const im = row.addImage(ln); im.imageSize = new Size(lz, lz); } else { const im = row.addImage(routeArt(mw, mh, c, tr, {})); im.imageSize = new Size(mw, mh); } }
+    if (tr) { const mw = W - 23 - W * 0.5 - 4, mh = H - 18, lz = Math.min(mw, mh), ln = (ZA.vooH && ZA.vooH.img) || lensNew(c, "voo", lz, 2); if (ln) { const im = row.addImage(ln); im.imageSize = new Size(lz, lz); } else { const im = row.addImage(routeArt(mw, mh, c, tr, {})); im.imageSize = new Size(mw, mh); } }
   } else if (f === "medium") {
     const G = H - 12;
     w.setPadding(6, 15, 6, 6);
@@ -1961,7 +1962,7 @@ async function main() {
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
     const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
-    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && jl) try { await getZoom(jl, jk + "C"); } catch (e) { } if (jk && /voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { }
+    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && jl) try { await getZoom(jl, jk + "C"); } catch (e) { } if (/voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { }
     { const hr = new Date().getHours(); if (lvz === "cid" && (hr >= 18 || hr < 6)) for (const k2 of [kz, jk, jk && jk + "C"].filter(Boolean)) { try { await getZoom("cid", k2 + "N"); if (ZA["cid" + k2 + "N"]) ZA["cid" + k2] = ZA["cid" + k2 + "N"]; } catch (e) { } } } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
