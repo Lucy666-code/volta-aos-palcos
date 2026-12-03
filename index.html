@@ -3695,7 +3695,7 @@ body #app .v6sec .row button.btn.sm[aria-pressed=true]::after{content:"ON";right
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 28, dq: {} };
+var V10 = { v: 29, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -3723,7 +3723,7 @@ v7osm = async function (la, lo) { var k = "v7:" + la.toFixed(3) + "," + lo.toFix
 /* q: 0 = sem dados do mapa · 1 = cidade sem prédios (3D ligado) · 2 = completo */
 function v10base(T) { return [T.g, T.at, T.A && T.A.n, V9.v, V10.v]; }
 /* Tela de Início e Tela Bloqueada têm marcas separadas: mexer no zoom de uma não redesenha a outra */
-function v10hh(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["h", v9z(lv), lv == "cid" ? v9c3don() : 0, (S.cfg.zoom || {}).hs == "cor" ? "cor" : "tr", lt(new Date()).slice(0, 10)]))); }
+function v10hh(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["h", lv == "cid" ? ((v10trip(T) || {}).hotel || "") + "|" + ((v10trip(T) || {}).arr || "") : "", v9z(lv), lv == "cid" ? v9c3don() : 0, (S.cfg.zoom || {}).hs == "cor" ? "cor" : "tr", lt(new Date()).slice(0, 10)]))); }
 function v10hl(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["l", v10zL(lv), lv == "cid" ? v9c3don() : 0]))); }
 function v10kinds(part) { return part == "l" ? ["C"] : (S.cfg.zoom || {}).hs == "cor" ? ["K", "Q"] : ["A", "B"]; }
 v9push = async function (force) {
@@ -3741,12 +3741,12 @@ v9push = async function (force) {
     var todo = []; V9.LV.forEach(function (lv) { ["l", "h"].forEach(function (pt) { if (have(lv, pt) < want[lv]) todo.push([lv, pt]); }); });
     var vneed = !!(VT0 && T.A && ((aps["volta-aos-palcos-z-voo-C.png"] || {}).h != vh0 || (aps["volta-aos-palcos-z-voo-H.png"] || {}).h != v10h(JSON.stringify([T.g, T.A && T.A.n, VT0.at, VT0.arr || "", V10.v, "vooH"]))));
     if (!todo.length && !vneed) { try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets já está em dia"); return; }
-    await v9borders();
+    await v9borders(); var FX = {}; try { FX = await v10facts(T); } catch (e) { }
     var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
-      var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
+      var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) }; if (part == "h" && lv == "mundo") ap.gmt = v10gmt(T); if (part == "h" && lv == "cid") { ap.pop = String(FX.pop || ""); ap.ag = String(FX.ag || ""); ap.ah = String(FX.ah || ""); ap.vd = String(FX.vd || ""); }
       if (part == "l") { var zl = v10zL(lv); V10.LS = 2; try { ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); } finally { V10.LS = 1; } /* 432 px: nítido até nos círculos maiores */ ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
       else { var K, Q; if (lv == "mundo" || lv == "cont" || lv == "pais") { /* estilo C (linhas), altíssima definição, variação 2 com pontinhos menores (aprovado) */ V10.NF = 1; V10.DET = { st: 4.6, r: .4, a: .58, grow: 1 }; try { V10.LS = 640 / 216; K = v10lockArt(lv, T, data); await v10tick(); V10.LS = 1040 / 216; Q = v10lockArt(lv, T, data); } finally { V10.LS = 1; V10.NF = 0; V10.DET = 0; } } else { var cx_ = lv == "cid" ? { max: 1 } : {}; K = v9lens(lv, 160, Object.assign({ K: 4, few: 1, ng: 1 }, cx_), T, data); await v10tick(); Q = v9lens(lv, 260, Object.assign({ K: 4, ng: 1 }, cx_), T, data); } /* ng: sem luz no oceano, atmosfera e reflexo (viravam névoa no Transparente) */ K = v10cut(K); Q = v10cut(Q);
-        if (lv == "cid") { /* versão da noite (janelas acesas); o widget troca sozinho das 18h às 6h */ await v10tick(); var KN = v9lens(lv, 160, { K: 4, few: 1, ng: 1, max: 1, night: 1 }, T, data); await v10tick(); var QN = v9lens(lv, 260, { K: 4, ng: 1, max: 1, night: 1 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.KN = KN; ar.QN = QN; } else { ar.AN = v10hyb(KN); ar.BN = v10hyb(QN); } var dlN = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JMN = v10jogArt("M", QN, lv, dlN); ar.JSN = v10jogArt("S", KN, lv, dlN); ar.JMCN = v10jogArt("M", QN, lv, dlN, false, 1); ar.JSCN = v10jogArt("S", KN, lv, dlN, false, 1); } if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); ar.JMC = v10jogArt("M", Q, lv, dl, false, 1); ar.JSC = v10jogArt("S", K, lv, dl, false, 1); }
+        if (lv == "cid") { /* versão da noite (janelas acesas); o widget troca sozinho das 18h às 6h */ await v10tick(); var KN = v9lens(lv, 160, { K: 4, few: 1, ng: 1, max: 1, night: 1 }, T, data); await v10tick(); var QN = v9lens(lv, 260, { K: 4, ng: 1, max: 1, night: 1 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.KN = KN; ar.QN = QN; } else { ar.AN = v10hyb(KN); ar.BN = v10hyb(QN); } var dlN = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JMN = v10jogArt("M", QN, lv, dlN); ar.JSN = v10jogArt("S", KN, lv, dlN); ar.JMCN = ar.JMC; ar.JSCN = ar.JSC; /* no Transparente a cidade em linhas é a mesma de dia e de noite */ } if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); { var LC = lv == "cid" && data && data.bld && data.bld.length ? v10city3d(T, data) : Q; ar.JMC = v10crispJog("M", LC, lv, dl); await v10tick(); ar.JSC = v10crispJog("S", lv == "cid" ? LC : K, lv, dl); } }
       await v10tick(); if (V9.run !== run) throw { code: "parou" };
       /* envia as imagens desta parte ao mesmo tempo; a marca h entra só depois que a imagem subiu inteira */
       await Promise.all(Object.keys(ar).map(async function (k) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), n = nm(lv, k), id = ids[n];
@@ -3834,18 +3834,18 @@ try { render(); } catch (e) { }
    ponteiro/CUE/SLIP/VINYL/SYNC/MASTER) e o globo no centro. Tudo numa imagem; o widget escreve o texto por cima. */
 var V10J = { BG: .115, M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 158, cx: 79, cy: 75, r: 52 }, N: { mundo: "MUNDO", cont: "CONTINENTE", pais: "PAÍS", reg: "REGIÃO", cid: "CIDADE" } };
 function v10jogArt(sz, lens, lv, days, flip, cut) { var G = V10J[sz], K = 4, /* 4x: cobre o maior iPhone (430 pt × 3) com sobra */ c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
-  var cx = flip ? G.w - G.cx : G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
-  /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
+  var cx = flip ? G.w - G.cx : G.cx, cy = G.cy, r = G.r, A = V10.CRISP ? (V10.JA || 1) : .66, W = function (a) { return "rgba(255,255,255," + Math.min(1, a * A * (V10.CRISP ? (V10.JB || 1) : 1)) + ")"; }; /* JB: reforço dos detalhes do jog no modo Transparente */
+  if (!V10.CRISP) { /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
   var ox = sz == "M" ? G.w * (flip ? .8 : .2) : G.w * .4, oy = G.h / 2, Z = 4.3, /* 3 + 4: fundo maior, mais contraste, puxado pra esquerda pra preencher atrás do texto */ s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
   for (var k = -7; k <= 7; k++) { tq.save(); tq.translate(ox, oy); tq.rotate(k * .042); tq.translate(-ox, -oy); tq.filter = "blur(" + (9 / 3 * K) + "px) brightness(.95) contrast(1.7)"; tq.drawImage(lens, ox - s2 / 2, oy - s2 / 2, s2, s2); tq.restore(); }
   tq.globalAlpha = 1; tq.filter = "none"; tq.globalCompositeOperation = "destination-in"; var g = flip ? tq.createLinearGradient(G.w, 0, G.w * .38, 0) : tq.createLinearGradient(0, 0, G.w * .62, 0); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "#000"); tq.fillStyle = g; tq.fillRect(0, 0, G.w, G.h);
   var gr = tq.createRadialGradient(ox, oy, 0, ox, oy, G.w * .7); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); tq.fillStyle = gr; tq.fillRect(0, 0, G.w, G.h);
   /* força do fundo igual em todos: mede o brilho médio do desfocado e ajusta (a cidade é clara e ficava forte demais) */ var md = tq.getImageData(0, 0, t.width, t.height).data, sl = 0, sa = 0; for (var mi = 0; mi < md.length; mi += 64) { var al = md[mi + 3] / 255; sl += (.2126 * md[mi] + .7152 * md[mi + 1] + .0722 * md[mi + 2]) / 255 * al; sa += 1; } var mean = sl / (sa || 1), fk = (mean > 0 ? Math.min(1, V10J.BG / mean) : 1) * (lv == "cid" ? .85 : 1); /* cidade 15% mais fraca (pedido) */
-  x.save(); x.globalAlpha = .8 * fk; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
+  x.save(); x.globalAlpha = .8 * fk; x.drawImage(t, 0, 0, G.w, G.h); x.restore(); } /* fim do fundo (CRISP = sem fundo desfocado, pro modo Transparente) */
   /* 2. jog (medidas do manual, p.14 e p.26), em escala do esboço: r de referência 217 — desenhado numa camada própria */
   var xBase = x, jl = document.createElement("canvas"); jl.width = G.w * K; jl.height = G.h * K; x = jl.getContext("2d"); x.scale(K, K); x.lineCap = "round"; x.lineJoin = "round";
   x.save(); x.translate(cx, cy); var f = r / 217; x.scale(f, f); var R0 = 217, big = sz == "M";
-  var arc = function (rr, a0, a1, a, lw) { x.beginPath(); x.arc(0, 0, rr, a0, a1); x.strokeStyle = W(a); x.lineWidth = lw; x.stroke(); };
+  var arc = function (rr, a0, a1, a, lw) { x.beginPath(); x.arc(0, 0, rr, a0, a1); x.strokeStyle = V10.CRISP && lw >= 6 ? "rgba(255,255,255," + Math.min(a * A, lw >= 18 ? (V10.JW2 || .05) : (V10.JW || .2)) + ")" : W(a); /* barras laterais grossas quase sumindo */ x.lineWidth = lw; x.stroke(); }; /* Transparente: faixas grossas bem sutis, traços finos fortes */
   /* prato: anel de covinhas ovais + pontinho entre elas */
   var p0 = R0 + (big ? 105 : 89), p1 = R0 + (big ? 163 : 133); arc(p0, 0, 7, .21, 1.6); arc(p1, 0, 7, .3, 2.2); arc(p1 + 10, 0, 7, .1, 1.2);
   var n = 28, rm = (p0 + p1) / 2, hl = (p1 - p0) * .36, hw = Math.PI * rm / n * .42;
@@ -3861,6 +3861,12 @@ function v10jogArt(sz, lens, lv, days, flip, cut) { var G = V10J[sz], K = 4, /* 
   var cur = function (tx, ang, fs, a) { x.save(); x.font = "700 " + fs + "px -apple-system,Helvetica"; x.fillStyle = W(a); x.textAlign = "center"; x.textBaseline = "middle"; var wd = x.measureText(tx).width, up = Math.sin(ang) < .15, A_ = ang - wd / RR / 2;
     for (var ch of tx) { var cw = x.measureText(ch).width / RR; A_ += cw / 2; var aa = up ? A_ : ang * 2 - A_; x.save(); x.translate(Math.cos(aa) * RR, Math.sin(aa) * RR); x.rotate(up ? aa + Math.PI / 2 : aa - Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); A_ += cw / 2; } x.restore(); };
   var fs = Math.max(13, R0 * .085); if (sz == "M") cur(V10J.N[lv] || "", -Math.PI / 2, fs, .8); cur("SLIP", -Math.PI * .78, fs * .9, .6); cur("VINYL", -Math.PI * .22, fs * .9, .6); if (sz == "M") cur("BEAT SYNC", Math.PI / 2, fs * .9, .5); cur("SYNC", Math.PI * .76, fs * .9, .6); cur("MASTER", Math.PI * .24, fs * .9, .6);
+  if (V10.CRISP && V10.JX) { /* mais detalhe da CDJ-3000 no modo Transparente: serrilha da borda do prato, marcações do display, anel de LED e CUE */
+    for (var kn = 0; kn < 180; kn++) { var ak = kn / 180 * Math.PI * 2; x.beginPath(); x.moveTo(Math.cos(ak) * (p1 + 13), Math.sin(ak) * (p1 + 13)); x.lineTo(Math.cos(ak) * (p1 + 24), Math.sin(ak) * (p1 + 24)); x.strokeStyle = "rgba(255,255,255,.28)"; x.lineWidth = 1.6; x.stroke(); }
+    for (var tk = 0; tk < 120; tk++) { var at2 = tk / 120 * Math.PI * 2, big2 = tk % 10 == 0; x.beginPath(); x.moveTo(Math.cos(at2) * (R0 + 38), Math.sin(at2) * (R0 + 38)); x.lineTo(Math.cos(at2) * (R0 + (big2 ? 30 : 34)), Math.sin(at2) * (R0 + (big2 ? 30 : 34))); x.strokeStyle = W(big2 ? .9 : .45); x.lineWidth = big2 ? 2.4 : 1.2; x.stroke(); }
+    for (var ld = 0; ld < 48; ld++) { var al2 = ld / 48 * Math.PI * 2; x.beginPath(); x.arc(Math.cos(al2) * (p0 - 10), Math.sin(al2) * (p0 - 10), 2.6, 0, 7); x.fillStyle = W(ld % 4 == 0 ? .85 : .35); x.fill(); }
+    arc(p1 + 30, 0, 7, .55, 2); arc(p0 - 18, 0, 7, .35, 1.4);
+    x.font = "800 " + (fs * .8) + "px ui-monospace,Menlo,monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = W(.9); x.fillText("CUE", 0, -(R0 + 8) + 24); }
   x.restore();
   /* globo à esquerda: o jog some antes da coluna de texto (nada fica embaixo das letras) */ if (flip) { x.save(); x.globalCompositeOperation = "destination-out"; var mk = x.createLinearGradient(G.w * .47, 0, G.w * .53, 0); mk.addColorStop(0, "rgba(0,0,0,0)"); mk.addColorStop(1, "#000"); x.fillStyle = mk; x.fillRect(G.w * .47, 0, G.w * .53, G.h); x.restore(); }
   x = xBase; x.drawImage(jl, 0, 0, G.w, G.h);
@@ -3976,6 +3982,36 @@ function v10cut(cv) { var c = document.createElement("canvas"); c.width = cv.wid
 async function v10trees(g) { var k = "tre:" + g.la.toFixed(3) + "," + g.lo.toFixed(3), c = V9.OSM[k] || await v9get(k); if (c) return V9.OSM[k] = c;
   var dy = 2 / 110.57, dx = 2 / (111.32 * Math.cos(g.la * D)), bb = [g.la - dy, g.lo - dx, g.la + dy, g.lo + dx].map(function (v) { return v.toFixed(4); }).join(","), el = await v9ovp("[out:json][timeout:90];node[\"natural\"=\"tree\"](" + bb + ");out skel qt;", 80000), o = [];
   el.forEach(function (e) { if (e.lat != null) o.push([+e.lon.toFixed(5), +e.lat.toFixed(5)]); }); if (o.length) await v9set(k, o); return V9.OSM[k] = o; }
+
+/* modo Transparente: o iPhone vira tudo em luz/vidro; traço branco com opacidade quase binária fica nítido, meio-tom vira névoa */
+function v10crisp(cv, lv) { var c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; var x = c.getContext("2d"); x.drawImage(cv, 0, 0); var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (var i = 0; i < p.length; i += 4) { var L = Math.max(p[i], p[i + 1], p[i + 2]) * p[i + 3] / 255, a = lv ? (L < 45 ? 0 : L < 105 ? .45 : L < 170 ? .75 : 1) : Math.max(0, Math.min(1, (L - 55) / 50)); p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = Math.round(a * 255); }
+  x.putImageData(d, 0, 0); return c; }
+/* cidade 3D em linhas (contorno dos prédios): o Transparente desenha linhas brancas nítidas, não meio-tom */
+function v10edges(cv) { var w = cv.width, h = cv.height, c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.drawImage(cv, 0, 0); var s = x.getImageData(0, 0, w, h).data, L = new Float32Array(w * h), o = x.createImageData(w, h), q = o.data;
+  for (var i = 0; i < w * h; i++) L[i] = (.2126 * s[i * 4] + .7152 * s[i * 4 + 1] + .0722 * s[i * 4 + 2]) * s[i * 4 + 3] / 255;
+  for (var y = 1; y < h - 1; y++) for (var X = 1; X < w - 1; X++) { var k = y * w + X, gx = -L[k - w - 1] - 2 * L[k - 1] - L[k + w - 1] + L[k - w + 1] + 2 * L[k + 1] + L[k + w + 1], gy = -L[k - w - 1] - 2 * L[k - w] - L[k - w + 1] + L[k + w - 1] + 2 * L[k + w] + L[k + w + 1], m = Math.hypot(gx, gy), a = Math.max(0, Math.min(1, (m - 70) / 90));
+    var tp = Math.max(0, Math.min(1, (L[k] - 150) / 60)) * .35; a = Math.max(a, tp); q[k * 4] = q[k * 4 + 1] = q[k * 4 + 2] = 255; q[k * 4 + 3] = Math.round(a * 255); }
+  x.putImageData(o, 0, 0); return c; }
+
+/* ================= V10 · modo Transparente (aprovado 03/12): jog nítido e sutil, cidade 3D em arestas, dados reais ================= */
+function v10crispJog(sz, lens, lv, dl) { V10.CRISP = 1; V10.JA = 1; V10.JB = 3.2; V10.JX = 1; V10.JW2 = .05; try { return v10crisp(v10jogArt(sz, lens, lv, dl, false, 1)); } finally { V10.CRISP = 0; V10.JX = 0; } }
+/* cidade 3D (opção C): prédios altos (>15 m) como sólidos escuros com arestas brancas grossas, baixos só a base, 1,1 km, sem mira */
+function v10city3d(T, OSM) { var N = 1040, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), H = N / 2, RM = 1100, pit = 50 * D, Dd = RM * 1.25, Fc = H * Dd / (RM * .5), EX = 2.4, g = T.g, cl = Math.cos(g.la * D);
+  var Xm = function (lo) { return (lo - g.lo) * cl * 111320; }, Ym = function (la) { return (la - g.la) * 110540; }, pr = function (xm, ym, z) { var d = Dd + ym * Math.sin(pit); return [H + Fc * xm / d, H - Fc * (ym * Math.cos(pit) + (z || 0) * EX) / d]; }, W = function (a) { return "rgba(255,255,255," + a + ")"; };
+  x.save(); x.beginPath(); x.arc(H, H, H, 0, 7); x.clip(); x.lineJoin = "round"; x.lineCap = "round";
+  var B = (OSM.bld || []).map(function (bd) { var P = bd[1].map(function (q) { return [Xm(q[0]), Ym(q[1])]; }), mx = 0, my = 0; P.forEach(function (q) { mx += q[0]; my += q[1]; }); return { h: bd[0], P: P, mx: mx / P.length, my: my / P.length }; }).filter(function (b) { return Math.hypot(b.mx, b.my) < RM; }).sort(function (a, b) { return b.my - a.my; });
+  B.forEach(function (bd) { var base = bd.P.map(function (q) { return pr(q[0], q[1], 0); }), top = bd.P.map(function (q) { return pr(q[0], q[1], bd.h); });
+    if (bd.h < 15) { x.beginPath(); base.forEach(function (p, i) { i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); x.strokeStyle = W(.3); x.lineWidth = 1.2; x.stroke(); return; }
+    for (var k = 0; k < bd.P.length - 1; k++) { var a = bd.P[k], b = bd.P[k + 1]; if (-(b[0] - a[0]) > 0) continue; x.beginPath(); x.moveTo(base[k][0], base[k][1]); x.lineTo(base[k + 1][0], base[k + 1][1]); x.lineTo(top[k + 1][0], top[k + 1][1]); x.lineTo(top[k][0], top[k][1]); x.closePath(); x.fillStyle = "#000"; x.fill(); x.strokeStyle = W(.9); x.lineWidth = 2.1; x.stroke(); }
+    x.beginPath(); top.forEach(function (p, i) { i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); x.fillStyle = "#000"; x.fill(); x.strokeStyle = W(1); x.lineWidth = 2.1; x.stroke(); });
+  x.restore(); return c; }
+/* fuso da gig (aproximado pela longitude; Brasil por região) */
+function v10gmt(T) { var lo = T.g.lo, co = String(T.cy && T.cy.co || "").toUpperCase(); var o = co == "BR" || (lo > -74 && lo < -34 && T.g.la < 6 && T.g.la > -34) ? (lo < -67.5 ? -5 : lo < -57.5 && T.g.la > -18 ? -4 : -3) : Math.round(lo / 15); return (o > 0 ? "+" : "") + o; }
+/* dados reais da cidade: população (OpenStreetMap, vem do censo), aeroporto → gig e → hotel (linha reta), duração do voo */
+async function v10facts(T) { var o = {}, cy = T.cy; if (!cy) return o; try { var rg = await v9osmReg(T.g); var best = null; (rg.place || []).forEach(function (p) { if (!(p[4] > 0)) return; var d = v8gd({ la: p[1], lo: p[2] }, { la: cy.la, lo: cy.lo }) * 111.2; if (d < 25 && (!best || p[4] > best[4])) best = p; }); if (best) o.pop = best[4]; } catch (e) { }
+  try { var a = await v7geo("aeroporto " + cy.n, cy); if (a) { o.ag = (v8gd({ la: a[0], lo: a[1] }, T.g) * 111.2).toFixed(1).replace(".", ","); var tr = v10trip(T); if (tr && tr.hotel) { var h = await v7geo(tr.hotel + ", " + cy.n, cy); if (h) o.ah = (v8gd({ la: a[0], lo: a[1] }, { la: h[0], lo: h[1] }) * 111.2).toFixed(1).replace(".", ","); } if (tr) o.vd = v10dur(tr); } } catch (e) { }
+  return o; }
 
 </script><!--/v10-->
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisInit()"></script>
