@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 1, dq: {} };
+var V10 = { v: 2, dq: {} };
 function v10h(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 function v10tick() { V9.bt = Date.now(); return new Promise(function (r) { setTimeout(r, 0); }); }
 
@@ -94,7 +94,14 @@ function v10hyb(cv) { var c = document.createElement("canvas"); c.width = cv.wid
     /* cor "sobre preto" vira cor cheia + opacidade (no fundo escuro do widget fica idêntica); fundo bem escuro some */
     var a = m / 255, k = 255 / m; p[i] = Math.min(255, r * k); p[i + 1] = Math.min(255, g * k); p[i + 2] = Math.min(255, b * k); p[i + 3] = Math.round(255 * a0 * Math.max(0, Math.min(1, (a - .03) / .97))); }
   x.putImageData(d, 0, 0); return c; }
-function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM); return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v9tone(v9lens(lv, 72, { gray: 1, noLbl: 1, K: 3 }, T, OSM), .72) }; }
+/* Tela Bloqueada (estilo A · Vidro, igual ao esboço): mapa colorido virado em luz branca, ampliado até encostar na borda; mundo sempre de perto */
+function v10lock(cv, crop) { var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), w = N * crop; x.drawImage(cv, (N - w) / 2, (N - w) / 2, w, w); var d = x.getImageData(0, 0, N, N), p = d.data;
+  for (var i = 0; i < p.length; i += 4) { var l = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2], a = Math.max(0, Math.min(1, (l - 18) / 190)); a = Math.min(1, Math.pow(a, .85) * 1.25) * (p[i + 3] / 255); p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = Math.round(a * 255); }
+  x.putImageData(d, 0, 0); return c; }
+function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM), L = K;
+  if (lv == "mundo") { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom.mundo; S.cfg.zoom.mundo = 1; try { L = v9lens("mundo", 160, { K: 3, few: 1, noLbl: 1 }, T, OSM); } finally { if (z0 == null) delete S.cfg.zoom.mundo; else S.cfg.zoom.mundo = z0; } }
+  return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v10lock(L, lv == "mundo" ? 1.04 : 1.15) }; }
 v9hs = function (m) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom.hs = m; save(); render(); toast(m == "cor" ? "Mapa colorido com fundo cheio (só modo Escuro)" : "Automático: colorido no modo Escuro, vidro no Transparente"); };
-var v10_zui = v9zoomUI; v9zoomUI = function () { return v10_zui().replace(/Escolha o mesmo modo do iPhone \(Personalizar\)\. Transparente: mapa em luz e vidro\. Escuro: mapa colorido/, "Automático: o mapa sai colorido no modo Escuro e vira vidro no Transparente. Fundo cheio: cores mais fortes, só pro modo Escuro").replace(/>Transparente<\/button>/, ">Automático</button>").replace(/>Escuro<\/button>/, ">Fundo cheio</button>"); };
+var v10_zui = v9zoomUI; v9zoomUI = function () { var h = v10_zui(), i = h.indexOf('<div class="row"><div class="grow"><div class="t">Tela de Início do iPhone'), j = h.indexOf('<div class="row"><div class="grow"><div class="t">Cidade em 3D'); if (i < 0 || j < 0) return h; var on = ((S.cfg.zoom || {}).hs || "transp") == "cor";
+  return h.slice(0, i) + '<div class="row"><div class="grow"><div class="t">Fundo cheio nos mapas</div><div class="s">Desligado (recomendado): o mapa sai colorido no modo Escuro do iPhone e vira vidro no Transparente. Ligado: cores mais fortes, só pro modo Escuro</div></div><button class="btn sm' + (on ? " g" : "") + '" aria-pressed="' + on + '" onclick="v9hs(' + (on ? "\'transp\'" : "\'cor\'") + ')">' + (on ? "Ligado" : "Desligado") + '</button></div>' + h.slice(j); };
 try { render(); } catch (e) { }

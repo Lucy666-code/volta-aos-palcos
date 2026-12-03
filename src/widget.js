@@ -1198,7 +1198,7 @@ function zoomCirc(c, lv, z) {
   return dialFx(z.img, { pt: 70, big: String(t).toUpperCase(), icon: ic || undefined });
 }
 function zoomWidget(c, fam, prm, stale) {
-  const lv = zLv(prm), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
+  const lv = zLv(prm) || (fam === "accessoryCircular" && /voo/.test(nz(prm)) ? "reg" : null), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
   if (k === "C") { w.addAccessoryWidgetBackground = true; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
@@ -1911,7 +1911,7 @@ async function main() {
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
-    const lvz = zLv(String((typeof args !== "undefined" && args.widgetParameter) || "")), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { } }
+    const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "reg" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
