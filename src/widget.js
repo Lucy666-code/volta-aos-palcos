@@ -1200,6 +1200,8 @@ function zoomCirc(c, lv, z) {
 
 /* ===== JOG DA CDJ-3000 (Tela de Início, médio e pequeno): arte pronta do app + texto escrito na resolução da tela ===== */
 const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 52 / 158 } };
+/* fundo escuro do card no modo Escuro do iPhone (no Transparente o iOS ignora e põe o vidro) */
+function bgJog(w) { const g = new LinearGradient(); g.colors = [new Color("#0d0f14"), new Color("#050608")]; g.locations = [0, 1]; w.backgroundGradient = g; }
 function jogWidget(c, fam, art, o) {
   const wh = famWH(fam), OV = 6, W = wh[0] + OV * 2, H = wh[1] + OV * 2, P = pen(W, H, 1.6), M = Font.boldMonospacedSystemFont /* 1.6× a tela (~4,8x): o iPhone reduz a imagem pra caber e assim não amolece o texto */, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
@@ -1216,7 +1218,7 @@ function jogWidget(c, fam, art, o) {
     const y0 = H - OV - 25; if (o.row) { P.text(o.row, ix, y0 + 1, W - 20, 10.5, M, wc(1)); if (o.s) P.text(o.s, ix, y0 + 13, W - 20, 7, M, wc(0.6)); }
     else { P.text(o.big, ix, y0 - 4, 60, 18, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 7 + String(o.big).length * 18 * 0.74, y0 + 3, 110, 7.5, M, wc(0.7)); }
   }
-  const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.backgroundColor = new Color("#000000", 0); const im = w.addImage(P.img()); im.imageSize = new Size(W, H);
+  const w = new ListWidget(); w.setPadding(0, 0, 0, 0); bgJog(w); const im = w.addImage(P.img()); im.imageSize = new Size(W, H);
   w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); return w;
 }
 
@@ -1226,7 +1228,7 @@ function jogNative(c, fam, art, o) {
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
   if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
   const full = P.img(), crop = (x0, y0, w0, h0) => { const Q = pen(w0, h0); Q.ctx.drawImageInRect(full, new Rect(Q.X(-x0), Q.X(-y0), Q.X(W), Q.X(H))); return Q.img(); };
-  const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); const ac = c.ac || "#3dff8f";
+  const w = new ListWidget(); w.setPadding(0, 0, 0, 0); bgJog(w); w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); const ac = c.ac || "#3dff8f";
   const head = (st, fs) => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; const i = h.addImage(icon(o.icon || "radar", 8, 0.95, ac)); i.imageSize = new Size(8, 8); const t = T(h, o.head || "", fs, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; if (o.alt) { const a = T(h, o.alt, fs * 0.85, MU2, "mono"); a.lineLimit = 1; } if (o.badge) { h.addSpacer(); const b = h.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.borderWidth = 1; b.borderColor = new Color("#ffffff", 0.9); T(b, o.badge, 7, WH, "mono"); } };
   if (fam === "medium") {
     const row = w.addStack(); row.size = new Size(W, H); const wl = Math.round(W * 0.56), L = row.addStack(); L.layoutVertically(); L.size = new Size(wl, H); L.setPadding(12, 13, 12, 4);
