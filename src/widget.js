@@ -1200,6 +1200,7 @@ function zoomWidget(c, fam, prm, stale) {
   const lv = zLv(prm) || (fam === "accessoryCircular" && /voo/.test(nz(prm)) ? "reg" : null), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
+  w.refreshAfterDate = new Date(Date.now() + (String(fam).indexOf("accessory") === 0 ? 5 : 10) * 60e3); /* pede pro iPhone atualizar sozinho (sem precisar tirar e pôr o widget) */
   if (k === "C") { w.addAccessoryWidgetBackground = false; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
   bgCard(w); const wh = famWH(fam), W = wh[0], H = wh[1];
   const head = (st, fsT) => { const h_ = st.addStack(); h_.centerAlignContent(); h_.spacing = 4; const i_ = h_.addImage(icon(lv === "cid" ? "pin" : "radar", 8, 0.95, c.ac)); i_.imageSize = new Size(8, 8); const t = T(h_, ap.n || "", fsT, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; h_.addSpacer(4); const al = T(h_, ap.alt || "", fsT * 0.82, MU2, "mono"); al.lineLimit = 1; al.minimumScaleFactor = 0.7; return h_; };
