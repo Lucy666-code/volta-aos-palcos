@@ -3682,7 +3682,7 @@ body #app .v6sec .row button.btn.sm[aria-pressed=true]::after{content:"ON";right
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 12, dq: {} };
+var V10 = { v: 13, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -3730,9 +3730,7 @@ v9push = async function (force) {
     await v9borders();
     var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
       var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
-      if (part == "l") { var zl = v10zL(lv), cr = lv == "mundo" ? 1.07 : 1.2;
-        /* HD: desenhado no tamanho real do círculo (72 pt × 3 × recorte), sem nomes e sem relevo; cidade vista de cima (o 3D vira massa nesse tamanho) */
-        ar.C = v10lock(v10withZ(lv, zl, function () { var c0 = (S.cfg.zoom || {}).c3d; if (lv == "cid") S.cfg.zoom.c3d = false; try { return v9lens(lv, 72 * cr, { K: 3, flat: 1, noLbl: 1, few: 1 }, T, data); } finally { if (lv == "cid") { if (c0 == null) delete S.cfg.zoom.c3d; else S.cfg.zoom.c3d = c0; } } }), cr, lv == "cid"); ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
+      if (part == "l") { var zl = v10zL(lv); ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
       else { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, data); await v10tick(); var Q = v9lens(lv, 260, { K: 3 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
       await v10tick(); if (V9.run !== run) throw { code: "parou" };
       /* envia as imagens desta parte ao mesmo tempo; a marca h entra só depois que a imagem subiu inteira */
@@ -3839,6 +3837,41 @@ function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 3, c = document.c
   return v10hyb(c); }
 /* a Tela de Início também recebe as artes do jog (JM médio, JS pequeno) */
 var v10_kinds = v10kinds; v10kinds = function (part) { var k = v10_kinds(part); return part == "h" ? k.concat(["JM", "JS"]) : k; };
+
+/* ================= V10 · Tela Bloqueada em LINHAS (legível): nada de área branca sólida =================
+   O iPhone pinta a Bloqueada de branco: área cheia vira bloco estourado e área escura vira véu. Então só linhas e pontinhos:
+   terra em pontinhos, litoral firme, fronteiras mais fracas, grade leve; região = rota + rodovias principais; cidade = avenidas principais. */
+function v10lockArt(lv, T, OSM) { var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), H = N / 2; x.lineCap = "round"; x.lineJoin = "round";
+  var g = T.g, far = lv == "mundo" ? Math.min(.97, v9val("mundo") * 1.02) : 1, deg = lv == "mundo" ? 90 : lv == "cid" ? v9val("cid") / 111 : v9val(lv), Rc = H, Rs = Rc * far,
+    la0 = lv == "mundo" ? Math.max(-35, Math.min(35, g.la * .6)) : g.la, lo0 = lv == "mundo" ? g.lo + 8 : g.lo, R = deg >= 89 ? Rs : Rs / Math.sin(deg * D), G = v8ortho(la0, lo0, R, H, H);
+  var Wc = function (a) { return "rgba(255,255,255," + a + ")"; }, inC = function (p) { return Math.hypot(p.x - H, p.y - H) < Rs - .5; };
+  var line = function (pts, ll) { x.beginPath(); var pen = false; pts.forEach(function (q) { var p = ll ? G.P(q[0], q[1]) : G.P(q[1], q[0]); if (p.z > .02 && inC(p)) { pen ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); pen = true; } else pen = false; }); };
+  x.save(); x.beginPath(); x.arc(H, H, Rs, 0, 7); x.clip();
+  if (lv != "cid") {
+    /* grade leve */ var gs = deg >= 60 ? 30 : deg >= 20 ? 10 : deg >= 6 ? 2 : 1, ext = Math.min(180, deg * 2.4), k;
+    for (k = Math.ceil((lo0 - ext) / gs) * gs; k <= lo0 + ext; k += gs) { var L = []; for (var a = -85; a <= 85; a += gs / 8) L.push([a, k]); line(L, 1); x.strokeStyle = Wc(.16); x.lineWidth = 1; x.stroke(); }
+    for (k = Math.ceil(Math.max(-85, la0 - ext) / gs) * gs; k <= Math.min(85, la0 + ext); k += gs) { var L2 = []; for (var b = lo0 - ext; b <= lo0 + ext; b += gs / 8) L2.push([k, b]); line(L2, 1); x.strokeStyle = Wc(.16); x.lineWidth = 1; x.stroke(); }
+    /* terra em pontinhos (grade fixa na tela: textura sem véu) */ var span = Math.min(85, deg * 1.7), RG = v8region(la0, lo0, span, span * 2 / 300), st = lv == "mundo" ? 5 : 6;
+    for (var y = H - Rs; y < H + Rs; y += st) for (var xx = H - Rs + ((y / st) % 2 ? st / 2 : 0); xx < H + Rs; xx += st) { var q = G.I(xx, y); if (!q || !RG.land(q[0], q[1])) continue; x.beginPath(); x.arc(xx, y, lv == "mundo" ? 1.05 : 1.2, 0, 7); x.fillStyle = Wc(.62 * Math.pow(q[4], .3)); x.fill(); }
+    /* fronteiras de país (continente pra perto) e estados (país/região) */
+    var B = V9.B || { pais: [], est: [] };
+    if (deg <= 20) { x.setLineDash([3, 4]); B.est.forEach(function (l) { line(l); x.strokeStyle = Wc(.4); x.lineWidth = 1.1; x.stroke(); }); x.setLineDash([]); }
+    if (deg <= 60) B.pais.forEach(function (l) { line(l); x.strokeStyle = Wc(.55); x.lineWidth = 1.4; x.stroke(); });
+    /* litoral firme */ v8polys().forEach(function (pts) { line(pts); x.strokeStyle = Wc(.95); x.lineWidth = lv == "mundo" ? 1.6 : 2.2; x.stroke(); });
+    /* região: só as rodovias principais */ if (lv == "reg" && OSM && OSM.road) OSM.road.filter(function (r) { return r[0] >= 3; }).forEach(function (r) { line(r[1]); x.strokeStyle = Wc(.5); x.lineWidth = 1.3; x.stroke(); });
+    /* rota do voo (país e região) */ if (T.A && (lv == "reg" || lv == "pais")) { var A = T.A, P0 = G.P(A.la, A.lo), P1 = G.P(g.la, g.lo); x.setLineDash([6, 5]); x.beginPath(); for (var t = 0; t <= 1.0001; t += .02) { var la = A.la + (g.la - A.la) * t, lo = A.lo + (g.lo - A.lo) * t, p = G.P(la, lo); t ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); } x.strokeStyle = Wc(1); x.lineWidth = 2.6; x.stroke(); x.setLineDash([]); if (P0.z > 0 && inC(P0)) { x.beginPath(); x.arc(P0.x, P0.y, 5, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); } }
+  } else if (OSM && OSM.road) {
+    /* cidade vista de cima: água em contorno, avenidas fortes, ruas bem fracas */
+    var cl = Math.cos(g.la * D), km = v9val("cid"), kp = Rs / km, PP = function (q) { return { x: H + (q[0] - g.lo) * cl * 111.32 * kp, y: H - (q[1] - g.la) * 110.57 * kp, z: 1 }; };
+    var path = function (pts) { x.beginPath(); pts.forEach(function (q, i) { var p = PP(q); i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); }); };
+    (OSM.water || []).forEach(function (w) { path(w); x.strokeStyle = Wc(.7); x.lineWidth = 1.6; x.stroke(); });
+    [[0, .14, .8], [1, .3, 1], [2, .5, 1.4], [3, .85, 2.2], [4, .95, 2.8], [5, .95, 3]].forEach(function (cfg) { OSM.road.filter(function (r) { return r[0] === cfg[0]; }).forEach(function (r) { path(r[1]); x.strokeStyle = Wc(cfg[1]); x.lineWidth = cfg[2]; x.stroke(); }); });
+  }
+  x.restore();
+  /* borda do globo só no mundo (é o que dá a forma de esfera) */ if (lv == "mundo") { x.beginPath(); x.arc(H, H, Rs - .8, 0, 7); x.strokeStyle = Wc(.55); x.lineWidth = 1.5; x.stroke(); }
+  /* alvo: anel + ponto */ var pm = lv == "cid" ? { x: H, y: H, z: 1 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); }
+  /* embaixo some suave: o número fica limpo */ x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .58, 0, N * .9); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .58, N, N * .42); x.globalCompositeOperation = "source-over";
+  return c; }
 
 </script><!--/v10-->
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisInit()"></script>
