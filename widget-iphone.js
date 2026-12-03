@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 11:46
+// Versão 2026-12-03 11:53
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -1209,11 +1209,11 @@ function jogWidget(c, fam, art, o) {
   if (o.alt) P.text(o.alt, hx + String(o.head || "").length * hf * 0.62 + 8, iy + 0.6, 90, hf * 0.85, M, wc(0.4));
   if (o.badge) { const bw = String(o.badge).length * 6.4 + 10, bx = W - bw - 9; P.rrect(bx, iy - 1, bw, 12, 5, wc(0.9), false, 0.9); P.text(o.badge, bx, iy + 0.6, bw, 7, M, wc(0.95), "c"); }
   if (fam === "medium") {
-    const bf = 34, y0 = 74; P.text(o.big, ix + 1, y0, 160, bf, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 3 + String(o.big).length * bf * 0.62, y0 + bf * 0.58, 120, 9, M, wc(0.6));
+    const bf = 34, y0 = 74; P.text(o.big, ix + 1, y0, 160, bf, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 7 + String(o.big).length * bf * 0.7, y0 + bf * 0.58, 120, 9, M, wc(0.6));
     if (o.t) P.text(o.t, ix + 1, y0 + bf + 6, 205, 12.5, B, wc(1)); if (o.s) P.text(o.s, ix + 1, y0 + bf + 22, 205, 9, R, wc(0.62));
   } else {
     const y0 = H - 25; if (o.row) { P.text(o.row, ix, y0 + 1, W - 20, 10.5, M, wc(1)); if (o.s) P.text(o.s, ix, y0 + 13, W - 20, 7, M, wc(0.6)); }
-    else { P.text(o.big, ix, y0 - 4, 60, 18, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 4 + String(o.big).length * 18 * 0.62, y0 + 3, 110, 7.5, M, wc(0.7)); }
+    else { P.text(o.big, ix, y0 - 4, 60, 18, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 7 + String(o.big).length * 18 * 0.74, y0 + 3, 110, 7.5, M, wc(0.7)); }
   }
   const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.backgroundColor = new Color("#000000", 0); const im = w.addImage(P.img()); im.imageSize = new Size(W, H);
   w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); return w;
