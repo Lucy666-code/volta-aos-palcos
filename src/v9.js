@@ -5,7 +5,7 @@
    OpenStreetMap da região e da cidade da gig (1 vez por gig, guardado no aparelho). Zoom de cada nível em Ajustes. */
 var V9 = { busy: 0, again: 0, v: 7, LV: ["mundo", "cont", "pais", "reg", "cid"], B: null, OSM: {}, prevT: 0,
   /* faixas de zoom (0 = mais longe, 1 = mais perto) */
-  ZR: { mundo: [.62, .95], cont: [45, 22], pais: [16, 7], reg: [6.5, 2.2], cid: [10, 2] }, DEF: { mundo: .6, cont: .45, pais: .55, reg: .55, cid: .6 } };
+  ZR: { mundo: [.62, .95], cont: [45, 22], pais: [16, 7], reg: [6.5, 2.2], cid: [4, 1.2] }, DEF: { mundo: .6, cont: .45, pais: .55, reg: .55, cid: .6 } };
 function v9c3don() { return !(S.cfg.zoom && S.cfg.zoom.c3d === false); } /* S aqui é o estado global do app */
 function v9z(lv) { var z = (S.cfg.zoom || {})[lv]; return z == null ? V9.DEF[lv] : Math.max(0, Math.min(1, +z)); }
 function v9val(lv) { var r = V9.ZR[lv]; return r[0] + (r[1] - r[0]) * v9z(lv); }
@@ -213,7 +213,7 @@ var v9_cp = v7cityPush; v7cityPush = async function (fc) { await v9_cp.apply(thi
 var v9_st = v6wst; v6wst = function () { return v9_st() + " · " + (V9.busy ? "Zoom: desenhando…" : lsg("vp-v9") ? "Zoom pronto" : lsg("vp-v9-f") ? "Zoom: tento de novo depois" : "Zoom: ainda não feito"); };
 /* ---------- Ajustes › Zoom dos widgets (cada um dentro da sua faixa) ---------- */
 var V9N = { mundo: ["Mundo", "mais longe", "mais perto"], cont: ["Continente", "", ""], pais: ["País", "", ""], reg: ["Região", "", ""], cid: ["Cidade", "", ""] };
-function v9fmt(lv) { return lv == "mundo" ? v9alt("mundo") : lv == "cid" ? Math.round(v9val("cid")) + " km de raio" : v9alt(lv); }
+function v9fmt(lv) { return lv == "mundo" ? v9alt("mundo") : lv == "cid" ? (Math.round(v9val("cid") * 10) / 10).toLocaleString("pt-BR") + " km de raio" : v9alt(lv); }
 function v9zoomUI() { var h = '<div class="row"><div class="grow"><div class="t">Zoom dos widgets</div><div class="s">Cada um aproxima ou afasta só dentro da sua faixa, sem entrar no próximo</div></div></div>';
   V9.LV.forEach(function (lv) { var r = V9.ZR[lv], a = lv == "mundo" ? "mais longe" : lv == "cid" ? r[0] + " km" : Math.round(r[0] * 200) + " km", b = lv == "mundo" ? "mais perto" : lv == "cid" ? r[1] + " km" : Math.round(r[1] * 200) + " km";
     h += '<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span class="t">' + V9N[lv][0] + '</span><span class="s" id="v9v_' + lv + '" style="color:var(--ac);font-family:ui-monospace,Menlo,monospace">' + v9fmt(lv) + '</span></div><input type="range" min="0" max="100" value="' + Math.round(v9z(lv) * 100) + '" aria-label="Zoom ' + V9N[lv][0] + '" oninput="v9zset(\'' + lv + '\',this.value)" onchange="v9zdone()" style="width:100%;accent-color:var(--ac);min-height:36px"><div style="display:flex;justify-content:space-between" class="s"><span>' + a + '</span><span>' + b + "</span></div></div>"; });
