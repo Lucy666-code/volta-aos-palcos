@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 17:52
+// Versão 2026-12-03 17:56
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -1969,7 +1969,7 @@ async function main() {
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
     const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
     const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && jl) try { await getZoom(jl, jk + "C"); } catch (e) { } if (/voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { }
-    { const hr = new Date().getHours(); if (lvz === "cid" && (hr >= 18 || hr < 6)) for (const k2 of [kz, jk, jk && jk + "C"].filter(Boolean)) { try { await getZoom("cid", k2 + "N"); if (ZA["cid" + k2 + "N"]) ZA["cid" + k2] = ZA["cid" + k2 + "N"]; } catch (e) { } } } }
+    { const hr = new Date().getHours(); if (lvz === "cid" && (hr >= 18 || hr < 6)) for (const k2 of [kz, jk].filter(Boolean)) { /* a versão nítida (C) é a mesma de dia e de noite */ try { await getZoom("cid", k2 + "N"); if (ZA["cid" + k2 + "N"]) ZA["cid" + k2] = ZA["cid" + k2 + "N"]; } catch (e) { } } } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
