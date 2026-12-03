@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 2, dq: {} };
+var V10 = { v: 3, dq: {} };
 function v10h(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 function v10tick() { V9.bt = Date.now(); return new Promise(function (r) { setTimeout(r, 0); }); }
 
@@ -100,7 +100,7 @@ function v10lock(cv, crop) { var N = 216, c = document.createElement("canvas"); 
   x.putImageData(d, 0, 0); return c; }
 function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM), L = K;
   if (lv == "mundo") { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom.mundo; S.cfg.zoom.mundo = 1; try { L = v9lens("mundo", 160, { K: 3, few: 1, noLbl: 1 }, T, OSM); } finally { if (z0 == null) delete S.cfg.zoom.mundo; else S.cfg.zoom.mundo = z0; } }
-  return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v10lock(L, lv == "mundo" ? 1.04 : 1.15) }; }
+  return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v10lock(L, lv == "mundo" ? 1.07 : 1.2) }; }
 v9hs = function (m) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom.hs = m; save(); render(); toast(m == "cor" ? "Mapa colorido com fundo cheio (só modo Escuro)" : "Automático: colorido no modo Escuro, vidro no Transparente"); };
 var v10_zui = v9zoomUI; v9zoomUI = function () { var h = v10_zui(), i = h.indexOf('<div class="row"><div class="grow"><div class="t">Tela de Início do iPhone'), j = h.indexOf('<div class="row"><div class="grow"><div class="t">Cidade em 3D'); if (i < 0 || j < 0) return h; var on = ((S.cfg.zoom || {}).hs || "transp") == "cor";
   return h.slice(0, i) + '<div class="row"><div class="grow"><div class="t">Fundo cheio nos mapas</div><div class="s">Desligado (recomendado): o mapa sai colorido no modo Escuro do iPhone e vira vidro no Transparente. Ligado: cores mais fortes, só pro modo Escuro</div></div><button class="btn sm' + (on ? " g" : "") + '" aria-pressed="' + on + '" onclick="v9hs(' + (on ? "\'transp\'" : "\'cor\'") + ')">' + (on ? "Ligado" : "Desligado") + '</button></div>' + h.slice(j); };
