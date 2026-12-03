@@ -3708,44 +3708,49 @@ v7osm = async function (la, lo) { var k = "v7:" + la.toFixed(3) + "," + lo.toFix
 
 /* ---------- 1 e 2. zoom: cada nível só é refeito se mudou, e nunca piora ---------- */
 /* q: 0 = sem dados do mapa · 1 = cidade sem prédios (3D ligado) · 2 = completo */
-function v10hk(T, lv) { return v10h(JSON.stringify([T.g, T.at, T.A && T.A.n, V9.v, V10.v, v9z(lv), lv == "cid" ? v9c3don() : 0, v10zL(lv)])); }
+function v10base(T) { return [T.g, T.at, T.A && T.A.n, V9.v, V10.v]; }
+/* Tela de Início e Tela Bloqueada têm marcas separadas: mexer no zoom de uma não redesenha a outra */
+function v10hh(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["h", v9z(lv), lv == "cid" ? v9c3don() : 0, (S.cfg.zoom || {}).hs == "cor" ? "cor" : "tr"]))); }
+function v10hl(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["l", v10zL(lv), lv == "cid" ? v9c3don() : 0]))); }
+function v10kinds(part) { return part == "l" ? ["C"] : (S.cfg.zoom || {}).hs == "cor" ? ["K", "Q"] : ["A", "B"]; }
 v9push = async function (force) {
   if (V9.busy && Date.now() - (V9.bt || 0) < 4 * 6e4) { if (force) { V9.again = 1; toast("Atualizo o zoom assim que terminar o desenho atual"); } return; }
-  V9.busy = 1; V9.bt = Date.now(); var run = V9.run = (V9.run || 0) + 1, st = $("v6wst"), key = "", say = function (t) { var e = $("v6wst"); if (e) e.textContent = t; };
-  try { var T = await v9target(); if (!T) return; var tx = v9texts(T), H = {}; V9.LV.forEach(function (lv) { H[lv] = v10hk(T, lv); }); key = JSON.stringify(H);
+  V9.busy = 1; V9.bt = Date.now(); var run = V9.run = (V9.run || 0) + 1, key = "", say = function (t) { var e = $("v6wst"); if (e) e.textContent = t; };
+  try { var T = await v9target(); if (!T) return; var tx = v9texts(T), H = { h: {}, l: {} }; V9.LV.forEach(function (lv) { H.h[lv] = v10hh(T, lv); H.l[lv] = v10hl(T, lv); }); key = JSON.stringify(H);
     var lf = {}; try { lf = JSON.parse(lsg("vp-v9-f") || "{}"); } catch (e) { }
     if (!force && lsg("vp-v9") == key) return; if (!force && lf.k == key && Date.now() - (lf.t || 0) < 45 * 6e4) return; if (!force && !(lsg("vp-widget-on") || S.cfg.wdg)) return; if (!navigator.onLine) return;
     var tk = await gTokA(); if (!tk || !gDrv()) throw { code: "auth" };
     var j = await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=files(id,name,appProperties)&q=" + encodeURIComponent("name contains 'volta-aos-palcos-z-'"))).json(), ids = {}, aps = {};
     (j.files || []).forEach(function (f) { ids[f.name] = f.id; aps[f.name] = f.appProperties || {}; });
-    /* o que já está no Drive (feito por este ou outro aparelho): a arte C é a última enviada de cada nível */
-    var have = function (lv) { var a = aps["volta-aos-palcos-z-" + lv + "-C.png"]; return a && a.h == H[lv] ? +(a.q || 0) : -1; }, want = { mundo: 0, cont: 0, pais: 0, reg: 2, cid: 2 };
-    var todo = V9.LV.filter(function (lv) { return have(lv) < want[lv]; });
+    var nm = function (lv, k) { return "volta-aos-palcos-z-" + lv + "-" + k + ".png"; };
+    /* qualidade que já está no Drive pra esta parte (-1 = falta ou está velha) */
+    var have = function (lv, part) { var q = 9; v10kinds(part).forEach(function (k) { var a = aps[nm(lv, k)]; q = Math.min(q, a && a.h == H[part][lv] ? +(a.q || 0) : -1); }); return q; }, want = { mundo: 0, cont: 0, pais: 0, reg: 2, cid: 2 };
+    var todo = []; V9.LV.forEach(function (lv) { ["l", "h"].forEach(function (pt) { if (have(lv, pt) < want[lv]) todo.push([lv, pt]); }); });
     if (!todo.length) { try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets já está em dia"); return; }
     await v9borders();
-    var up = async function (lv, data, q) { say("Desenhando o zoom: " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
-      var ar = v10lensSet(lv, T, data), t = tx[lv], ap0, ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), h: H[lv], q: String(q) }; ap0 = Object.assign({}, ap); delete ap0.h;
-      for (var k of ["A", "B", "K", "Q", "C"]) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), nm = "volta-aos-palcos-z-" + lv + "-" + k + ".png", id = ids[nm]; ar[k] = null; await v10tick();
-        if (!id) { var cr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nm, parents: ["appDataFolder"], mimeType: "image/png", appProperties: ap0 }) })).json(); id = cr.id; if (!id) throw { code: "semid" }; ids[nm] = id; }
-        else await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, ap0, { h: null }) }) });
+    var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
+      var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
+      if (part == "l") { var zl = v10zL(lv); ar.C = v10lock(v10withZ(lv, zl, function () { return v9lens(lv, 160, { K: 3, few: 1, noLbl: lv == "mundo" ? 1 : 0 }, T, data); }), lv == "mundo" ? 1.07 : 1.2); ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
+      else { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, data); await v10tick(); var Q = v9lens(lv, 260, { K: 3 }, T, data); if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } }
+      await v10tick(); if (V9.run !== run) throw { code: "parou" };
+      /* envia as imagens desta parte ao mesmo tempo; a marca h entra só depois que a imagem subiu inteira */
+      await Promise.all(Object.keys(ar).map(async function (k) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), n = nm(lv, k), id = ids[n];
+        if (!id) { var cr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n, parents: ["appDataFolder"], mimeType: "image/png", appProperties: ap }) })).json(); id = cr.id; if (!id) throw { code: "semid" }; ids[n] = id; }
+        else await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, ap, { h: null }) }) });
         await dApi("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "image/png" }, body: blob });
-        /* a marca h só entra depois que a imagem subiu inteira (se o iPhone pausar no meio, o nível é refeito) */
-        await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { h: H[lv] } }) }); V9.bt = Date.now(); } };
-    for (var lv0 of ["mundo", "cont", "pais"]) if (todo.indexOf(lv0) >= 0) await up(lv0, null, 0);
-    try { localStorage.setItem("vp-v9-1", key); } catch (e) { }
-    var miss = [];
-    for (var lv1 of ["reg", "cid"]) { if (todo.indexOf(lv1) < 0) continue;
-      say(lv1 == "reg" ? "Baixando as estradas da região…" : "Baixando as ruas e os prédios da cidade…"); V9.bt = Date.now();
-      var data = await (lv1 == "reg" ? v9osmReg(T.g) : v9osmCid(T.g)).catch(function () { return null; }); V9.bt = Date.now();
-      var q = !data ? 0 : lv1 == "cid" && v9c3don() && !(data.bld && data.bld.length) ? 1 : 2;
-      /* nunca piora: se o Drive já tem uma versão melhor da mesma gig, fica com ela */
-      var a = aps["volta-aos-palcos-z-" + lv1 + "-C.png"], same = a && a.at == String(T.at).slice(0, 16) && a.la == T.g.la.toFixed(4) && a.lo == T.g.lo.toFixed(4) && a.v == String(V9.v);
-      if (q < 2) miss.push(lv1);
-      if (same && +(a.q || 0) > q) continue;
-      if (have(lv1) >= q) continue;
-      await up(lv1, data, q); }
+        await dApi("https://www.googleapis.com/drive/v3/files/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { h: H[part][lv] } }) }); V9.bt = Date.now(); })); };
+    /* Tela Bloqueada primeiro (é leve), depois a Tela de Início; níveis sem download antes */
+    todo.sort(function (a, b) { var o = function (x) { return (x[1] == "l" ? 0 : 10) + (["mundo", "cont", "pais"].indexOf(x[0]) >= 0 ? 0 : 5); }; return o(a) - o(b); });
+    var osm = {}, miss = [];
+    for (var it of todo) { var lv = it[0], pt = it[1], data = null, q = 0;
+      if (lv == "reg" || lv == "cid") { if (!(lv in osm)) { say(lv == "reg" ? "Baixando as estradas da região…" : "Baixando as ruas e os prédios da cidade…"); V9.bt = Date.now(); osm[lv] = await (lv == "reg" ? v9osmReg(T.g) : v9osmCid(T.g)).catch(function () { return null; }); V9.bt = Date.now(); }
+        data = osm[lv]; q = !data ? 0 : lv == "cid" && v9c3don() && !(data.bld && data.bld.length) ? 1 : 2; if (q < 2 && miss.indexOf(lv) < 0) miss.push(lv);
+        /* nunca piora: se o Drive já tem uma versão melhor da mesma gig, fica com ela */
+        var a = aps[nm(lv, v10kinds(pt)[0])], same = a && a.at == String(T.at).slice(0, 16) && a.la == T.g.la.toFixed(4) && a.lo == T.g.lo.toFixed(4) && a.v == String(V9.v);
+        if (same && +(a.q || 0) > q) continue; if (have(lv, pt) >= q) continue; }
+      await up(lv, pt, data, q); }
     if (miss.length) { try { localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now(), osm: 1 })); } catch (e) { } if (force) toast("Zoom atualizado. " + (miss[0] == "reg" ? "As estradas da região" : "Os prédios da cidade") + " chegam na próxima tentativa (servidor de mapas lento)"); return; }
-    try { localStorage.setItem("vp-v9", key); localStorage.removeItem("vp-v9-f"); localStorage.removeItem("vp-v9-stop"); } catch (e) { } if (force) toast("Zoom dos widgets atualizado");
+    try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); localStorage.removeItem("vp-v9-stop"); } catch (e) { } if (force) toast("Zoom dos widgets atualizado");
   } catch (e) { if (e && e.code == "parou") return; try { if (key) localStorage.setItem("vp-v9-f", JSON.stringify({ k: key, t: Date.now() })); } catch (x) { } if (force) toast("Não consegui atualizar o zoom dos widgets (" + (e && (e.code || e.s || e.message) || "rede") + ")", "err"); }
   finally { if (V9.run === run) { V9.busy = 0; var s2 = $("v6wst"); if (s2) s2.textContent = v6wst(); if (V9.again) { V9.again = 0; setTimeout(function () { v9push(true); }, 300); } } } };
 
