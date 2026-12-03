@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 18, dq: {} };
+var V10 = { v: 19, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -48,13 +48,13 @@ v9push = async function (force) {
     /* qualidade que já está no Drive pra esta parte (-1 = falta ou está velha) */
     var have = function (lv, part) { var q = 9; v10kinds(part).forEach(function (k) { var a = aps[nm(lv, k)]; q = Math.min(q, a && a.h == H[part][lv] ? +(a.q || 0) : -1); }); return q; }, want = { mundo: 0, cont: 0, pais: 0, reg: 2, cid: 2 };
     var todo = []; V9.LV.forEach(function (lv) { ["l", "h"].forEach(function (pt) { if (have(lv, pt) < want[lv]) todo.push([lv, pt]); }); });
-    var vneed = !!(VT0 && T.A && (aps["volta-aos-palcos-z-voo-C.png"] || {}).h != vh0);
+    var vneed = !!(VT0 && T.A && ((aps["volta-aos-palcos-z-voo-C.png"] || {}).h != vh0 || (aps["volta-aos-palcos-z-voo-H.png"] || {}).h != v10h(JSON.stringify([T.g, T.A && T.A.n, VT0.at, VT0.arr || "", V10.v, "vooH"]))));
     if (!todo.length && !vneed) { try { localStorage.setItem("vp-v9", key); localStorage.setItem("vp-v9-1", key); localStorage.removeItem("vp-v9-f"); } catch (e) { } if (force) toast("Zoom dos widgets já está em dia"); return; }
     await v9borders();
     var up = async function (lv, part, data, q) { say("Desenhando " + (part == "l" ? "a Tela Bloqueada" : "a Tela de Início") + ": " + V9N[lv][0] + "…"); await v10tick(); if (V9.run !== run) throw { code: "parou" };
       var ar = {}, t = tx[lv], ap = { n: t.n.slice(0, 40), bc: t.bc.slice(0, 40), alt: v9alt(lv), t1: String(t.t1).slice(0, 12), t2: t.t2.slice(0, 40), la: T.g.la.toFixed(4), lo: T.g.lo.toFixed(4), at: String(T.at).slice(0, 16), v: String(V9.v), q: String(q) };
       if (part == "l") { var zl = v10zL(lv); ar.C = v10withZ(lv, zl, function () { return v10lockArt(lv, T, data); }); ap.alt = v10withZ(lv, zl, function () { return v9alt(lv); }); }
-      else { var K = v9lens(lv, 160, { K: 3, few: 1, ng: 1 }, T, data); await v10tick(); var Q = v9lens(lv, 260, { K: 3, ng: 1 }, T, data); /* ng: sem luz no oceano, atmosfera e reflexo (viravam névoa no Transparente) */ K = v10cut(K); Q = v10cut(Q); if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
+      else { var K, Q; if (lv == "mundo" || lv == "cont" || lv == "pais") { /* estilo C (linhas), altíssima definição */ V10.NF = 1; try { V10.LS = 640 / 216; K = v10lockArt(lv, T, data); await v10tick(); V10.LS = 1040 / 216; Q = v10lockArt(lv, T, data); } finally { V10.LS = 1; V10.NF = 0; } } else { K = v9lens(lv, 160, { K: 4, few: 1, ng: 1 }, T, data); await v10tick(); Q = v9lens(lv, 260, { K: 4, ng: 1 }, T, data); } /* ng: sem luz no oceano, atmosfera e reflexo (viravam névoa no Transparente) */ K = v10cut(K); Q = v10cut(Q); if ((S.cfg.zoom || {}).hs == "cor") { ar.K = K; ar.Q = Q; } else { ar.A = v10hyb(K); ar.B = v10hyb(Q); } await v10tick(); var dl = Math.max(0, Math.round((new Date(String(T.at).slice(0, 10) + "T12:00") - new Date(lt(new Date()).slice(0, 10) + "T12:00")) / 864e5)); ar.JM = v10jogArt("M", Q, lv, dl); ar.JS = v10jogArt("S", K, lv, dl); }
       await v10tick(); if (V9.run !== run) throw { code: "parou" };
       /* envia as imagens desta parte ao mesmo tempo; a marca h entra só depois que a imagem subiu inteira */
       await Promise.all(Object.keys(ar).map(async function (k) { var blob = await new Promise(function (r) { ar[k].toBlob(r, "image/png"); }), n = nm(lv, k), id = ids[n];
@@ -72,6 +72,12 @@ v9push = async function (force) {
         var a = aps[nm(lv, v10kinds(pt)[0])], same = a && a.at == String(T.at).slice(0, 16) && a.la == T.g.la.toFixed(4) && a.lo == T.g.lo.toFixed(4) && a.v == String(V9.v);
         if (same && +(a.q || 0) > q) continue; if (have(lv, pt) >= q) continue; }
       await up(lv, pt, data, q); }
+    /* VOO da Tela de Início: o mesmo desenho da Bloqueada, em alta definição e sem o sumiço embaixo */
+    try { var VT2 = v10trip(T), vh2 = VT2 ? v10h(JSON.stringify([T.g, T.A && T.A.n, VT2.at, VT2.arr || "", V10.v, "vooH"])) : null, vn2 = "volta-aos-palcos-z-voo-H.png";
+      if (VT2 && T.A && (aps[vn2] || {}).h != vh2) { if (!osm.reg) osm.reg = await v9osmReg(T.g).catch(function () { return null; }); V10.NF = 1; V10.LS = 4; var hc; try { hc = v10lockVoo(T, { reg: osm.reg || {} }); } finally { V10.NF = 0; V10.LS = 1; }
+        var hb = await new Promise(function (r) { hc.toBlob(r, "image/png"); }), hid = ids[vn2], hap = { t1: v10dur(VT2), v: String(V9.v) };
+        if (!hid) { var hcr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: vn2, parents: ["appDataFolder"], mimeType: "image/png", appProperties: hap }) })).json(); hid = hcr.id; }
+        if (hid) { await dApi("https://www.googleapis.com/upload/drive/v3/files/" + hid + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "image/png" }, body: hb }); await dApi("https://www.googleapis.com/drive/v3/files/" + hid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, hap, { h: vh2 }) }) }); } } } catch (e) { }
     /* VOO da Tela Bloqueada: mesmo modelo da Tela de Início, em linhas, com a duração real do voo embaixo */
     try { var VT = v10trip(T), vh = VT ? v10h(JSON.stringify([T.g, T.A && T.A.n, VT.at, VT.arr || "", V10.v, "voo"])) : null, vn = "volta-aos-palcos-z-voo-C.png";
       if (VT && T.A && (aps[vn] || {}).h != vh) { say("Desenhando o voo da Tela Bloqueada…"); await v10tick(); if (!osm.reg) osm.reg = await v9osmReg(T.g).catch(function () { return null; });
@@ -163,6 +169,7 @@ function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 3, c = document.c
   var fs = Math.max(13, R0 * .085); if (sz == "M") cur(V10J.N[lv] || "", -Math.PI / 2, fs, .8); cur("SLIP", -Math.PI * .78, fs * .9, .6); cur("VINYL", -Math.PI * .22, fs * .9, .6); if (sz == "M") cur("BEAT SYNC", Math.PI / 2, fs * .9, .5); cur("SYNC", Math.PI * .76, fs * .9, .6); cur("MASTER", Math.PI * .24, fs * .9, .6);
   x.restore();
   /* 3. o globo/mapa no centro (por cima do jog) */
+  x.beginPath(); x.arc(cx, cy, r + .5, 0, 7); x.fillStyle = "#000"; x.fill(); /* nada do fundo aparece através do globo */
   x.drawImage(lens, cx - r, cy - r, r * 2, r * 2);
   return v10hyb(c); }
 /* a Tela de Início também recebe as artes do jog (JM médio, JS pequeno) */
@@ -202,12 +209,12 @@ function v10lockArt(lv, T, OSM) { var N = 216, LS = V10.LS || 1, c = document.cr
   x.restore();
   /* borda do globo só no mundo (é o que dá a forma de esfera) */ if (lv == "mundo") { x.beginPath(); x.arc(H, H, Rs - .8, 0, 7); x.strokeStyle = Wc(.55); x.lineWidth = 1.5; x.stroke(); }
   /* alvo: anel + ponto */ var pm = lv == "cid" ? { x: H, y: H, z: 1 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); } if (lv == "cid") [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (v) { x.beginPath(); x.moveTo(H + v[0] * 13, H + v[1] * 13); x.lineTo(H + v[0] * 22, H + v[1] * 22); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); });
-  /* embaixo some suave: o número fica limpo */ x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .58, 0, N * .9); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .58, N, N * .42); x.globalCompositeOperation = "source-over";
+  /* embaixo some suave: o número fica limpo */ if (!V10.NF) { x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .58, 0, N * .9); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .58, N, N * .42); x.globalCompositeOperation = "source-over"; }
   return c; }
 
 /* ================= V10 · VOO na Tela Bloqueada no MESMO MODELO da Tela de Início (globo do voo), em linhas =================
    moldura justa na rota, terra em pontinhos, litoral, rota em arco levantado com o avião no meio, partida = anel, chegada = mira, etiquetas IATA */
-function v10lockVoo(T, o) { o = o || {}; var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), H = N / 2; x.lineCap = "round"; x.lineJoin = "round";
+function v10lockVoo(T, o) { o = o || {}; var N = 216, LS = V10.LS || 1, c = document.createElement("canvas"); c.width = c.height = N * LS; var x = c.getContext("2d"), H = N / 2; x.scale(LS, LS); x.lineCap = "round"; x.lineJoin = "round";
   var A = T.A, B = T.g; if (!A || !B) return null; var dg = v8gd(A, B), m = v8mid([A, B]), deg = Math.max(2.5, dg * (o.k || .9) + .8), la0 = m.la - deg * .3, lo0 = m.lo, R = H / Math.sin(deg * D), G = v8ortho(la0, lo0, R, H, H);
   var Wc = function (a) { return "rgba(255,255,255," + a + ")"; }, inC = function (p) { return Math.hypot(p.x - H, p.y - H) < H - .5; };
   var line = function (pts, ll) { x.beginPath(); var pen = false; pts.forEach(function (q) { var p = ll ? G.P(q[0], q[1]) : G.P(q[1], q[0]); if (p.z > .02 && inC(p)) { pen ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); pen = true; } else pen = false; }); };
@@ -240,7 +247,7 @@ function v10lockVoo(T, o) { o = o || {}; var N = 216, c = document.createElement
   if (o.labels !== false) [[pa, pb, (V5IATA[nz(A.n || "")] || String(A.n || "").slice(0, 3)).toUpperCase()], [pb, pa, (V5IATA[nz(T.cy && T.cy.n || "")] || "").toUpperCase()]].forEach(function (e) { if (!e[2]) return; var P = e[0], Q = e[1], ux = P.x - Q.x, uy = P.y - Q.y, l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; x.font = "800 17px -apple-system,Helvetica"; var tw = x.measureText(e[2]).width + 12, lx = P.x + ux * 20 + (ux >= 0 ? 4 : -tw - 4), ly = P.y + uy * 20 - 11;
     lx = Math.max(16, Math.min(N - 16 - tw, lx)); ly = Math.max(14, Math.min(N * .55, ly)); for (var it_ = 0; it_ < 12; it_++) { var far_ = 0; [[lx, ly], [lx + tw, ly], [lx, ly + 22], [lx + tw, ly + 22]].forEach(function (q) { far_ = Math.max(far_, Math.hypot(q[0] - H, q[1] - H)); }); if (far_ <= H - 6) break; var cx_ = lx + tw / 2 - H, cy_ = ly + 11 - H, l_ = Math.hypot(cx_, cy_) || 1, mv = far_ - (H - 6) + 1; lx -= cx_ / l_ * mv; ly -= cy_ / l_ * mv; } /* etiqueta sempre inteira dentro do círculo */ x.save(); x.globalCompositeOperation = "destination-out"; x.beginPath(); x.roundRect(lx - 2, ly - 2, tw + 4, 26, 7); x.fill(); x.restore(); RECT.push([lx - 4, ly - 4, tw + 8, 30]); x.beginPath(); x.roundRect(lx, ly, tw, 22, 6); x.strokeStyle = Wc(1); x.lineWidth = 1.8; x.stroke(); x.fillStyle = Wc(1); x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(e[2], lx + 6, ly + 11.5); });
   /* sem siglas dos estados (pedido): só as linhas; a única escrita são os aeroportos */
-  x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .62, 0, N * .92); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .62, N, N * .38); x.globalCompositeOperation = "source-over";
+  if (!V10.NF) { x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .62, 0, N * .92); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .62, N, N * .38); x.globalCompositeOperation = "source-over"; }
   return c; }
 
 /* ================= V10 · duração real do voo ================= */

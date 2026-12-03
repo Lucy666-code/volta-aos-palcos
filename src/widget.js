@@ -1201,19 +1201,19 @@ function zoomCirc(c, lv, z) {
 /* ===== JOG DA CDJ-3000 (Tela de Início, médio e pequeno): arte pronta do app + texto escrito na resolução da tela ===== */
 const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 52 / 158 } };
 function jogWidget(c, fam, art, o) {
-  const wh = famWH(fam), W = wh[0], H = wh[1], P = pen(W, H), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
+  const wh = famWH(fam), OV = 6, W = wh[0] + OV * 2, H = wh[1] + OV * 2, P = pen(W, H), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
   const g = JG[fam]; if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
-  const ac = c.ac || "#3dff8f", ix = fam === "medium" ? 13 : 10, iy = fam === "medium" ? 12 : 10;
+  const ac = c.ac || "#3dff8f", ix = (fam === "medium" ? 13 : 10) + OV, iy = (fam === "medium" ? 12 : 10) + OV;
   try { P.ctx.drawImageInRect(icon(o.icon || "radar", 8, 0.95, ac), new Rect(P.X(ix), P.X(iy + 1), P.X(8), P.X(8))); } catch (e) { }
   const hf = fam === "medium" ? 8 : 7, hx = ix + 12; P.text(o.head || "", hx, iy, 140, hf, M, wc(0.62));
   if (o.alt) P.text(o.alt, hx + String(o.head || "").length * hf * 0.62 + 8, iy + 0.6, 90, hf * 0.85, M, wc(0.4));
-  if (o.badge) { const bw = String(o.badge).length * 6.4 + 10, bx = W - bw - 9; P.rrect(bx, iy - 1, bw, 12, 5, wc(0.9), false, 0.9); P.text(o.badge, bx, iy + 0.6, bw, 7, M, wc(0.95), "c"); }
+  if (o.badge) { const bw = String(o.badge).length * 6.4 + 10, bx = W - OV - bw - 9; P.rrect(bx, iy - 1, bw, 12, 5, wc(0.9), false, 0.9); P.text(o.badge, bx, iy + 0.6, bw, 7, M, wc(0.95), "c"); }
   if (fam === "medium") {
-    const bf = 34, y0 = 74; P.text(o.big, ix + 1, y0, 160, bf, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 7 + String(o.big).length * bf * 0.7, y0 + bf * 0.58, 120, 9, M, wc(0.6));
+    const bf = 34, y0 = 74 + OV; P.text(o.big, ix + 1, y0, 160, bf, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 7 + String(o.big).length * bf * 0.7, y0 + bf * 0.58, 120, 9, M, wc(0.6));
     if (o.t) P.text(o.t, ix + 1, y0 + bf + 6, 205, 12.5, B, wc(1)); if (o.s) P.text(o.s, ix + 1, y0 + bf + 22, 205, 9, R, wc(0.62));
   } else {
-    const y0 = H - 25; if (o.row) { P.text(o.row, ix, y0 + 1, W - 20, 10.5, M, wc(1)); if (o.s) P.text(o.s, ix, y0 + 13, W - 20, 7, M, wc(0.6)); }
+    const y0 = H - OV - 25; if (o.row) { P.text(o.row, ix, y0 + 1, W - 20, 10.5, M, wc(1)); if (o.s) P.text(o.s, ix, y0 + 13, W - 20, 7, M, wc(0.6)); }
     else { P.text(o.big, ix, y0 - 4, 60, 18, HV, wc(1)); if (o.cap) P.text(o.cap, ix + 7 + String(o.big).length * 18 * 0.74, y0 + 3, 110, 7.5, M, wc(0.7)); }
   }
   const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.backgroundColor = new Color("#000000", 0); const im = w.addImage(P.img()); im.imageSize = new Size(W, H);
@@ -1816,7 +1816,7 @@ function build(c, fam, stale, img) {
     return w;
   }
   if (f === "small" && /voo/.test(prm)) {
-    { const J = ZA["regJS"], tr0 = c.trip; if (J && J.img && tr0) { const nd0 = dleft(tr0.at), ln0 = lensNew(c, "voo", 120, 1); const jw = jogWidget(c, "small", J.img, { head: "PRÓXIMO VOO", icon: "radar", badge: nd0 === 0 ? "HOJE" : nd0 + "D", lens: ln0, row: iata(tr0.from, tr0.a) + " → " + iata(tr0.to, tr0.b), s: [dia(tr0.at), hora(tr0.at)].filter(Boolean).join(" · ") }); jw.url = w.url; return jw; } }
+    { const J = ZA["regJS"], tr0 = c.trip; if (J && J.img && tr0) { const nd0 = dleft(tr0.at), ln0 = (ZA.vooH && ZA.vooH.img) || lensNew(c, "voo", 120, 1); const jw = jogWidget(c, "small", J.img, { head: "PRÓXIMO VOO", icon: "radar", badge: nd0 === 0 ? "HOJE" : nd0 + "D", lens: ln0, row: iata(tr0.from, tr0.a) + " → " + iata(tr0.to, tr0.b), s: [dia(tr0.at), hora(tr0.at)].filter(Boolean).join(" · ") }); jw.url = w.url; return jw; } }
     // pequeno do voo: globo grande no centro, textos compactos (pedido do Nicolas)
     const tr = c.trip; w.setPadding(8, 9, 7, 9);
     const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 3; const hi = hh.addImage(icon("radar", 7, 0.95, c.ac)); hi.imageSize = new Size(7, 7); T(hh, "PRÓXIMO VOO", 6.5, MU, "mono"); hh.addSpacer();
@@ -1937,7 +1937,7 @@ async function main() {
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
     const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
-    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } }
+    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && /voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
