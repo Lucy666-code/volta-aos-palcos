@@ -1937,7 +1937,8 @@ async function main() {
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
     const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
-    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && /voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { } }
+    const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && /voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { }
+    { const hr = new Date().getHours(); if (lvz === "cid" && (hr >= 18 || hr < 6)) for (const k2 of [kz, jk].filter(Boolean)) { try { await getZoom("cid", k2 + "N"); if (ZA["cid" + k2 + "N"]) ZA["cid" + k2] = ZA["cid" + k2 + "N"]; } catch (e) { } } } }
   { // globo novo: baixa só a base que este widget usa
     const pq = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase().trim(), home = fam.indexOf("accessory") !== 0, vk = fam === "large" ? "G" : home ? "M" : "L", need = [];
     if (fam === "accessoryCircular") { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq) need.push("mundo"); }
