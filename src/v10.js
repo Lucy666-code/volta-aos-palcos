@@ -4,7 +4,7 @@
    3. Os dados do OpenStreetMap baixados uma vez ficam no Drive: o iPhone lê de lá em vez de pedir aos servidores de mapas.
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
-var V10 = { v: 24, dq: {} };
+var V10 = { v: 26, dq: {} };
 /* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
 function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
 function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
@@ -75,7 +75,7 @@ v9push = async function (force) {
       await up(lv, pt, data, q); }
     /* VOO da Tela de Início: o mesmo desenho da Bloqueada, em alta definição e sem o sumiço embaixo */
     try { var VT2 = v10trip(T), vh2 = VT2 ? v10h(JSON.stringify([T.g, T.A && T.A.n, VT2.at, VT2.arr || "", V10.v, "vooH"])) : null, vn2 = "volta-aos-palcos-z-voo-H.png";
-      if (VT2 && T.A && (aps[vn2] || {}).h != vh2) { if (!osm.reg) osm.reg = await v9osmReg(T.g).catch(function () { return null; }); V10.NF = 1; V10.LS = 4; var hc; try { hc = v10lockVoo(T, { reg: osm.reg || {} }); } finally { V10.NF = 0; V10.LS = 1; }
+      if (VT2 && T.A && (aps[vn2] || {}).h != vh2) { if (!osm.reg) osm.reg = await v9osmReg(T.g).catch(function () { return null; }); V10.NF = 1; V10.LS = 4; var hc; try { hc = v10lockVoo(T, { reg: osm.reg || {}, fine: 1 }); /* mesmo traço do continente da Tela de Início */ } finally { V10.NF = 0; V10.LS = 1; }
         var hb = await new Promise(function (r) { hc.toBlob(r, "image/png"); }), hid = ids[vn2], hap = { t1: v10dur(VT2), v: String(V9.v) };
         if (!hid) { var hcr = await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: vn2, parents: ["appDataFolder"], mimeType: "image/png", appProperties: hap }) })).json(); hid = hcr.id; }
         if (hid) { await dApi("https://www.googleapis.com/upload/drive/v3/files/" + hid + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "image/png" }, body: hb }); await dApi("https://www.googleapis.com/drive/v3/files/" + hid, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: Object.assign({}, hap, { h: vh2 }) }) }); } } } catch (e) { }
@@ -141,16 +141,18 @@ try { render(); } catch (e) { }
 /* ================= V10 · JOG DA CDJ-3000 na Tela de Início (esboço aprovado "Mistura 4+5+6" + display do jog a 40%) =================
    Médio (338×158) e pequeno (158×158): fundo = a própria vista ampliada, girando e desfocada (escura), jog (prato com covinhas + display com
    ponteiro/CUE/SLIP/VINYL/SYNC/MASTER) e o globo no centro. Tudo numa imagem; o widget escreve o texto por cima. */
-var V10J = { M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 158, cx: 79, cy: 75, r: 52 }, N: { mundo: "MUNDO", cont: "CONTINENTE", pais: "PAÍS", reg: "REGIÃO", cid: "CIDADE" } };
-function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 4, /* 4x: cobre o maior iPhone (430 pt × 3) com sobra */ c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
-  var cx = G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
+var V10J = { BG: .115, M: { w: 338, h: 158, cx: 261, cy: 79.6, r: 69 }, S: { w: 158, h: 158, cx: 79, cy: 75, r: 52 }, N: { mundo: "MUNDO", cont: "CONTINENTE", pais: "PAÍS", reg: "REGIÃO", cid: "CIDADE" } };
+function v10jogArt(sz, lens, lv, days, flip) { var G = V10J[sz], K = 4, /* 4x: cobre o maior iPhone (430 pt × 3) com sobra */ c = document.createElement("canvas"); c.width = G.w * K; c.height = G.h * K; var x = c.getContext("2d"); x.scale(K, K);
+  var cx = flip ? G.w - G.cx : G.cx, cy = G.cy, r = G.r, A = .66, W = function (a) { return "rgba(255,255,255," + (a * A) + ")"; };
   /* 1. fundo: a vista ampliada, girando e desfocada, escurecida (não clareia) */
-  var ox = sz == "M" ? G.w * .2 : G.w * .4, oy = G.h / 2, Z = 4.3, /* 3 + 4: fundo maior, mais contraste, puxado pra esquerda pra preencher atrás do texto */ s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
+  var ox = sz == "M" ? G.w * (flip ? .8 : .2) : G.w * .4, oy = G.h / 2, Z = 4.3, /* 3 + 4: fundo maior, mais contraste, puxado pra esquerda pra preencher atrás do texto */ s2 = r * 2 * Z, t = document.createElement("canvas"); t.width = G.w * K; t.height = G.h * K; var tq = t.getContext("2d"); tq.scale(K, K); tq.globalAlpha = .1;
   for (var k = -7; k <= 7; k++) { tq.save(); tq.translate(ox, oy); tq.rotate(k * .042); tq.translate(-ox, -oy); tq.filter = "blur(" + (9 / 3 * K) + "px) brightness(.95) contrast(1.7)"; tq.drawImage(lens, ox - s2 / 2, oy - s2 / 2, s2, s2); tq.restore(); }
-  tq.globalAlpha = 1; tq.filter = "none"; tq.globalCompositeOperation = "destination-in"; var g = tq.createLinearGradient(0, 0, G.w * .62, 0); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "#000"); tq.fillStyle = g; tq.fillRect(0, 0, G.w, G.h);
+  tq.globalAlpha = 1; tq.filter = "none"; tq.globalCompositeOperation = "destination-in"; var g = flip ? tq.createLinearGradient(G.w, 0, G.w * .38, 0) : tq.createLinearGradient(0, 0, G.w * .62, 0); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "#000"); tq.fillStyle = g; tq.fillRect(0, 0, G.w, G.h);
   var gr = tq.createRadialGradient(ox, oy, 0, ox, oy, G.w * .7); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); tq.fillStyle = gr; tq.fillRect(0, 0, G.w, G.h);
-  x.save(); x.globalAlpha = .8; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
-  /* 2. jog (medidas do manual, p.14 e p.26), em escala do esboço: r de referência 217 */
+  /* força do fundo igual em todos: mede o brilho médio do desfocado e ajusta (a cidade é clara e ficava forte demais) */ var md = tq.getImageData(0, 0, t.width, t.height).data, sl = 0, sa = 0; for (var mi = 0; mi < md.length; mi += 64) { var al = md[mi + 3] / 255; sl += (.2126 * md[mi] + .7152 * md[mi + 1] + .0722 * md[mi + 2]) / 255 * al; sa += 1; } var mean = sl / (sa || 1), fk = (mean > 0 ? Math.min(1, V10J.BG / mean) : 1) * (lv == "cid" ? .85 : 1); /* cidade 15% mais fraca (pedido) */
+  x.save(); x.globalAlpha = .8 * fk; x.drawImage(t, 0, 0, G.w, G.h); x.restore();
+  /* 2. jog (medidas do manual, p.14 e p.26), em escala do esboço: r de referência 217 — desenhado numa camada própria */
+  var xBase = x, jl = document.createElement("canvas"); jl.width = G.w * K; jl.height = G.h * K; x = jl.getContext("2d"); x.scale(K, K); x.lineCap = "round"; x.lineJoin = "round";
   x.save(); x.translate(cx, cy); var f = r / 217; x.scale(f, f); var R0 = 217, big = sz == "M";
   var arc = function (rr, a0, a1, a, lw) { x.beginPath(); x.arc(0, 0, rr, a0, a1); x.strokeStyle = W(a); x.lineWidth = lw; x.stroke(); };
   /* prato: anel de covinhas ovais + pontinho entre elas */
@@ -169,6 +171,8 @@ function v10jogArt(sz, lens, lv, days) { var G = V10J[sz], K = 4, /* 4x: cobre o
     for (var ch of tx) { var cw = x.measureText(ch).width / RR; A_ += cw / 2; var aa = up ? A_ : ang * 2 - A_; x.save(); x.translate(Math.cos(aa) * RR, Math.sin(aa) * RR); x.rotate(up ? aa + Math.PI / 2 : aa - Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); A_ += cw / 2; } x.restore(); };
   var fs = Math.max(13, R0 * .085); if (sz == "M") cur(V10J.N[lv] || "", -Math.PI / 2, fs, .8); cur("SLIP", -Math.PI * .78, fs * .9, .6); cur("VINYL", -Math.PI * .22, fs * .9, .6); if (sz == "M") cur("BEAT SYNC", Math.PI / 2, fs * .9, .5); cur("SYNC", Math.PI * .76, fs * .9, .6); cur("MASTER", Math.PI * .24, fs * .9, .6);
   x.restore();
+  /* globo à esquerda: o jog some antes da coluna de texto (nada fica embaixo das letras) */ if (flip) { x.save(); x.globalCompositeOperation = "destination-out"; var mk = x.createLinearGradient(G.w * .47, 0, G.w * .53, 0); mk.addColorStop(0, "rgba(0,0,0,0)"); mk.addColorStop(1, "#000"); x.fillStyle = mk; x.fillRect(G.w * .47, 0, G.w * .53, G.h); x.restore(); }
+  x = xBase; x.drawImage(jl, 0, 0, G.w, G.h);
   /* 3. o globo/mapa no centro (por cima do jog) */
   x.beginPath(); x.arc(cx, cy, r + .5, 0, 7); x.fillStyle = "#000"; x.fill(); /* nada do fundo aparece através do globo */
   x.drawImage(lens, cx - r, cy - r, r * 2, r * 2);
@@ -228,10 +232,10 @@ function v10lockVoo(T, o) { o = o || {}; var N = 216, LS = V10.LS || 1, c = docu
   x.save(); x.beginPath(); x.arc(H, H, H, 0, 7); x.clip();
   var gs = deg >= 20 ? 5 : deg >= 6 ? 2 : 1, ext = deg * 2.4, k; for (k = Math.ceil((lo0 - ext) / gs) * gs; k <= lo0 + ext; k += gs) { var L = []; for (var a = la0 - ext; a <= la0 + ext; a += gs / 8) L.push([a, k]); line(L, 1); x.strokeStyle = Wc(.18); x.lineWidth = 1; x.stroke(); }
   for (k = Math.ceil((la0 - ext) / gs) * gs; k <= la0 + ext; k += gs) { var L2 = []; for (var b = lo0 - ext; b <= lo0 + ext; b += gs / 8) L2.push([k, b]); line(L2, 1); x.strokeStyle = Wc(.18); x.lineWidth = 1; x.stroke(); }
-  var span = Math.min(85, deg * 1.7), RG = v8region(la0, lo0, span, span * 2 / 300); for (var y = 0; y < N; y += 6) for (var xx = ((y / 6) % 2 ? 3 : 0); xx < N; xx += 6) { var q = G.I(xx, y); if (!q || !RG.land(q[0], q[1])) continue; x.beginPath(); x.arc(xx, y, 1.15, 0, 7); x.fillStyle = Wc(.55); x.fill(); }
-  var Bd = V9.B || { est: [] }; x.setLineDash(o.reg ? [] : [3, 4]); Bd.est.forEach(function (l) { line(l); if (o.reg) { /* divisa bem marcada: vão escuro dos lados + linha firme */ x.save(); x.globalCompositeOperation = "destination-out"; x.strokeStyle = "#000"; x.lineWidth = 5; x.stroke(); x.restore(); x.strokeStyle = Wc(.82); x.lineWidth = 1.9; x.stroke(); } else { x.strokeStyle = Wc(.35); x.lineWidth = 1; x.stroke(); } }); x.setLineDash([]);
-  if (o.reg) (Bd.pais || []).forEach(function (l) { line(l); x.save(); x.globalCompositeOperation = "destination-out"; x.strokeStyle = "#000"; x.lineWidth = 6; x.stroke(); x.restore(); x.strokeStyle = Wc(.9); x.lineWidth = 2.3; x.stroke(); });
-  v8polys().forEach(function (pts) { line(pts); x.strokeStyle = Wc(.95); x.lineWidth = 2.2; x.stroke(); });
+  var span = Math.min(85, deg * 1.7), RG = v8region(la0, lo0, span, span * 2 / (o.fine ? 700 : 300)), stV = o.fine ? 4.6 : 6; for (var y = 0; y < N; y += stV) for (var xx = ((Math.round(y / stV)) % 2 ? stV / 2 : 0); xx < N; xx += stV) { var q = G.I(xx, y); if (!q || !RG.land(q[0], q[1])) continue; x.beginPath(); x.arc(xx, y, o.fine ? .4 * (.6 + .7 * Math.min(1, RG.din(q[0], q[1]) / (deg / 9))) : 1.15, 0, 7); x.fillStyle = Wc(o.fine ? .58 : .55); x.fill(); }
+  var Bd = V9.B || { est: [] }; x.setLineDash(o.reg ? [] : [3, 4]); if (o.fine) { x.setLineDash([1.5, 2.5]); Bd.est.forEach(function (l) { line(l); x.strokeStyle = Wc(.3); x.lineWidth = .6; x.stroke(); }); x.setLineDash([]); (Bd.pais || []).forEach(function (l) { line(l); x.strokeStyle = Wc(.5); x.lineWidth = 1; x.stroke(); }); } else Bd.est.forEach(function (l) { line(l); if (o.reg) { /* divisa bem marcada: vão escuro dos lados + linha firme */ x.save(); x.globalCompositeOperation = "destination-out"; x.strokeStyle = "#000"; x.lineWidth = 5; x.stroke(); x.restore(); x.strokeStyle = Wc(.82); x.lineWidth = 1.9; x.stroke(); } else { x.strokeStyle = Wc(.35); x.lineWidth = 1; x.stroke(); } }); x.setLineDash([]);
+  if (o.reg && !o.fine) (Bd.pais || []).forEach(function (l) { line(l); x.save(); x.globalCompositeOperation = "destination-out"; x.strokeStyle = "#000"; x.lineWidth = 6; x.stroke(); x.restore(); x.strokeStyle = Wc(.9); x.lineWidth = 2.3; x.stroke(); });
+  v8polys().forEach(function (pts) { line(pts); x.strokeStyle = Wc(.95); x.lineWidth = o.fine ? 1.5 : 2.2; x.stroke(); });
   /* rodovias principais (opcional): somem suave onde os dados acabam, sem corte reto */ if (o.roads && o.reg && o.reg.road) { var rl = document.createElement("canvas"); rl.width = rl.height = N; var rx = rl.getContext("2d"), sv = x; x = rx; x.lineCap = "round"; o.reg.road.filter(function (r) { return r[0] >= 3; }).forEach(function (r) { line(r[1]); x.strokeStyle = Wc(.5); x.lineWidth = 1.3; x.stroke(); }); x = sv;
     var pc = G.P(B.la, B.lo), fr = rx.createRadialGradient(pc.x, pc.y, N * .12, pc.x, pc.y, N * .42); fr.addColorStop(0, "#000"); fr.addColorStop(1, "rgba(0,0,0,0)"); rx.globalCompositeOperation = "destination-in"; rx.fillStyle = fr; rx.fillRect(0, 0, N, N); x.drawImage(rl, 0, 0); }
   x.restore();

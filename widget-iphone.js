@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-03 14:44
+// Versão 2026-12-03 15:57
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -139,7 +139,7 @@ async function getModel(md, vk) {
 
 /* ZOOM CONTÍNUO: arte pronta do app (volta-aos-palcos-z-<nivel>-<S|M|G|C>) + textos em appProperties */
 const ZA = {};
-function zLv(prm) { const q = nz(prm).trim(); return !q ? "mundo" : /contin/.test(q) ? "cont" : /^pais/.test(q) ? "pais" : /^regiao/.test(q) ? "reg" : /cidade|noite/.test(q) ? "cid" : null; }
+function zLv(prm) { const q = nz(prm).replace(/\b(nitido|texto)\b/g, "").trim(); /* "cidade nitido" = teste com texto do próprio iPhone */ return !q ? "mundo" : /contin/.test(q) ? "cont" : /^pais/.test(q) ? "pais" : /^regiao/.test(q) ? "reg" : /cidade|noite/.test(q) ? "cid" : null; }
 let ZHS = "transp";
 function zKind(fam) { const cor = ZHS === "cor"; return fam === "small" || fam === "medium" ? (cor ? "K" : "A") : fam === "large" ? (cor ? "Q" : "B") : fam === "accessoryCircular" ? "C" : null; }
 async function getZoom(lv, k) {
@@ -1203,8 +1203,8 @@ const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx
 function jogWidget(c, fam, art, o) {
   const wh = famWH(fam), OV = 6, W = wh[0] + OV * 2, H = wh[1] + OV * 2, P = pen(W, H), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
-  const g = JG[fam]; if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
-  const ac = c.ac || "#3dff8f", ix = (fam === "medium" ? 13 : 10) + OV, iy = (fam === "medium" ? 12 : 10) + OV;
+  const g = o.flip ? Object.assign({}, JG[fam], { cx: 1 - JG[fam].cx }) : JG[fam]; if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
+  const ac = c.ac || "#3dff8f", ix = o.flip && fam === "medium" ? W - OV - 160 : (fam === "medium" ? 13 : 10) + OV, iy = (fam === "medium" ? 12 : 10) + OV; /* flip: globo à esquerda, textos à direita */
   try { P.ctx.drawImageInRect(icon(o.icon || "radar", 8, 0.95, ac), new Rect(P.X(ix), P.X(iy + 1), P.X(8), P.X(8))); } catch (e) { }
   const hf = fam === "medium" ? 8 : 7, hx = ix + 12; P.text(o.head || "", hx, iy, 140, hf, M, wc(0.62));
   if (o.alt) P.text(o.alt, hx + String(o.head || "").length * hf * 0.62 + 8, iy + 0.6, 90, hf * 0.85, M, wc(0.4));
@@ -1219,13 +1219,35 @@ function jogWidget(c, fam, art, o) {
   const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.backgroundColor = new Color("#000000", 0); const im = w.addImage(P.img()); im.imageSize = new Size(W, H);
   w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); return w;
 }
+
+/* ===== versão NÍTIDA (teste): o iPhone escreve os textos (como o relógio) e a imagem fica só com o jog/globo ===== */
+function jogNative(c, fam, art, o) {
+  const wh = famWH(fam), W = wh[0], H = wh[1], P = pen(W, H), g = JG[fam];
+  P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
+  if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
+  const full = P.img(), crop = (x0, y0, w0, h0) => { const Q = pen(w0, h0); Q.ctx.drawImageInRect(full, new Rect(Q.X(-x0), Q.X(-y0), Q.X(W), Q.X(H))); return Q.img(); };
+  const w = new ListWidget(); w.setPadding(0, 0, 0, 0); w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); const ac = c.ac || "#3dff8f";
+  const head = (st, fs) => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; const i = h.addImage(icon(o.icon || "radar", 8, 0.95, ac)); i.imageSize = new Size(8, 8); const t = T(h, o.head || "", fs, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; if (o.alt) { const a = T(h, o.alt, fs * 0.85, MU2, "mono"); a.lineLimit = 1; } if (o.badge) { h.addSpacer(); const b = h.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.borderWidth = 1; b.borderColor = new Color("#ffffff", 0.9); T(b, o.badge, 7, WH, "mono"); } };
+  if (fam === "medium") {
+    const row = w.addStack(); row.size = new Size(W, H); const wl = Math.round(W * 0.56), L = row.addStack(); L.layoutVertically(); L.size = new Size(wl, H); L.setPadding(12, 13, 12, 4);
+    head(L, 8); L.addSpacer(); const br = L.addStack(); br.bottomAlignContent(); br.spacing = 8; const big = T(br, o.big, 34, WH, "h"); big.lineLimit = 1; big.minimumScaleFactor = 0.5; if (o.cap) { const v = br.addStack(); v.layoutVertically(); const cp = T(v, o.cap, 9, MU, "mono"); cp.lineLimit = 1; cp.minimumScaleFactor = 0.6; v.addSpacer(5); }
+    if (o.t) { L.addSpacer(2); const a = T(L, o.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; } if (o.s) { const b = T(L, o.s, 9, MU); b.lineLimit = 1; b.minimumScaleFactor = 0.7; }
+    const im = row.addImage(crop(wl, 0, W - wl, H)); im.imageSize = new Size(W - wl, H);
+  } else {
+    const top = w.addStack(); top.setPadding(9, 10, 0, 9); head(top, 7); const mh = H - 52, im = w.addImage(crop(0, 22, W, mh)); im.imageSize = new Size(W, mh);
+    const bot = w.addStack(); bot.layoutVertically(); bot.setPadding(0, 10, 8, 9);
+    if (o.row) { const a = T(bot, o.row, 10.5, WH, "mono"); a.lineLimit = 1; if (o.s) { const b = T(bot, o.s, 7, MU, "mono"); b.lineLimit = 1; } }
+    else { const br = bot.addStack(); br.bottomAlignContent(); br.spacing = 6; T(br, o.big, 18, WH, "h"); if (o.cap) { const v = br.addStack(); v.layoutVertically(); T(v, o.cap, 7.5, MU, "mono"); v.addSpacer(2); } }
+  }
+  return w;
+}
 function zoomWidget(c, fam, prm, stale) {
   const lv = zLv(prm) || (fam === "accessoryCircular" && /voo/.test(nz(prm)) ? "voo" : null), k = zKind(fam); if (!lv || !k || !c) return null; const z = ZA[lv + k]; if (!z) return null;
   if (lv === "mundo" && c.gday && fam !== "accessoryCircular") return null;
   const w = new ListWidget(), ap = z.ap, b = zoomBig(c, lv, ap), nx = c.next, AC_ = new Color(c.ac || "#3dff8f");
   w.refreshAfterDate = new Date(Date.now() + (String(fam).indexOf("accessory") === 0 ? 5 : 10) * 60e3); /* pede pro iPhone atualizar sozinho (sem precisar tirar e pôr o widget) */
   if (k === "C") { w.addAccessoryWidgetBackground = false; const s = w.addStack(); s.addSpacer(); const v = s.addStack(); v.layoutVertically(); v.addSpacer(); v.addImage(zoomCirc(c, lv, z)).imageSize = new Size(70, 70); v.addSpacer(); s.addSpacer(); return w; }
-  { const J = ZA[lv + (fam === "medium" ? "JM" : fam === "small" ? "JS" : "-")]; if (J && J.img) { const jw = jogWidget(c, fam, J.img, { head: ap.n || "", alt: ap.alt || "", icon: lv === "cid" ? "pin" : "radar", big: b.big, cap: b.cap, t: nx ? nx.t : "", s: nx ? dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : "") : "" }); jw.url = w.url; return jw; } }
+  { const J = ZA[lv + (fam === "medium" ? "JM" : fam === "small" ? "JS" : "-")]; if (J && J.img) { const jw = (/n[ií]tido|texto/i.test(prm) ? jogNative : jogWidget)(c, fam, J.img, { flip: false, head: ap.n || "", alt: ap.alt || "", icon: lv === "cid" ? "pin" : "radar", big: b.big, cap: b.cap, t: nx ? nx.t : "", s: nx ? dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : "") : "" }); jw.url = w.url; return jw; } }
   bgCard(w); const wh = famWH(fam), W = wh[0], H = wh[1];
   const head = (st, fsT) => { const h_ = st.addStack(); h_.centerAlignContent(); h_.spacing = 4; const i_ = h_.addImage(icon(lv === "cid" ? "pin" : "radar", 8, 0.95, c.ac)); i_.imageSize = new Size(8, 8); const t = T(h_, ap.n || "", fsT, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; h_.addSpacer(4); const al = T(h_, ap.alt || "", fsT * 0.82, MU2, "mono"); al.lineLimit = 1; al.minimumScaleFactor = 0.7; return h_; };
   const bigRow = (st, fs, capFs) => { const r = st.addStack(); r.bottomAlignContent(); r.spacing = 4; const a = T(r, b.big, fs, WH, "h"); a.lineLimit = 1; a.minimumScaleFactor = 0.5; if (b.cap) { const v = r.addStack(); v.layoutVertically(); const x = T(v, b.cap, capFs, MU, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; v.addSpacer(fs * 0.12); } return r; };
@@ -1235,7 +1257,7 @@ function zoomWidget(c, fam, prm, stale) {
     bigRow(L, 34, 9); if (nx) { L.addSpacer(2); const a = T(L, nx.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(L, dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 9, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } L.addSpacer(4);
     row.addSpacer(); const im = row.addImage(z.img); im.imageSize = new Size(G, G); }
   else { w.setPadding(12, 14, 12, 14); head(w, 9); w.addSpacer(4); lens(w, Math.min(W - 40, H - 118)); w.addSpacer(); bigRow(w, 36, 10); if (nx) { w.addSpacer(2); const a = T(w, nx.t, 14, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; const s2 = T(w, semana(nx.at) + ", " + dia(nx.at) + (nx.at.length >= 16 ? " · " + hora(nx.at) : "") + (nx.ge ? " · " + nx.ge.n : ""), 9.5, MU); s2.lineLimit = 1; s2.minimumScaleFactor = 0.7; } }
-  if (stale) { const s3 = T(w, "sem internet · dados de " + dia(loc(new Date(stale))), 7, MU2); s3.lineLimit = 1; }
+  if (false) { const s3 = T(w, "sem internet · dados de " + dia(loc(new Date(stale))), 7, MU2); s3.lineLimit = 1; }
   return w;
 }
 function build(c, fam, stale, img) {
@@ -1376,7 +1398,7 @@ function build(c, fam, stale, img) {
   const xHead = (st, ic, label, badgeT, icImg) => { const hh = st.addStack(); hh.centerAlignContent(); hh.spacing = 4; const hi = hh.addImage(icImg || icon(ic, 9, 0.95, c.ac)); hi.imageSize = new Size(9, 9); { const lb_ = T(hh, label, 8, MU, "mono"); lb_.lineLimit = 1; lb_.minimumScaleFactor = 0.6; } if (badgeT) { hh.addSpacer(4); const b_ = hh.addStack(); b_.setPadding(1, 5, 1, 5); b_.cornerRadius = 5; b_.borderWidth = 1; b_.borderColor = new Color(c.ac, 0.9); b_.backgroundColor = new Color(c.ac, 0.15); T(b_, badgeT, 8, AC, "mono"); } return hh; };
   const xBadge = at => { const n = dleft(at); return n === 0 ? "HOJE" : n === 1 ? "AMANHÃ" : n + "D"; };
   const cell = (st, k, v, fs, col) => { const s2 = st.addStack(); s2.layoutVertically(); T(s2, k, 7, MU2, "mono"); const x = T(s2, v || "—", fs || 13, col || WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; return s2; };
-  const staleNote = () => { if (stale) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); } };
+  const staleNote = () => { if (false) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); } };
   const emptyX = (ic, label, t1, t2) => { w.setPadding(13, 14, 12, 14); xHead(w, ic, label); w.addSpacer(); T(w, t1, f === "small" ? 16 : 19, WH, "h"); w.addSpacer(2); const x = T(w, t2, 10.5, MU); x.lineLimit = 2; w.addSpacer(); return w; };
   /* contagem: ao vivo (relógio que anda sozinho) nas últimas 24 h e durante o set; antes disso, dias e horas */
   const setCount = (st, s, fs) => {
@@ -1812,11 +1834,11 @@ function build(c, fam, stale, img) {
       }
     }
     w.addSpacer();
-    if (stale) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); }
+    if (false) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); }
     return w;
   }
   if (f === "small" && /voo/.test(prm)) {
-    { const J = ZA["regJS"], tr0 = c.trip; if (J && J.img && tr0) { const nd0 = dleft(tr0.at), ln0 = (ZA.vooH && ZA.vooH.img) || lensNew(c, "voo", 120, 1); const jw = jogWidget(c, "small", J.img, { head: "PRÓXIMO VOO", icon: "radar", badge: nd0 === 0 ? "HOJE" : nd0 + "D", lens: ln0, row: iata(tr0.from, tr0.a) + " → " + iata(tr0.to, tr0.b), s: [dia(tr0.at), hora(tr0.at)].filter(Boolean).join(" · ") }); jw.url = w.url; return jw; } }
+    { const J = ZA["regJS"], tr0 = c.trip; if (J && J.img && tr0) { const nd0 = dleft(tr0.at), ln0 = (ZA.vooH && ZA.vooH.img) || lensNew(c, "voo", 120, 1); const jw = (/n[ií]tido|texto/.test(prm) ? jogNative : jogWidget)(c, "small", J.img, { head: "PRÓXIMO VOO", icon: "radar", badge: nd0 === 0 ? "HOJE" : nd0 + "D", lens: ln0, row: iata(tr0.from, tr0.a) + " → " + iata(tr0.to, tr0.b), s: [dia(tr0.at), hora(tr0.at)].filter(Boolean).join(" · ") }); jw.url = w.url; return jw; } }
     // pequeno do voo: globo grande no centro, textos compactos (pedido do Nicolas)
     const tr = c.trip; w.setPadding(8, 9, 7, 9);
     const hh = w.addStack(); hh.centerAlignContent(); hh.spacing = 3; const hi = hh.addImage(icon("radar", 7, 0.95, c.ac)); hi.imageSize = new Size(7, 7); T(hh, "PRÓXIMO VOO", 6.5, MU, "mono"); hh.addSpacer();
@@ -1911,7 +1933,7 @@ function build(c, fam, stale, img) {
     w.addSpacer();
     chips2(w, c, 4);
   }
-  if (stale) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); }
+  if (false) { w.addSpacer(2); T(w, "sem internet · dados de " + dia(loc(new Date(stale))) + " " + hora(loc(new Date(stale))), 8, MU2); }
   return w;
 }
 function msg(fam, t, s, img) {
