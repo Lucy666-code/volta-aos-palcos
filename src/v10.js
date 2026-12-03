@@ -5,6 +5,9 @@
    4. "desenhando…" não fica preso: se o iPhone pausou o app no meio, libera depois de uns minutos e avisa.
    5. Mapa colorido que aparece no modo Escuro e continua bonito no Transparente (cor + transparência na mesma imagem). */
 var V10 = { v: 3, dq: {} };
+/* zoom próprio da Tela Bloqueada (S.cfg.zoom.L): sem escolha, mundo bem de perto e os outros iguais à Tela de Início */
+function v10zL(lv) { var L = (S.cfg.zoom || {}).L || {}; return L[lv] != null ? Math.max(0, Math.min(1, +L[lv])) : lv == "mundo" ? 1 : v9z(lv); }
+function v10withZ(lv, z, fn) { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom[lv]; S.cfg.zoom[lv] = z; try { return fn(); } finally { if (z0 == null) delete S.cfg.zoom[lv]; else S.cfg.zoom[lv] = z0; } }
 function v10h(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 function v10tick() { V9.bt = Date.now(); return new Promise(function (r) { setTimeout(r, 0); }); }
 
@@ -27,7 +30,7 @@ v7osm = async function (la, lo) { var k = "v7:" + la.toFixed(3) + "," + lo.toFix
 
 /* ---------- 1 e 2. zoom: cada nível só é refeito se mudou, e nunca piora ---------- */
 /* q: 0 = sem dados do mapa · 1 = cidade sem prédios (3D ligado) · 2 = completo */
-function v10hk(T, lv) { return v10h(JSON.stringify([T.g, T.at, T.A && T.A.n, V9.v, V10.v, v9z(lv), lv == "cid" ? v9c3don() : 0])); }
+function v10hk(T, lv) { return v10h(JSON.stringify([T.g, T.at, T.A && T.A.n, V9.v, V10.v, v9z(lv), lv == "cid" ? v9c3don() : 0, v10zL(lv)])); }
 v9push = async function (force) {
   if (V9.busy && Date.now() - (V9.bt || 0) < 4 * 6e4) { if (force) { V9.again = 1; toast("Atualizo o zoom assim que terminar o desenho atual"); } return; }
   V9.busy = 1; V9.bt = Date.now(); var run = V9.run = (V9.run || 0) + 1, st = $("v6wst"), key = "", say = function (t) { var e = $("v6wst"); if (e) e.textContent = t; };
@@ -98,10 +101,17 @@ function v10hyb(cv) { var c = document.createElement("canvas"); c.width = cv.wid
 function v10lock(cv, crop) { var N = 216, c = document.createElement("canvas"); c.width = c.height = N; var x = c.getContext("2d"), w = N * crop; x.drawImage(cv, (N - w) / 2, (N - w) / 2, w, w); var d = x.getImageData(0, 0, N, N), p = d.data;
   for (var i = 0; i < p.length; i += 4) { var l = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2], a = Math.max(0, Math.min(1, (l - 18) / 190)); a = Math.min(1, Math.pow(a, .85) * 1.25) * (p[i + 3] / 255); p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = Math.round(a * 255); }
   x.putImageData(d, 0, 0); return c; }
-function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM), L = K;
-  if (lv == "mundo") { S.cfg.zoom = S.cfg.zoom || {}; var z0 = S.cfg.zoom.mundo; S.cfg.zoom.mundo = 1; try { L = v9lens("mundo", 160, { K: 3, few: 1, noLbl: 1 }, T, OSM); } finally { if (z0 == null) delete S.cfg.zoom.mundo; else S.cfg.zoom.mundo = z0; } }
+function v10lensSet(lv, T, OSM) { var K = v9lens(lv, 160, { K: 3, few: 1 }, T, OSM), Q = v9lens(lv, 260, { K: 3 }, T, OSM), zl = v10zL(lv);
+  var L = zl === v9z(lv) && lv != "mundo" ? K : v10withZ(lv, zl, function () { return v9lens(lv, 160, { K: 3, few: 1, noLbl: lv == "mundo" ? 1 : 0 }, T, OSM); });
   return { A: v10hyb(K), B: v10hyb(Q), K: K, Q: Q, C: v10lock(L, lv == "mundo" ? 1.07 : 1.2) }; }
 v9hs = function (m) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom.hs = m; save(); render(); toast(m == "cor" ? "Mapa colorido com fundo cheio (só modo Escuro)" : "Automático: colorido no modo Escuro, vidro no Transparente"); };
 var v10_zui = v9zoomUI; v9zoomUI = function () { var h = v10_zui(), i = h.indexOf('<div class="row"><div class="grow"><div class="t">Tela de Início do iPhone'), j = h.indexOf('<div class="row"><div class="grow"><div class="t">Cidade em 3D'); if (i < 0 || j < 0) return h; var on = ((S.cfg.zoom || {}).hs || "transp") == "cor";
   return h.slice(0, i) + '<div class="row"><div class="grow"><div class="t">Fundo cheio nos mapas</div><div class="s">Desligado (recomendado): o mapa sai colorido no modo Escuro do iPhone e vira vidro no Transparente. Ligado: cores mais fortes, só pro modo Escuro</div></div><button class="btn sm' + (on ? " g" : "") + '" aria-pressed="' + on + '" onclick="v9hs(' + (on ? "\'transp\'" : "\'cor\'") + ')">' + (on ? "Ligado" : "Desligado") + '</button></div>' + h.slice(j); };
+function v10fmtL(lv) { return v10withZ(lv, v10zL(lv), function () { return v9fmt(lv); }); }
+function v10zLset(lv, v) { S.cfg.zoom = S.cfg.zoom || {}; S.cfg.zoom.L = Object.assign({}, S.cfg.zoom.L || {}); S.cfg.zoom.L[lv] = +v / 100; var e = $("v10v_" + lv); if (e) e.textContent = v10fmtL(lv); }
+var v10_zui2 = v9zoomUI; v9zoomUI = function () { var h = v10_zui2(), k = '<div class="row"><div class="grow"><div class="t">Fundo cheio nos mapas', i = h.indexOf(k); if (i < 0) return h;
+  var b = '<div class="row"><div class="grow"><div class="t">Zoom da Tela Bloqueada</div><div class="s">Os círculos embaixo do relógio. Separado da Tela de Início</div></div></div>';
+  [["mundo", "Mundo (vazio)"], ["cont", "Continente (continente)"], ["pais", "País (pais)"], ["reg", "Voo / região (voo)"], ["cid", "Cidade (cidade)"]].forEach(function (q) { var lv = q[0], r = V9.ZR[lv], a = lv == "mundo" ? "mais longe" : lv == "cid" ? r[0] + " km" : Math.round(r[0] * 200) + " km", z = lv == "mundo" ? "mais perto" : lv == "cid" ? r[1] + " km" : Math.round(r[1] * 200) + " km";
+    b += '<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span class="t">' + q[1] + '</span><span class="s" id="v10v_' + lv + '" style="color:var(--ac);font-family:ui-monospace,Menlo,monospace">' + v10fmtL(lv) + '</span></div><input type="range" min="0" max="100" value="' + Math.round(v10zL(lv) * 100) + '" aria-label="Zoom da Tela Bloqueada ' + q[1] + '" oninput="v10zLset(\'' + lv + '\',this.value)" onchange="v9zdone()" style="width:100%;accent-color:var(--ac);min-height:36px"><div style="display:flex;justify-content:space-between" class="s"><span>' + a + '</span><span>' + z + '</span></div></div>'; });
+  return h.slice(0, i) + b + h.slice(i); };
 try { render(); } catch (e) { }
