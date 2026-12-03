@@ -1202,7 +1202,7 @@ const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx
 function jogWidget(c, fam, art, o) {
   const wh = famWH(fam), W = wh[0], H = wh[1], P = pen(W, H), M = Font.boldMonospacedSystemFont, HV = Font.heavySystemFont, B = Font.boldSystemFont, R = Font.systemFont;
   P.ctx.drawImageInRect(art, new Rect(0, 0, P.X(W), P.X(H)));
-  const g = JG[fam]; if (o.lens) { const rr = g.r * H; P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
+  const g = JG[fam]; if (o.lens) { const rr = g.r * H; P.circ(g.cx * W, g.cy * H, rr + 1, new Color("#05070c", 1), true); P.ctx.drawImageInRect(o.lens, new Rect(P.X(g.cx * W - rr), P.X(g.cy * H - rr), P.X(rr * 2), P.X(rr * 2))); }
   const ac = c.ac || "#3dff8f", ix = fam === "medium" ? 13 : 10, iy = fam === "medium" ? 12 : 10;
   try { P.ctx.drawImageInRect(icon(o.icon || "radar", 8, 0.95, ac), new Rect(P.X(ix), P.X(iy + 1), P.X(8), P.X(8))); } catch (e) { }
   const hf = fam === "medium" ? 8 : 7, hx = ix + 12; P.text(o.head || "", hx, iy, 140, hf, M, wc(0.62));
