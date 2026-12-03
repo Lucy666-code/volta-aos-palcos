@@ -1200,9 +1200,9 @@ function zoomCirc(c, lv, z) {
 }
 
 /* ===== JOG DA CDJ-3000 (Tela de Início, médio e pequeno): arte pronta do app + texto escrito na resolução da tela ===== */
-const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 52 / 158 } };
+const JG = { medium: { cx: 261 / 338, cy: 79.6 / 158, r: 69 / 158 }, small: { cx: .5, cy: 75 / 158, r: 58 / 158 } };
 /* pontilhado leve atrás das colunas (some pra direita) */
-function dotsImg(w, h) { const P = pen(w, h); for (let y = 3; y < h; y += 5.3) for (let x = 3; x < w; x += 5.3) { const f = Math.max(0, 1 - x / w); P.circ(x, y, 0.55, new Color("#ffffff", 0.16 * f), true); } return P.img(); }
+function dotsImg(w, h, flat) { const P = pen(w, h); for (let y = 2.5; y < h; y += 5.3) for (let x = 2.5; x < w; x += 5.3) { const f = flat ? 1 : Math.max(0.15, 1 - x / w); P.circ(x, y, 0.6, new Color("#ffffff", 0.34 * f), true); } return P.img(); } /* no Transparente o iOS apaga imagem de fundo: o pontilhado vai em volta das colunas */
 function dms(v, pos, neg) { const a = Math.abs(+v || 0), d = Math.floor(a), m = Math.round((a - d) * 60); return d + "°" + pad(m) + "′" + (v < 0 ? neg : pos); }
 function popFmt(n) { n = +n || 0; return n >= 1e6 ? (Math.round(n / 1e5) / 10).toString().replace(".", ",") + " MI" : n >= 1e3 ? Math.round(n / 1e3) + " MIL" : n ? String(n) : "—"; }
 /* fundo escuro do card no modo Escuro do iPhone (no Transparente o iOS ignora e põe o vidro) */
@@ -1237,7 +1237,7 @@ function jogNative(c, fam, art, o) {
   const head = (st, fs) => { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; const i = h.addImage(icon(o.icon || "radar", 8, 0.95, ac)); i.imageSize = new Size(8, 8); const t = T(h, o.head || "", fs, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; if (o.alt) { const a = T(h, o.alt, fs * 0.85, MU2, "mono"); a.lineLimit = 1; } if (o.badge) { h.addSpacer(); const b = h.addStack(); b.setPadding(1, 5, 1, 5); b.cornerRadius = 5; b.borderWidth = 1; b.borderColor = new Color("#ffffff", 0.9); T(b, o.badge, 7, WH, "mono"); } };
   if (fam === "medium") {
     const row = w.addStack(); row.size = new Size(W, H); const wl = Math.round(W * 0.54), L = row.addStack(); L.layoutVertically(); L.size = new Size(wl, H); L.setPadding(12, 13, 12, 4);
-    head(L, 8); if (o.cols && o.cols.length) { L.addSpacer(9); const cs = L.addStack(); cs.spacing = 14; try { cs.backgroundImage = dotsImg(wl - 17, 34); } catch (e) { } o.cols.forEach(q => { const v = cs.addStack(); v.layoutVertically(); const a = T(v, q[0], 6, MU2, "mono"); a.lineLimit = 1; const b = T(v, q[1], 12, WH, "mono"); b.lineLimit = 1; b.minimumScaleFactor = 0.7; }); }
+    head(L, 8); if (o.cols && o.cols.length) { const dw = wl - 17; L.addSpacer(5); { const i = L.addImage(dotsImg(dw, 6)); i.imageSize = new Size(dw, 6); } L.addSpacer(2); const cs = L.addStack(); cs.centerAlignContent(); o.cols.forEach((q, k) => { if (k) { const g = cs.addImage(dotsImg(18, 22, true)); g.imageSize = new Size(18, 22); } const v = cs.addStack(); v.layoutVertically(); const a = T(v, q[0], 6, MU2, "mono"); a.lineLimit = 1; a.minimumScaleFactor = 0.6; const b = T(v, q[1], 12, WH, "mono"); b.lineLimit = 1; b.minimumScaleFactor = 0.7; }); cs.addSpacer(); L.addSpacer(2); { const i = L.addImage(dotsImg(dw, 6)); i.imageSize = new Size(dw, 6); } }
     L.addSpacer(); const br = L.addStack(); br.bottomAlignContent(); br.spacing = 8; const big = T(br, o.big, 34, WH, "h"); big.lineLimit = 1; big.minimumScaleFactor = 0.5; if (o.cap) { const v = br.addStack(); v.layoutVertically(); const cp = T(v, o.cap, 9, MU, "mono"); cp.lineLimit = 1; cp.minimumScaleFactor = 0.6; v.addSpacer(5); }
     if (o.t) { L.addSpacer(2); const a = T(L, o.t, 12.5, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; } if (o.s) { const b = T(L, o.s, 9, MU); b.lineLimit = 1; b.minimumScaleFactor = 0.7; }
     const im = row.addImage(crop(wl, 0, W - wl, H)); im.imageSize = new Size(W - wl, H);
