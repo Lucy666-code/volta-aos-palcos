@@ -2,7 +2,7 @@
 import re
 p='index.html';s=open(p,encoding='utf-8').read()
 k='<script src="https://accounts.google.com/gsi/client"';assert k in s
-for v in ['v4','v5','v6','v9','v10']:
+for v in ['v4','v5','v6','v9','v10','v11']:
     css=open('src/%s.css'%v,encoding='utf-8').read();js=open('src/%s.js'%v,encoding='utf-8').read()
     blk='<!--%s--><style id="%scss">\n'%(v,v)+css+'\n</style><script id="%sjs">\n'%v+js+'\n</script><!--/%s-->'%v
     if '<!--%s-->'%v in s: s=re.sub(r'<!--%s-->.*?<!--/%s-->'%(v,v),lambda m:blk,s,flags=re.S)

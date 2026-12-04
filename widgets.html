@@ -90,31 +90,35 @@ footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
   const S3 = ["small", "medium", "large"];
   // [arquivo, Parameter, nome, o que mostra, toque, novo?]
   const HOME = [
-    ["home", "", "Mundo (radar de festas)", "O planeta visto da órbita, colorido, com nuvens, relevo e a contagem até a próxima gig. É o 1º nível do zoom. No dia da gig vira o Dia de gig.", "abre o Painel", 1],
+    ["home", "", "Mundo (radar de festas)", "O planeta visto da órbita, colorido, com nuvens, relevo e a contagem até a próxima gig. É o 1º nível do zoom. No dia da gig vira o Dia de gig.", "abre o Painel", 0],
     ["home", "set", "Hora do set", "Hora do set grande, até que horas vai, relógio ao vivo nas últimas 24 h e a cidade em ruas reais. O grande tem a linha do tempo da noite e o que levar.", "abre o Mapas no local", 0],
     ["home", "poster", "Ingresso da próxima gig", "Cidade grande, nome da gig, dia, horário do set, casa, picote e código de barras.", "abre a gig no app", 0],
     ["home", "viagem", "Passagem aérea", "Cartão de embarque com rota, voo, embarque, portão, assento, localizador e contagem do embarque.", "abre a Carteira", 0],
-    ["home", "cidade", "Cidade em 3D", "5º nível do zoom: todas as ruas, trilhos, água, parques e os prédios em pé, como no Apple Maps, com o horário do set.", "abre o Mapas no local", 1],
-    ["home", "continente", "Continente", "2º nível do zoom: o continente com relevo, divisas dos países e a rota até a gig.", "abre as Gigs", 1],
-    ["home", "pais", "País", "3º nível do zoom: o país com os estados, as capitais e o estado da gig em destaque.", "abre as Gigs", 1],
-    ["home", "regiao", "Região", "4º nível do zoom: rodovias (com placas), rios, lagoas e cidades da região, e a distância de onde você sai.", "abre as Gigs", 1],
-    ["home", "voo", "Próximo voo", "O voo no globo: arco no ar com o avião, sombra no chão, partida e chegada com horário.", "abre a Carteira", 1],
+    ["home", "cidade", "Cidade em 3D", "5º nível do zoom: todas as ruas, trilhos, água, parques e os prédios em pé, como no Apple Maps, com o horário do set.", "abre o Mapas no local", 0],
+    ["home", "continente", "Continente", "2º nível do zoom: o continente com relevo, divisas dos países e a rota até a gig.", "abre as Gigs", 0],
+    ["home", "pais", "País", "3º nível do zoom: o país com os estados, as capitais e o estado da gig em destaque.", "abre as Gigs", 0],
+    ["home", "regiao", "Região", "4º nível do zoom: rodovias (com placas), rios, lagoas e cidades da região, e a distância de onde você sai.", "abre as Gigs", 0],
+    ["home", "voo", "Próximo voo", "O voo no globo: arco no ar com o avião, sombra no chão, partida e chegada com horário.", "abre a Carteira", 0],
     ["home", "cobrar", "Cobrar e retornar", "Cachês atrasados e contatos pra retornar. Cada linha abre o WhatsApp com a mensagem pronta.", "abre o WhatsApp", 0],
     ["home2", "noturno", "Globo noturno", "O planeta na hora do seu set, com luzes de cidade e a linha do anoitecer.", "abre as Gigs", 0],
     ["home2", "constelacao", "Constelação", "A turnê como estrelas ligadas, com os números da turnê.", "abre as Gigs", 0],
     ["home2", "jog", "Jog da CDJ", "Jog da CDJ-3000: o marcador gira até a gig e o display mostra os dias.", "abre as Gigs", 0],
     ["home2", "semana", "Waveform da semana", "A semana como a waveform da CDJ: gigs viram hot cues, a agulha é o agora.", "abre a Semana", 0],
     ["home2", "canhoto", "Canhoto da passagem", "A passagem em miniatura com portão, assento e código.", "abre a Carteira", 0],
-    ["home2", "tarefas", "Tarefas de hoje", "O anel das tarefas e a lista do dia, atrasadas em vermelho.", "abre as Tarefas", 0]
+    ["home2", "tarefas", "Tarefas de hoje", "O anel das tarefas e a lista do dia, atrasadas em vermelho.", "abre as Tarefas", 0],
+    ["home", "sair", "Hora de sair", "Que horas sair de casa pro aeroporto e do hotel (ou de casa) pra gig. Conta de trás pra frente com o trânsito estimado e a folga. Fica verde na hora de sair e vermelho se passou, com a hora que você chega saindo agora.", "abre a rota no Mapas", 1],
+    ["home", "estrada", "Minha estrada", "O mapa das cidades onde você já tocou desde a volta: rotas saindo de casa, quantas gigs em cada cidade e a próxima com anel duplo. Com gigs, cidades, casas e horas de set. O grande tem o ranking e as últimas gigs.", "abre a Minha estrada", 1],
+    ["home", "lineup", "Line-up da noite", "A noite inteira numa linha, como num app de festival: quem toca agora, o seu horário em branco e quanto falta pra você subir. No ar, vira a contagem do fim do set. O line-up vem do texto ou do print do flyer.", "abre as Gigs", 1],
+    ["home", "bpm", "Ouvido de BPM", "A última leitura do Ouvido de BPM do app: o número com a margem de ±0,5, se a pista está subindo ou descendo e há quanto tempo foi.", "abre o Ouvido de BPM", 1]
   ];
   const LOCK = [
-    ["", "Padrão", "Círculo: o mundo com os dias embaixo. Retângulo: o continente com a gig. Linha: o que importa agora.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Painel", 1],
+    ["", "Padrão", "Círculo: o mundo com os dias embaixo. Retângulo: o continente com a gig. Linha: o que importa agora.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Painel", 0],
     ["set", "Hora do set", "Relógio ao vivo nas últimas 24 h e NO AR durante o set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Mapas no local", 0],
-    ["cidade", "Cidade em 3D", "A cidade com os prédios em pé e o horário do set embaixo.", [["circ", "circular"], ["inl", "inline"]], "abre o Mapas no local", 1],
-    ["pais", "País", "O país com os estados e a sigla do estado embaixo.", [["circ", "circular"]], "abre as Gigs", 1],
-    ["regiao", "Região", "Rodovias e rios da região, com o tempo de voo embaixo.", [["circ", "circular"]], "abre as Gigs", 1],
-    ["continente", "Continente", "O continente com as divisas e o número de gigs embaixo.", [["circ", "circular"], ["inl", "inline"]], "abre as Gigs", 1],
-    ["voo", "Próximo voo", "O voo no globo com os dias até embarcar.", [["circ", "circular"], ["rect", "rectangular"]], "abre a Carteira", 1],
+    ["cidade", "Cidade em 3D", "A cidade com os prédios em pé e o horário do set embaixo.", [["circ", "circular"], ["inl", "inline"]], "abre o Mapas no local", 0],
+    ["pais", "País", "O país com os estados e a sigla do estado embaixo.", [["circ", "circular"]], "abre as Gigs", 0],
+    ["regiao", "Região", "Rodovias e rios da região, com o tempo de voo embaixo.", [["circ", "circular"]], "abre as Gigs", 0],
+    ["continente", "Continente", "O continente com as divisas e o número de gigs embaixo.", [["circ", "circular"], ["inl", "inline"]], "abre as Gigs", 0],
+    ["voo", "Próximo voo", "O voo no globo com os dias até embarcar.", [["circ", "circular"], ["rect", "rectangular"]], "abre a Carteira", 0],
     ["viagem", "Embarque", "Embarque, portão e assento, com relógio nas últimas 24 h.", [["rect", "rectangular"], ["inl", "inline"]], "abre a Carteira", 0],
     ["tarefas", "Tarefas de hoje", "Anel das tarefas feitas e quantas faltam.", [["circ", "circular"], ["inl", "inline"]], "abre as Tarefas", 0],
     ["noturno", "Globo noturno", "O planeta na hora do set, com luzes de cidade.", [["circ", "circular"]], "abre as Gigs", 0],
@@ -123,7 +127,11 @@ footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
     ["semana", "Waveform da semana", "Gigs da semana como hot cues.", [["rect", "rectangular"]], "abre a Semana", 0],
     ["canhoto", "Canhoto da passagem", "Mini passagem com código.", [["rect", "rectangular"]], "abre a Carteira", 0],
     ["poster", "Ingresso", "Nome da gig, cidade e data, na linha.", [["inl", "inline"]], "abre a gig no app", 0],
-    ["cobrar", "Cobrar", "Quanto falta receber e de quem.", [["inl", "inline"]], "abre o app", 0]
+    ["cobrar", "Cobrar", "Quanto falta receber e de quem.", [["inl", "inline"]], "abre o app", 0],
+    ["sair", "Hora de sair", "O anel enche até a hora de sair. Retângulo com o horário, o destino e o trânsito.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre a rota no Mapas", 1],
+    ["estrada", "Minha estrada", "O mapa da estrada com o número de gigs, cidades e horas de set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre a Minha estrada", 1],
+    ["lineup", "Line-up da noite", "Quanto falta pra você subir, quem toca agora e a linha da noite.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre as Gigs", 1],
+    ["bpm", "Ouvido de BPM", "A última leitura de BPM da pista e se está subindo.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Ouvido de BPM", 1]
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   document.getElementById("nHome").textContent = HOME.length; document.getElementById("nLock").textContent = LOCK.length;

@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-04 12:45
+// Versão 2026-12-04 16:11
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -63,8 +63,8 @@ function readJ(f) { try { return FM.fileExists(f) ? JSON.parse(FM.readString(f))
 function slim(S, G) {
   const td = today(), cfg = S.cfg || {};
   return {
-    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "", pix: cfg.pix || "", name: cfg.name || "", kit: cfg.kit == null ? null : String(cfg.kit), hs: (cfg.zoom && cfg.zoom.hs) || "transp" },
-    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, title: g.title, at: g.at, loc: g.loc, addr: g.addr || "", val: g.val, who: g.who || "", end: g.end || "" })),
+    cfg: { gig: cfg.gig || "", place: cfg.place || "", ac: cfg.ac || "", pix: cfg.pix || "", name: cfg.name || "", kit: cfg.kit == null ? null : String(cfg.kit), hs: (cfg.zoom && cfg.zoom.hs) || "transp", sairP: cfg.sairP || [], estr: cfg.estr || null, bpm: cfg.bpm || null, bpmH: (cfg.bpmH || []).slice(-12) },
+    gigs: (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, title: g.title, at: g.at, loc: g.loc, addr: g.addr || "", val: g.val, who: g.who || "", end: g.end || "", lu: g.lu || "" })),
     gtk: (S.tasks || []).filter(t => t.gigId && !t.done).map(t => ({ gigId: t.gigId, title: t.title, sub: (t.sub || []).filter(x => !x.d).map(x => x.t).slice(0, 8) })),
     cts: (S.contacts || []).filter(x => x.name).map(x => ({ name: x.name, phone: String(x.phone || "").replace(/\D/g, ""), role: x.role || "", next: x.next || "" })).slice(0, 120),
     trips: (S.trips || []).filter(t => t.at && !t.done && t.at.slice(0, 10) >= td).sort((a, b) => a.at < b.at ? -1 : 1).slice(0, 3).map(t => ({ from: t.from, to: t.to, at: t.at, air: t.air, flight: t.flight, seat: t.seat, gate: t.gate, board: t.board, code: t.code, kind: t.kind, term: t.term || "", cls: t.cls || "", bag: t.bag || "", hotel: t.hotel || "", gig: t.gig || "" })),
@@ -188,7 +188,7 @@ function cobrarText(o, c) {
 }
 function compute(D) {
   const S = D || {}, now = loc(new Date()), td = today(), seen = {}, cfg = S.cfg || {};
-  let all = (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "", val: +g.val || 0, who: g.who || "", end: g.end || "" }));
+  let all = (S.gigs || []).filter(g => g.at).map(g => ({ id: g.id, t: g.title || "Gig", at: g.at.slice(0, 16), loc: g.loc || "", val: +g.val || 0, who: g.who || "", end: g.end || "", lu: g.lu || "" }));
   all.forEach(g => seen[g.at] = 1);
   const kk = g => g.at.slice(0, 10) + nz(String(g.t || "").replace(/\bgig\b/ig, "")).replace(/[^a-z0-9]/g, "");
   all.forEach(g => seen[kk(g)] = 1);
@@ -220,7 +220,7 @@ function compute(D) {
   /* cobrar e retornar */
   const owe = (S.pay || []).filter(p => p.st !== "Recebido" && p.date && p.date < td && (+p.val || 0) > 0).map(p => { const v = Math.max(0, +p.val || 0), s_ = Math.min(v, Math.max(0, +p.sinal || 0)); return { p, falta: v - s_, ct: contactOf(S, p.who), days: Math.round((new Date(td + "T12:00") - new Date(p.date + "T12:00")) / 864e5) }; }).sort((a, b) => b.days - a.days);
   const ret = (S.cts || []).filter(x => x.next && x.next <= td).sort((a, b) => a.next < b.next ? -1 : 1);
-  return { hs: cfg.hs || "transp", cts: S.cts || [], gtk: S.gtk || [], kit: cfg.kit == null ? null : String(cfg.kit), trips, gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
+  return { sair: cfg.sairP || [], estr: cfg.estr || null, bpm: cfg.bpm || null, bpmH: cfg.bpmH || [], allG: all, hs: cfg.hs || "transp", cts: S.cts || [], gtk: S.gtk || [], kit: cfg.kit == null ? null : String(cfg.kit), trips, gday, owe, ret, pix: cfg.pix || "", me: cfg.name || "", trip, tdn: S.tdn || 0, ct: S.ct || 0, po: S.po || 0, gigs, next: gigs[0] || null, nf: gigs.filter(g => g.ge).length, np: Object.keys(co).length, tasks, late: tasks.filter(t => t.due < td).length, pend, lateP, ac: /^#[0-9a-f]{6}$/i.test(cfg.ac || "") ? cfg.ac : "#3dff8f" };
 }
 
 /* ================= texto (mesmo estilo do card do Painel) ================= */
@@ -1269,7 +1269,187 @@ function zoomWidget(c, fam, prm, stale) {
   if (false) { const s3 = T(w, "sem internet · dados de " + dia(loc(new Date(stale))), 7, MU2); s3.lineLimit = 1; }
   return w;
 }
+/* ===================== V11 (04/12/2026): Hora de sair · Minha estrada · Line-up da noite · Ouvido de BPM =====================
+   Tudo em traço branco e texto do próprio iPhone (nítido no modo Transparente). Parameter: sair · estrada · lineup · bpm */
+const isV11 = p => /^\s*(sair|hora de sair|estrada|line|bpm|ouvido)/.test(p);
+function v11W0() { const w = new ListWidget(); w.setPadding(0, 0, 0, 0); bgJog(w); w.refreshAfterDate = new Date(Date.now() + 10 * 60e3); return w; }
+function v11Head(st, txt, fs, alt, ic, ac) { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; const i = h.addImage(icon(ic || "radar", 8, 0.95, ac || "#3dff8f")); i.imageSize = new Size(8, 8); const t = T(h, txt, fs, MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; if (alt) { const a = T(h, alt, fs * 0.85, MU2, "mono"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; } return h; }
+function v11Lbl(st, s, fs, col) { const t = T(st, s, fs || 7.5, col || MU, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t; }
+function v11Big(st, s, fs, col) { const t = T(st, s, fs, col || WH, "h"); t.lineLimit = 1; t.minimumScaleFactor = 0.45; return t; }
+function v11Img(st, im, w, h) { const i = st.addImage(im); i.imageSize = new Size(w, h); return i; }
+function v11Ago(ts) { const m = Math.max(0, Math.round((Date.now() - (+ts || 0)) / 6e4)); return m < 1 ? "AGORA" : m < 60 ? "HÁ " + m + " MIN" : "HÁ " + Math.round(m / 60) + " H"; }
+function v11Dur(m) { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? h + "h" + (r ? pad(r) : "") : r + " min"; }
+function v11HM(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+/* ---------- HORA DE SAIR ---------- */
+function sairPick(c) {
+  const now = Date.now(), P = (c.sair || []).filter(p => p && p.sair && new Date(p.ev).getTime() > now - 10 * 60e3).sort((a, b) => a.sair < b.sair ? -1 : 1), p = P[0];
+  if (!p) return null; const ms = new Date(p.sair).getTime() - now, st = ms > 20 * 36e5 ? "longe" : ms > 60 * 60e3 ? "calmo" : ms > 5 * 60e3 ? "conta" : ms > -5 * 60e3 ? "agora" : "passou";
+  const chegaJa = new Date(now + (+p.tr || 20) * 60e3), folgaEv = Math.round((new Date(p.ev).getTime() - chegaJa.getTime()) / 6e4);
+  return { p, P, ms, st, f: Math.max(0, Math.min(1, 1 - ms / (3 * 36e5))), chegaJa, folgaEv, de: p.from === "HOTEL" ? "DO HOTEL" : "DE CASA", ev: p.ev.slice(11, 16), evN: p.k === "voo" ? (p.evN || "voo") : "set" };
+}
+function sairTxt(s) {
+  const p = s.p, d = new Date(p.sair), ev = s.evN + " " + s.ev;
+  if (s.st === "longe") return { lb: "PRÓXIMA SAÍDA", big: d.getDate() + " " + MES[d.getMonth()].toUpperCase(), sub: v11HM(d) + " · " + (p.from === "HOTEL" ? "hotel" : "casa") + " → " + p.to.toLowerCase(), sub2: ev };
+  if (s.st === "calmo") return { lb: "SAIR " + s.de + " ÀS", big: v11HM(d), sub: "em " + dhm(s.ms) + " · " + ev, sub2: p.tr + " min de trânsito · chega " + p.chega };
+  if (s.st === "conta") return { lb: "SAIR EM", big: Math.ceil(s.ms / 6e4) + " MIN", sub: "às " + v11HM(d) + " · chega " + p.chega, sub2: p.tr + " min de trânsito · " + ev };
+  if (s.st === "agora") return { lb: "HORA DE SAIR", big: "SAI AGORA", sub: "chega " + p.chega + " · " + p.tr + " min", sub2: ev, col: new Color("#3dff8f") };
+  return { lb: "SAINDO AGORA, CHEGA", big: v11HM(s.chegaJa), sub: "+" + Math.round(-s.ms / 6e4) + " min do plano", sub2: s.folgaEv >= 0 ? s.folgaEv + " min antes do " + (p.k === "voo" ? "voo" : "set") : "depois do " + (p.k === "voo" ? "voo" : "set"), col: RED, lbc: RED };
+}
+/* mostrador: aro de jog com a rota (de onde sai → destino) e o anel enchendo até a hora de sair */
+function sairDial(s, sz) {
+  const P = pen(sz, sz), H = sz / 2, R = H - 2, p = s ? s.p : null;
+  for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, big = i % 6 === 0, r1 = R - (big ? 9 : 6), r2 = R - 2; P.line(H + Math.cos(a) * r1, H + Math.sin(a) * r1, H + Math.cos(a) * r2, H + Math.sin(a) * r2, wc(big ? 0.9 : 0.4), big ? 1.2 : 0.7); }
+  P.circ(H, H, R - 12, wc(0.9), false, 1.3);
+  if (s) { const f = s.st === "agora" || s.st === "passou" ? 1 : s.f, n = Math.max(1, Math.round(80 * f)), pth = new Path(); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * 2 * f * i / n, pt = new Point(P.X(H + Math.cos(a) * (R + 0.2)), P.X(H + Math.sin(a) * (R + 0.2))); if (i) pth.addLine(pt); else pth.move(pt); } P.ctx.addPath(pth); P.ctx.setStrokeColor(wc(1)); P.ctx.setLineWidth(P.X(2.2)); P.ctx.strokePath(); }
+  if (p) { const b = (+p.br || 45) * Math.PI / 180, dx = Math.sin(b), dy = -Math.cos(b), rr = (R - 12) * 0.52, a = { x: H - dx * rr, y: H - dy * rr }, e = { x: H + dx * rr, y: H + dy * rr }, nx = -dy, ny = dx, bend = rr * 0.35;
+    let prv = null; for (let i = 0; i <= 24; i++) { const t = i / 24, k = Math.sin(Math.PI * t) * bend, q = { x: a.x + (e.x - a.x) * t + nx * k, y: a.y + (e.y - a.y) * t + ny * k }; if (prv && i % 2) P.line(prv.x, prv.y, q.x, q.y, wc(1), 1.6); prv = q; }
+    P.circ(a.x, a.y, 3, wc(1), true); P.circ(e.x, e.y, 3.6, wc(1), false, 1.6); P.circ(e.x, e.y, 1.3, wc(1), true);
+    const M = Font.boldMonospacedSystemFont, lab = (t, q, up) => { const tw = t.length * 4.4 + 4, x = Math.max(H - R + 12, Math.min(H + R - 12 - tw, q.x - tw / 2)), y = q.y + (up ? -13 : 6); P.text(t, x, y, tw, 6.2, M, wc(0.95), "c"); };
+    lab(p.from === "HOTEL" ? "HOTEL" : "CASA", a, a.y < e.y); lab(p.k === "voo" ? String(p.to).replace(/^AERO\s*/, "") : "GIG", e, e.y <= a.y); }
+  return P.img();
+}
+function sairBar(f, w) { const P = pen(w, 5); P.rrect(0, 1, w, 3, 1.5, wc(0.18), true); P.rrect(0, 1, Math.max(3, w * f), 3, 1.5, wc(1), true); return P.img(); }
+function sairWidget(c, fam) {
+  const s = sairPick(c), w = v11W0(), wh = famWH(fam), W = wh[0], H = wh[1], ac = c.ac || "#3dff8f";
+  if (s) w.url = "http://maps.apple.com/?" + (s.p.oq ? "saddr=" + encodeURIComponent(s.p.oq) + "&" : "") + "daddr=" + encodeURIComponent(s.p.q || s.p.toL || "") + "&dirflg=d";
+  if (s && s.st !== "longe") w.refreshAfterDate = new Date(Date.now() + (s.ms < 75 * 60e3 ? 2 : 8) * 60e3);
+  const tx = s ? sairTxt(s) : null, head = s ? (s.p.from === "HOTEL" ? "HOTEL" : "CASA") + " → " + s.p.to : "HORA DE SAIR", nx = c.next;
+  const none = { lb: "SEM SAÍDA MARCADA", big: nx ? (dleft(nx.at) === 0 ? "HOJE" : dleft(nx.at) + " DIAS") : "—", sub: nx ? "até " + nx.t : "nenhuma gig marcada", sub2: "salve a casa em Ajustes › Hora de sair" }, t = tx || none;
+  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const P = pen(70, 70), H2 = 35, f = s ? (s.st === "agora" || s.st === "passou" ? 1 : s.f) : 0; P.circ(H2, H2, 32, wc(0.25), false, 3); if (f > 0) { const n = Math.max(1, Math.round(60 * f)), pth = new Path(); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * 2 * f * i / n, pt = new Point(P.X(H2 + Math.cos(a) * 32), P.X(H2 + Math.sin(a) * 32)); if (i) pth.addLine(pt); else pth.move(pt); } P.ctx.addPath(pth); P.ctx.setStrokeColor(wc(1)); P.ctx.setLineWidth(P.X(3.4)); P.ctx.strokePath(); }
+    const big = !s ? "—" : s.st === "agora" ? "SAI" : s.st === "passou" ? "JÁ" : s.st === "longe" ? String(new Date(s.p.sair).getDate()) : s.ms < 60 * 60e3 ? Math.ceil(s.ms / 6e4) + "m" : dhm(s.ms).replace(/h00$/, "h"), sm = !s ? "SAIR" : s.st === "agora" ? "AGORA" : s.st === "passou" ? "SAIA" : s.st === "longe" ? MES[new Date(s.p.sair).getMonth()].toUpperCase() : "P/ SAIR";
+    P.text(big, 4, 21, 62, big.length > 4 ? 14 : 17, Font.heavySystemFont, wc(1), "c"); P.text(sm, 4, 44, 62, 7, Font.boldMonospacedSystemFont, wc(0.8), "c");
+    const st = w.addStack(); st.addSpacer(); v11Img(st, P.img(), 70, 70); st.addSpacer(); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); v11Lbl(w, (s ? "↗ " + head : "◉ HORA DE SAIR"), 9, WH); const b = T(w, s && s.st === "agora" ? "Sai agora" : t.big, 22, WH, "h"); b.lineLimit = 1; b.minimumScaleFactor = 0.5; const x = T(w, s ? (s.st === "calmo" || s.st === "longe" ? s.evN + " " + s.ev + " · " + s.p.tr + " min" : t.sub) : t.sub, 10, WH, "b"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; return w; }
+  if (fam === "accessoryInline") { w.addText(s ? "◉ sair " + (s.st === "longe" ? dia(s.p.sair) + " " : "") + v11HM(new Date(s.p.sair)) + " · " + head.toLowerCase() : "◉ sem saída marcada"); return w; }
+  if (fam === "small") { w.setPadding(10, 11, 10, 11); v11Head(w, head, 7, null, "pin", ac); w.addSpacer(); v11Lbl(w, t.lb, 7, t.lbc); w.addSpacer(1); v11Big(w, t.big, t.big.length > 6 ? 26 : 34, t.col); w.addSpacer(2); v11Lbl(w, t.sub, 7.5, MU); w.addSpacer(6); v11Img(w, sairBar(s ? (s.st === "agora" || s.st === "passou" ? 1 : s.f) : 0, W - 22), W - 22, 5); return w; }
+  const row = w.addStack(), topH = fam === "large" ? 158 : H; row.size = new Size(W, topH); const wl = Math.round(W * 0.56), L = row.addStack(); L.layoutVertically(); L.size = new Size(wl, topH); L.setPadding(12, 13, 12, 4);
+  v11Head(L, head, 8, s && s.p.cy ? "· " + s.p.cy : null, "pin", ac); L.addSpacer(); v11Lbl(L, t.lb, 8, t.lbc); L.addSpacer(1); v11Big(L, t.big, t.big.length > 6 ? 30 : 36, t.col); L.addSpacer(3); v11Lbl(L, t.sub, 9, WH); v11Lbl(L, t.sub2 || "", 8.5, MU);
+  const R_ = row.addStack(); R_.size = new Size(W - wl, topH); R_.centerAlignContent(); R_.addSpacer(); v11Img(R_, sairDial(s, Math.min(topH - 14, W - wl - 14)), Math.min(topH - 14, W - wl - 14), Math.min(topH - 14, W - wl - 14)); R_.addSpacer(10);
+  if (fam === "large") { const B = w.addStack(); B.layoutVertically(); B.setPadding(4, 14, 12, 14); B.size = new Size(W, H - 158);
+    if (s) { v11Lbl(B, "A CONTA", 7.5, MU2); B.addSpacer(3); const k = B.addStack(); k.spacing = 4; k.centerAlignContent(); [[s.evN.toUpperCase(), s.ev], ["ANTES", v11Dur(s.p.ant)], ["TRÂNSITO", s.p.tr + " min"], ["FOLGA", s.p.fol + " min"], ["SAIR", v11HM(new Date(s.p.sair))]].forEach((q, i) => { if (i) T(k, i === 4 ? "=" : "−", 10, MU, "mono"); const v = k.addStack(); v.layoutVertically(); v.setPadding(4, 6, 4, 6); v.cornerRadius = 6; v.borderWidth = i === 4 ? 1.2 : 0.6; v.borderColor = new Color("#ffffff", i === 4 ? 0.9 : 0.3); v11Lbl(v, q[0], 5.5, MU2); const b = T(v, q[1], 10.5, WH, "mono"); b.lineLimit = 1; b.minimumScaleFactor = 0.6; }); }
+    B.addSpacer(10); v11Lbl(B, "PRÓXIMAS SAÍDAS", 7.5, MU2); B.addSpacer(2);
+    const L2 = (s ? s.P : []).slice(0, 4); if (!L2.length) { const x = T(B, "Nenhuma saída nos próximos dias. O app calcula sozinho a partir das viagens e das gigs.", 10, MU); x.lineLimit = 2; }
+    L2.forEach(p => { const r = B.addStack(); r.centerAlignContent(); r.setPadding(4, 0, 4, 0); const d = new Date(p.sair); const a = T(r, dia(p.sair).toUpperCase(), 8, MU, "mono"); a.lineLimit = 1; r.addSpacer(8); const b = T(r, (p.from === "HOTEL" ? "Hotel" : "Casa") + " → " + (p.k === "voo" ? "aeroporto" : p.toL), 11, WH, "b"); b.lineLimit = 1; b.minimumScaleFactor = 0.7; r.addSpacer(); T(r, "sai " + v11HM(d), 10, WH, "mono"); });
+    B.addSpacer(); v11Lbl(B, "Trânsito estimado pela distância e pelo horário. Toque pra abrir a rota no Mapas.", 7, MU2); }
+  return w;
+}
+
+/* ---------- LINE-UP DA NOITE (mesma leitura do app) ---------- */
+function luParse(txt, g, me) {
+  const segs = [], out = []; String(txt || "").replace(/\r/g, "").split(/\n|;|•/).forEach(l => l.split(/\s*[·|]\s*(?=\d{1,2}\s*(?:[:hH.]|\s|$))/).forEach(s => { s = s.trim(); if (s) segs.push(s); }));
+  const T_ = "(\\d{1,2})\\s*(?:[:hH.]\\s*(\\d{2}))?\\s*(?:hs|hrs|h)?", SEP = "\\s*(?:-|–|—|às|as|a|até|ate|to)\\s*";
+  const A = new RegExp("^" + T_ + "(?:" + SEP + T_ + ")?\\s*[-–—:|·>]*\\s*(.+)$", "i"), B = new RegExp("^(.+?)\\s*[-–—:|·]*\\s*" + T_ + "(?:" + SEP + T_ + ")?\\s*$", "i");
+  segs.forEach(s => { let m = s.match(A), r = null; if (m && +m[1] < 24 && !/^\d+$/.test(m[5].trim())) r = { h: +m[1], m: +(m[2] || 0), h2: m[3] != null ? +m[3] : null, m2: +(m[4] || 0), n: m[5] }; else if ((m = s.match(B)) && +m[2] < 24) r = { h: +m[2], m: +(m[3] || 0), h2: m[4] != null ? +m[4] : null, m2: +(m[5] || 0), n: m[1] };
+    if (!r || r.m > 59) return; const n = r.n.replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, "").trim(); if (!n) return; out.push({ n, a: pad(r.h) + ":" + pad(r.m), b: r.h2 != null && r.h2 < 24 ? pad(r.h2) + ":" + pad(r.m2) : "" }); });
+  const night = hm => { const p = hm.split(":"), h = +p[0]; return (h < 12 ? h + 24 : h) * 60 + +p[1]; }, mz = nz(me || "").trim();
+  out.forEach(q => { const z = nz(q.n).trim(); q.me = /^(eu|voce|vc|mim|me|euzinho|meu set|voce \(eu\))$/.test(z) || (mz.length >= 3 && (z === mz || z.indexOf(mz) >= 0)); if (q.me) q.n = "VOCÊ"; });
+  out.sort((a, b) => night(a.a) - night(b.a));
+  const gat = g && g.at && g.at.length >= 16 ? g.at.slice(11, 16) : "";
+  if (out.length && gat && !out.some(q => q.me)) { out.push({ n: "VOCÊ", a: gat, b: g.end || "", me: true }); out.sort((a, b) => night(a.a) - night(b.a)); }
+  out.forEach((q, i) => { if (!q.b) { const nx = out[i + 1]; if (nx && night(nx.a) > night(q.a)) q.b = nx.a; else if (q.me && g && g.end) q.b = g.end; else { const t = night(q.a) + 90; q.b = pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); } } });
+  return out;
+}
+function luBlocks(g, me) {
+  const L = luParse(g.lu, g, me); if (!L.length && g.at && g.at.length >= 16) L.push({ n: "VOCÊ", a: g.at.slice(11, 16), b: g.end || "", me: true });
+  const base = new Date(g.at.slice(0, 10) + "T12:00"), gh = +g.at.slice(11, 13), toD = hm => { const p = hm.split(":"), h = +p[0], d = new Date(base); d.setHours(h, +p[1], 0, 0); if (gh >= 12 && h < 12) d.setDate(d.getDate() + 1); if (gh < 12 && h >= 12) d.setDate(d.getDate() - 1); return d; };
+  L.forEach(q => { q.A = toD(q.a); if (!q.b) { const t = new Date(q.A.getTime() + 90 * 6e4); q.b = v11HM(t); } q.B = toD(q.b); if (q.B <= q.A) q.B = new Date(q.B.getTime() + 864e5); });
+  return L;
+}
+function luPick(c) { const now = Date.now(), all = (c.gigs || []).concat(c.gday ? [c.gday.g] : []); let g = null;
+  (c.allG || []).forEach(x => { if (!x.at || x.at.length < 16) return; const L = luBlocks(x, c.me), end = L.length ? Math.max(...L.map(q => q.B.getTime())) : new Date(x.at).getTime() + 3 * 36e5; if (end > now - 30 * 60e3 && (!g || x.at < g.at)) g = x; }); return g; }
+function luState(L, now) {
+  const me = L.filter(q => q.me)[0], cur = L.filter(q => q.A <= now && now < q.B)[0] || null, idx = me ? L.indexOf(me) + 1 : 0;
+  if (!me) return { k: "sem", cur, me, idx }; if (now >= me.B) return { k: "feito", cur, me, idx }; if (now >= me.A) return { k: "noar", cur, me, idx, ms: me.B - now };
+  const ms = me.A - now; return { k: ms <= 45 * 60e3 ? "prox" : now >= L[0].A ? "noite" : "antes", cur, me, idx, ms };
+}
+/* a linha da noite: horas em cima, blocos, o seu em branco, agulha no agora */
+function luLine(L, w, h, now, compact) {
+  const P = pen(w, h), M = Font.boldMonospacedSystemFont, Bf = Font.boldSystemFont, t0 = new Date(L[0].A), t1 = new Date(Math.max(...L.map(q => q.B.getTime())));
+  t0.setMinutes(0, 0, 0); if (t1.getMinutes()) { t1.setHours(t1.getHours() + 1, 0, 0, 0); } const span = Math.max(36e5, t1 - t0), X = t => (t - t0) / span * w, top = compact ? 0 : 10, bh = h - top - 2;
+  if (!compact) for (let t = t0.getTime(); t <= t1.getTime() + 1; t += 36e5) { const x = X(t); P.line(x, 9, x, h, wc(0.1), 0.6); if (x < w - 14) P.text(pad(new Date(t).getHours()) + "H", x + 1, 0, 24, 6.2, M, wc(0.45)); }
+  L.forEach(q => { const x0 = X(q.A) + 1.2, x1 = X(q.B) - 1.2, bw = Math.max(4, x1 - x0), past = now >= q.B;
+    if (q.me) P.rrect(x0, top, bw, bh, 6, wc(1), true); else P.rrect(x0, top, bw, bh, 6, wc(past ? 0.18 : 0.45), false, 0.8);
+    if (!compact && bw > 18) { const col = q.me ? new Color("#000000", 1) : wc(past ? 0.4 : 1); P.text(q.n, x0 + 5, top + bh / 2 - (bh > 20 ? 9 : 5.5), bw - 8, q.me ? 9.5 : 8, q.me ? Font.heavySystemFont : Bf, col); if (bh > 20) P.text(q.a + "–" + q.b, x0 + 5, top + bh / 2 + 2, bw - 8, 5.6, M, q.me ? new Color("#000000", 0.6) : wc(past ? 0.3 : 0.55)); } });
+  if (now > t0 && now < t1) { const x = X(now); P.line(x, compact ? 0 : 7, x, h, RED, 1.8); P.circ(x, compact ? 1.5 : 7, 2.4, RED, true); }
+  return P.img();
+}
+function luWidget(c, fam) {
+  const w = v11W0(), wh = famWH(fam), W = wh[0], H = wh[1], ac = c.ac || "#3dff8f", g = luPick(c), now = new Date(); w.url = APP + "#gigs";
+  if (!g) { if (fam === "accessoryInline") { w.addText("◉ sem gig marcada"); return w; } w.setPadding(12, 13, 12, 13); v11Head(w, "LINE-UP DA NOITE", 7.5, null, "radar", ac); w.addSpacer(); v11Big(w, "—", 30); v11Lbl(w, "nenhuma gig marcada", 8); return w; }
+  const L = luBlocks(g, c.me), s = luState(L, now), today = g.at.slice(0, 10) === today_() || (now >= L[0].A - 12 * 36e5), place = String(g.t || "Gig").replace(/\s*[-–·|,\/].*$/, "").toUpperCase().slice(0, 16), cur = s.cur && !s.cur.me ? s.cur.n : null, pos = s.idx ? s.idx + "º de " + L.length : "";
+  w.refreshAfterDate = new Date(Date.now() + (today ? 5 : 30) * 60e3);
+  const big = !today ? dia(g.at).toUpperCase() : s.k === "noar" ? v11Dur(s.ms / 6e4).toUpperCase() : s.k === "feito" ? "✓" : s.k === "antes" ? (s.me ? v11HM(s.me.A) : "—") : v11Dur(s.ms / 6e4).toUpperCase().replace(" MIN", " MIN");
+  const lb = !today ? "LINE-UP DA GIG" : s.k === "noar" ? "VOCÊ ESTÁ NO AR · FALTAM" : s.k === "feito" ? "SET FEITO" : s.k === "antes" ? "HOJE VOCÊ TOCA" : s.k === "prox" ? "PRÓXIMO É VOCÊ · SOBE EM" : "VOCÊ SOBE EM";
+  const nxt = s.me ? L[L.indexOf(s.me) + 1] : null, sub = !today ? (s.me ? "você toca " + v11HM(s.me.A) + (pos ? " · " + pos : "") : "line-up ainda não preenchido") : s.k === "noar" ? (nxt ? "depois: " + nxt.n + " às " + nxt.a : "você fecha a noite") : s.k === "feito" ? "gig entra na Minha estrada" : s.k === "antes" ? pos + " · " + v11Dur((s.me.B - s.me.A) / 6e4) + " de set" : cur ? "agora: " + cur : "às " + v11HM(s.me.A);
+  const noar = s.k === "noar", bigCol = noar ? new Color(ac) : WH;
+  if (fam === "accessoryInline") { w.addText(!s.me ? "◉ " + place.toLowerCase() : s.k === "noar" ? "◉ no ar · faltam " + v11Dur(s.ms / 6e4) : s.k === "feito" ? "◉ set feito" : "◉ sobe " + v11HM(s.me.A) + (cur ? " · " + cur : "")); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); v11Lbl(w, "◉ LINE-UP · " + place, 8.5, WH); const b = T(w, s.k === "noar" ? "No ar · " + v11Dur(s.ms / 6e4) : s.k === "feito" ? "Set feito" : today && s.me ? "Sobe em " + v11Dur(s.ms / 6e4) : s.me ? "Toca " + v11HM(s.me.A) : place, 17, WH, "h"); b.lineLimit = 1; b.minimumScaleFactor = 0.5; w.addSpacer(2); v11Img(w, luLine(L, 150, 9, now, true), 150, 9); return w; }
+  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const P = pen(70, 70); P.circ(35, 35, 32, wc(0.25), false, 3); const f = s.me ? Math.max(0, Math.min(1, (now - L[0].A) / (s.me.A - L[0].A || 1))) : 0; if (f > 0) { const n = Math.round(60 * f), pth = new Path(); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * 2 * f * i / Math.max(1, n), pt = new Point(P.X(35 + Math.cos(a) * 32), P.X(35 + Math.sin(a) * 32)); if (i) pth.addLine(pt); else pth.move(pt); } P.ctx.addPath(pth); P.ctx.setStrokeColor(wc(1)); P.ctx.setLineWidth(P.X(3.4)); P.ctx.strokePath(); } P.text(s.me ? v11HM(s.me.A) : "—", 4, 22, 62, 15, Font.heavySystemFont, wc(1), "c"); P.text(s.k === "noar" ? "NO AR" : "SEU SET", 4, 42, 62, 7, Font.boldMonospacedSystemFont, wc(0.8), "c"); const st = w.addStack(); st.addSpacer(); v11Img(st, P.img(), 70, 70); st.addSpacer(); return w; }
+  if (fam === "small") { w.setPadding(10, 11, 10, 11); v11Head(w, "LINE-UP · " + place, 7, null, noar ? "play" : "radar", ac); w.addSpacer(); v11Lbl(w, lb.replace("PRÓXIMO É VOCÊ · ", ""), 7); w.addSpacer(1); v11Big(w, big, big.length > 5 ? 28 : 36, bigCol); w.addSpacer(3); const x = T(w, (cur && s.k !== "noar" ? "● " : "") + sub.toUpperCase(), 7.5, WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; w.addSpacer(6); v11Img(w, luLine(L, W - 22, 5, now, true), W - 22, 5); return w; }
+  w.setPadding(12, 13, 12, 13); v11Head(w, "LINE-UP · " + place, 8, fam === "large" ? (semana(g.at) + " " + dia(g.at)).toUpperCase() : null, noar ? "play" : "radar", ac); w.addSpacer(8);
+  v11Img(w, luLine(L, W - 26, 40, now, false), W - 26, 40); w.addSpacer();
+  const r = w.addStack(); r.bottomAlignContent(); const lft = r.addStack(); lft.layoutVertically(); v11Lbl(lft, today ? (s.k === "antes" ? "HOJE VOCÊ TOCA" : "AGORA " + v11HM(now)) : "LINE-UP DA GIG", 7.5); const tt = T(lft, today && s.k !== "antes" ? (cur ? cur + (s.cur ? " até " + s.cur.b : "") : s.k === "noar" ? "Você no ar" : "Intervalo") : (s.me ? pos + " · " + v11Dur((s.me.B - s.me.A) / 6e4) + " de set" : "você"), 12.5, WH, "b"); tt.lineLimit = 1; tt.minimumScaleFactor = 0.6;
+  r.addSpacer(); const rg = r.addStack(); rg.layoutVertically(); const l2 = v11Lbl(rg, today ? (s.k === "antes" ? "SET" : s.k === "noar" ? "FALTAM" : s.k === "feito" ? "SET FEITO" : "VOCÊ SOBE EM") : dia(g.at).toUpperCase(), 7.5, noar ? new Color(ac) : MU); l2.rightAlignText(); const bb = T(rg, today ? (s.k === "antes" ? v11HM(s.me.A) : big) : (s.me ? v11HM(s.me.A) : "—"), 24, bigCol, "h"); bb.lineLimit = 1; bb.minimumScaleFactor = 0.5; bb.rightAlignText();
+  if (fam === "large") { w.addSpacer(10); L.forEach(q => { const row = w.addStack(); row.centerAlignContent(); row.setPadding(4, q.me ? 6 : 0, 4, q.me ? 6 : 0); if (q.me) { row.backgroundColor = new Color("#ffffff", 1); row.cornerRadius = 7; } const past = now >= q.B, on = now >= q.A && now < q.B, col = q.me ? new Color("#000000", 1) : wc(past ? 0.4 : 1);
+      const a = T(row, q.a + "–" + q.b, 8, q.me ? new Color("#000000", 0.6) : on ? RED : wc(past ? 0.35 : 0.55), "mono"); a.lineLimit = 1; row.addSpacer(10); const b = T(row, q.n, q.me ? 12 : 11, col, q.me ? "h" : "b"); b.lineLimit = 1; b.minimumScaleFactor = 0.7; row.addSpacer(); const tag = past ? "TOCOU" : on ? "TOCANDO" : q.me ? (today ? "EM " + v11Dur((q.A - now) / 6e4).toUpperCase() : "VOCÊ") : ""; if (tag) T(row, tag, 7, q.me ? new Color("#000000", 0.7) : on ? RED : wc(0.4), "mono"); });
+    const it = c.gday && c.gday.g && c.gday.g.at === g.at ? c.gday.items.slice(0, 3) : []; if (it.length) { w.addSpacer(8); v11Lbl(w, "ANTES DO SEU SET", 7.5, MU2); it.forEach(x => { const t = T(w, "○ " + x, 10.5, WH); t.lineLimit = 1; t.minimumScaleFactor = 0.7; }); } }
+  return w;
+}
+function today_() { return today(); }
+
+/* ---------- OUVIDO DE BPM: a última leitura que você fez no app ---------- */
+function bpmRing(v, sz, sub, on) { const P = pen(sz, sz), H = sz / 2, R = H - 2.5, s = sz / 100;
+  if (sz >= 80) for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, r1 = R * 0.74, r2 = R * (i % 5 ? 0.81 : 0.86); P.line(H + Math.cos(a) * r1, H + Math.sin(a) * r1, H + Math.cos(a) * r2, H + Math.sin(a) * r2, wc(i % 5 ? 0.35 : 0.9), i % 5 ? 0.6 : 1.1); }
+  P.circ(H, H, R, on ? wc(1) : wc(0.25), false, 3.2 * Math.max(0.7, s));
+  const t = String(v); P.text(t, 2, H - 17 * s - (sub ? 3 * s : 0), sz - 4, (t.length > 3 ? 26 : 32) * s, Font.heavySystemFont, wc(1), "c"); if (sub) P.text(sub, 2, H + 12 * s, sz - 4, 8 * s, Font.boldMonospacedSystemFont, wc(0.7), "c"); return P.img(); }
+function bpmSpark(Hh, w, h) { const P = pen(w, h), pts = (Hh || []).slice(-8); if (pts.length < 2) { P.line(2, h / 2, w - 2, h / 2, wc(0.3), 1); return P.img(); } const vs = pts.map(q => q[1]), lo = Math.min(...vs) - 0.5, hi = Math.max(...vs) + 0.5, X = i => 3 + i / (pts.length - 1) * (w - 6), Y = v => h - 3 - (v - lo) / (hi - lo) * (h - 6);
+  for (let i = 1; i < pts.length; i++) P.line(X(i - 1), Y(vs[i - 1]), X(i), Y(vs[i]), wc(1), 1.6); pts.forEach((q, i) => P.circ(X(i), Y(vs[i]), i === pts.length - 1 ? 2.6 : 1.9, wc(1), true)); return P.img(); }
+function bpmWidget(c, fam) {
+  const w = v11W0(), wh = famWH(fam), W = wh[0], H = wh[1], ac = c.ac || "#3dff8f", b = c.bpm, ok = b && b.v && Date.now() - (+b.ts || 0) < 12 * 36e5; w.url = APP + "#bpm";
+  const v = ok ? String(Math.round(b.v)) : "—", tr = !ok ? "" : b.tr === "sobe" ? "SUBINDO ↗" : b.tr === "desce" ? "DESCENDO ↘" : "ESTÁVEL →", ago = ok ? v11Ago(b.ts) : "TOQUE PRA OUVIR";
+  if (fam === "accessoryInline") { w.addText(ok ? "◉ " + v + " BPM · " + tr.toLowerCase().replace(/ [↗↘→]/, "") + " · " + ago.toLowerCase() : "◉ ouvido de BPM · toque pra ouvir"); return w; }
+  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const st = w.addStack(); st.addSpacer(); v11Img(st, bpmRing(v, 70, "BPM", ok), 70, 70); st.addSpacer(); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); v11Lbl(w, "◉ OUVIDO · " + ago, 8.5, WH); const r = w.addStack(); r.bottomAlignContent(); r.spacing = 5; v11Big(r, v, 26); T(r, ok ? (b.tr === "sobe" ? "↗" : b.tr === "desce" ? "↘" : "→") : "BPM", 14, WH, "h"); const x = T(w, ok ? "pista " + tr.toLowerCase().replace(/ [↗↘→]/, "") + " · ±0,5" : "abra o app e aponte pra caixa", 9.5, WH, "b"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; return w; }
+  if (fam === "small") { w.setPadding(10, 11, 9, 11); v11Head(w, "OUVIDO DE BPM", 7, null, "radar", ac); w.addSpacer(); const st = w.addStack(); st.addSpacer(); v11Img(st, bpmRing(v, 92, ok ? "±0,5" : "BPM", ok), 92, 92); st.addSpacer(); w.addSpacer(); const x = T(w, ago + (tr ? " · " + tr : ""), 7, MU, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; x.centerAlignText(); return w; }
+  w.setPadding(12, 14, 12, 14); v11Head(w, "OUVIDO DE BPM", 8, ok ? "· " + ago : null, "radar", ac); w.addSpacer();
+  const row = w.addStack(); row.centerAlignContent(); row.spacing = 16; const rs = fam === "large" ? 150 : 104; v11Img(row, bpmRing(v, rs, ok ? "BPM · ±0,5" : "BPM", ok), rs, rs);
+  const R = row.addStack(); R.layoutVertically(); v11Lbl(R, "ÚLTIMAS LEITURAS", 7, MU2); R.addSpacer(4); const sw = W - 28 - rs - 16; v11Img(R, bpmSpark(c.bpmH, sw, 40), sw, 40); R.addSpacer(4);
+  const H2 = (c.bpmH || []), first = H2.length > 1 ? Math.round(H2[Math.max(0, H2.length - 8)][1]) : null, t1 = T(R, ok ? (first != null && first !== +v ? first + " → " + v + " · " + tr.toLowerCase().replace(/ [↗↘→]/, "") : v + " BPM · " + tr.toLowerCase().replace(/ [↗↘→]/, "")) : "Nenhuma leitura recente", 12, WH, "b"); t1.lineLimit = 1; t1.minimumScaleFactor = 0.6;
+  v11Lbl(R, ok ? "LEITURA " + String(b.q || "boa").toUpperCase() + " · " + ago : "TOQUE PRA ABRIR O OUVIDO NO APP", 7, MU);
+  w.addSpacer();
+  if (fam === "large") { v11Lbl(w, "LEITURAS DE HOJE", 7.5, MU2); w.addSpacer(3); H2.slice(-6).reverse().forEach(q => { const r = w.addStack(); r.setPadding(3, 0, 3, 0); const d = new Date(q[0]); T(r, v11HM(d), 9, MU, "mono"); r.addSpacer(); T(r, String(Math.round(q[1])) + " BPM", 11, WH, "b"); }); if (!H2.length) { const x = T(w, "Abra o Ouvido de BPM no app (Gigs) e aponte o celular pra caixa de som.", 10, MU); x.lineLimit = 2; } w.addSpacer(); }
+  return w;
+}
+
+/* ---------- MINHA ESTRADA: o mapa das cidades onde você tocou (arte do app) + números ---------- */
+function estrBars(rank, w) { const n = Math.min(4, rank.length), rh = 15, P = pen(w, n * rh), mx = Math.max(1, ...rank.map(r => r[1])), M = Font.boldMonospacedSystemFont;
+  rank.slice(0, n).forEach((r, i) => { const y = i * rh; P.text(r[0], 0, y + 2.5, 30, 8.5, M, wc(1)); P.rrect(34, y + 5.5, w - 58, 4, 2, wc(0.15), true); P.rrect(34, y + 5.5, Math.max(4, (w - 58) * r[1] / mx), 4, 2, wc(1), true); P.text(String(r[1]), w - 20, y + 2.5, 20, 8.5, M, wc(1), "r"); if (i < n - 1) P.line(0, y + rh - 0.3, w, y + rh - 0.3, wc(0.08), 0.6); }); return P.img(); }
+function estrWidget(c, fam) {
+  const E = c.estr || { n: 0, c: 0, h: 0, hs: 0, rank: [], last: [], next: null }, nx = E.next, ac = c.ac || "#3dff8f"; let w;
+  const tUrl = APP + "#estrada", sub = nx ? dia(nx.at) + (nx.n ? " · " + nx.n : "") + " · gig nº " + nx.k : "nenhuma gig marcada";
+  if (fam === "accessoryInline") { w = v11W0(); w.addText("◉ " + E.n + " gigs · " + E.c + " cidades · " + E.hs + "h de set"); w.url = tUrl; return w; }
+  if (fam === "accessoryCircular") { w = v11W0(); w.addAccessoryWidgetBackground = false; const z = ZA.estrC; const st = w.addStack(); st.addSpacer(); v11Img(st, z && z.img ? dialFx(z.img, { pt: 70, big: String(E.n), icon: "pin" }) : bpmRing(E.n, 70, "GIGS", true), 70, 70); st.addSpacer(); w.url = tUrl; return w; }
+  if (fam === "accessoryRectangular") { w = v11W0(); w.setPadding(2, 4, 2, 4); v11Lbl(w, "◉ MINHA ESTRADA", 8.5, WH); const r = w.addStack(); r.bottomAlignContent(); r.spacing = 4; v11Big(r, String(E.n), 24); T(r, "GIGS", 9, WH, "mono"); const x = T(w, E.c + " cidades · " + E.h + " casas · " + E.hs + "h", 9.5, WH, "b"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; w.url = tUrl; return w; }
+  const J = ZA[fam === "medium" ? "estrJMC" : "estrJSC"];
+  if (fam !== "large" && J && J.img) { w = jogNative(c, fam, J.img, { head: "MINHA ESTRADA", alt: fam === "medium" ? "DESDE A VOLTA" : "", icon: "pin", big: String(E.n), cap: fam === "medium" ? "GIGS" : "GIGS · " + E.c + " CIDADES", cols: fam === "medium" ? [["CIDADES", String(E.c)], ["CASAS", String(E.h)], ["DE SET", E.hs + "H"]] : null, t: nx ? "Próxima: " + nx.t : "", s: nx ? sub : "" }); w.url = tUrl; return w; }
+  w = v11W0(); w.url = tUrl; const wh = famWH(fam), W = wh[0], H = wh[1], Bz = ZA.estrB;
+  if (fam !== "large") { w.setPadding(12, 13, 12, 13); v11Head(w, "MINHA ESTRADA", 7.5, null, "pin", ac); w.addSpacer(); const r = w.addStack(); r.bottomAlignContent(); r.spacing = 5; v11Big(r, String(E.n), 34); v11Lbl(r, "GIGS", 8); v11Lbl(w, E.c + " CIDADES · " + E.h + " CASAS · " + E.hs + "H", 7.5, WH); return w; }
+  const top = w.addStack(); top.size = new Size(W, 158); const L = top.addStack(); L.layoutVertically(); L.size = new Size(Math.round(W * 0.56), 158); L.setPadding(12, 13, 10, 4);
+  v11Head(L, "MINHA ESTRADA", 8, "DESDE A VOLTA", "pin", ac); L.addSpacer(6); const cs = L.addStack(); cs.spacing = 14; [["CIDADES", E.c], ["CASAS", E.h], ["DE SET", E.hs + "H"]].forEach(q => { const v = cs.addStack(); v.layoutVertically(); v11Lbl(v, q[0], 6, MU2); const b = T(v, String(q[1]), 12, WH, "mono"); b.lineLimit = 1; });
+  L.addSpacer(); const br = L.addStack(); br.bottomAlignContent(); br.spacing = 7; v11Big(br, String(E.n), 34); const cp = br.addStack(); cp.layoutVertically(); v11Lbl(cp, "GIGS", 9); cp.addSpacer(5); if (nx) { const a = T(L, "Próxima: " + nx.t, 12, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; v11Lbl(L, sub, 8, MU); }
+  const R_ = top.addStack(); R_.size = new Size(W - Math.round(W * 0.56), 158); R_.centerAlignContent(); R_.addSpacer(); if (Bz && Bz.img) v11Img(R_, Bz.img, 142, 142); R_.addSpacer(8);
+  const B = w.addStack(); B.layoutVertically(); B.setPadding(2, 14, 12, 14); B.size = new Size(W, H - 158);
+  if (E.rank.length) { v11Lbl(B, "ONDE VOCÊ MAIS TOCOU", 7.5, MU2); B.addSpacer(4); const bw = W - 28, n = Math.min(4, E.rank.length); v11Img(B, estrBars(E.rank, bw), bw, n * 15); }
+  B.addSpacer(8); v11Lbl(B, "ÚLTIMAS GIGS", 7.5, MU2); B.addSpacer(2);
+  (E.last || []).slice(0, 2).forEach(q => { const r = B.addStack(); r.setPadding(2, 0, 2, 0); const a = T(r, q[0] + (q[1] ? " · " + q[1] : ""), 11, WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(); T(r, dia(q[2]).toUpperCase(), 8, MU, "mono"); });
+  if (!(E.last || []).length) v11Lbl(B, "As gigs que já aconteceram aparecem aqui.", 9, MU);
+  B.addSpacer(); return w;
+}
+function v11Widget(c, fam, prm) { const p = String(prm || "").toLowerCase().trim(); if (/^(sair|hora de sair)/.test(p)) return sairWidget(c, fam); if (/^estrada/.test(p)) return estrWidget(c, fam); if (/^line/.test(p)) return luWidget(c, fam); if (/^(bpm|ouvido)/.test(p)) return bpmWidget(c, fam); return null; }
+
 function build(c, fam, stale, img) {
+  { const pv = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase(); if (isV11(pv)) { const vw = v11Widget(c, fam, pv); if (vw) return vw; } }
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   w.url = APP + (/contin|cidade|noite/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : /tarefa/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#tarefas" : /voo/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? "#gigs" : "#painel");
@@ -1977,8 +2157,9 @@ async function main() {
     else if (home) { if (/contin/.test(pq)) need.push("cont"); else if (/voo/.test(pq)) need.push("voo"); else if (!pq || /turne|painel/.test(pq)) need.push("mundo"); }
     for (const md of need) { try { await getModel(md, md === "voo" && home && fam !== "large" ? "M" : vk); } catch (e) { } }
   }
+  if (/^\s*estrada/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) { const ek = fam === "medium" ? "JMC" : fam === "small" ? "JSC" : fam === "large" ? "B" : fam === "accessoryCircular" ? "C" : null; if (ek) try { await getZoom("estr", ek); } catch (e) { } }
   let w;
-  if (D) { const cc = compute(D); w = build(cc, fam, stale, img); const tu = cc.gday && !String((typeof args !== "undefined" && args.widgetParameter) || "").trim() ? null : tapUrl(cc, (typeof args !== "undefined" && args.widgetParameter) || ""); if (tu) w.url = tu; }
+  if (D) { const cc = compute(D); w = build(cc, fam, stale, img); const tu = (cc.gday && !String((typeof args !== "undefined" && args.widgetParameter) || "").trim()) || isV11(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? null : tapUrl(cc, (typeof args !== "undefined" && args.widgetParameter) || ""); if (tu) w.url = tu; }
   else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
   else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.", img);
   else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.", img);
