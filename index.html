@@ -3724,7 +3724,7 @@ v7osm = async function (la, lo) { var k = "v7:" + la.toFixed(3) + "," + lo.toFix
 function v10base(T) { return [T.g, T.at, T.A && T.A.n, V9.v, V10.v]; }
 /* Tela de Início e Tela Bloqueada têm marcas separadas: mexer no zoom de uma não redesenha a outra */
 function v10hh(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["h", lv == "cid" ? ((v10trip(T) || {}).hotel || "") + "|" + ((v10trip(T) || {}).arr || "") : "", v9z(lv), lv == "cid" ? v9c3don() : 0, (S.cfg.zoom || {}).hs == "cor" ? "cor" : "tr", lt(new Date()).slice(0, 10)]))); }
-function v10hl(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["l", v10zL(lv), lv == "cid" ? v9c3don() : 0]))); }
+function v10hl(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["l", v10zL(lv), lv == "cid" ? v9c3don() : 0, lv == "cid" ? "semMira" : 0]))); }
 function v10kinds(part) { return part == "l" ? ["C"] : (S.cfg.zoom || {}).hs == "cor" ? ["K", "Q"] : ["A", "B"]; }
 v9push = async function (force) {
   if (V9.busy && Date.now() - (V9.bt || 0) < 4 * 6e4) { if (force) { V9.again = 1; toast("Atualizo o zoom assim que terminar o desenho atual"); } return; }
@@ -3920,7 +3920,7 @@ function v10lockArt(lv, T, OSM) { var N = 216, LS = V10.LS || 1, c = document.cr
   }
   x.restore();
   /* borda do globo só no mundo (é o que dá a forma de esfera) */ if (lv == "mundo") { x.beginPath(); x.arc(H, H, Rs - .8, 0, 7); x.strokeStyle = Wc(.55); x.lineWidth = 1.5; x.stroke(); } if (V10.DET && lv == "mundo") { /* aro graduado (cada 5°, maior a cada 30°) */ for (var gi = 0; gi < 72; gi++) { var ga = gi / 72 * Math.PI * 2, big = gi % 6 == 0, r1 = Rs + 3, r2 = Rs + (big ? 8 : 5); if (r2 > H) continue; x.beginPath(); x.moveTo(H + Math.cos(ga) * r1, H + Math.sin(ga) * r1); x.lineTo(H + Math.cos(ga) * r2, H + Math.sin(ga) * r2); x.strokeStyle = Wc(big ? .7 : .35); x.lineWidth = big ? 1.1 : .7; x.stroke(); } }
-  /* alvo: anel + ponto */ var pm = lv == "cid" ? { x: H, y: H, z: 1 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); } if (lv == "cid") [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (v) { x.beginPath(); x.moveTo(H + v[0] * 13, H + v[1] * 13); x.lineTo(H + v[0] * 22, H + v[1] * 22); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); });
+  /* alvo: anel + ponto (a cidade fica sem mira, pedido 04/12) */ var pm = lv == "cid" ? { z: 0 } : G.P(g.la, g.lo); if (pm.z > 0) { x.beginPath(); x.arc(pm.x, pm.y, 9, 0, 7); x.strokeStyle = Wc(1); x.lineWidth = 2.2; x.stroke(); x.beginPath(); x.arc(pm.x, pm.y, 3.4, 0, 7); x.fillStyle = Wc(1); x.fill(); }
   /* embaixo some suave: o número fica limpo */ if (!V10.NF) { x.globalCompositeOperation = "destination-out"; var fg = x.createLinearGradient(0, N * .58, 0, N * .9); fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(0,0,0,.9)"); x.fillStyle = fg; x.fillRect(0, N * .58, N, N * .42); x.globalCompositeOperation = "source-over"; }
   return c; }
 
