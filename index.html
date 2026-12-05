@@ -5266,6 +5266,63 @@ introDraw = function (t) { var c = $("ic"); if (!c || !c.isConnected) return; re
   /* fecho: um anel fino abre a partir do jog (sem clarão) */ if (out > 0) { x.strokeStyle = "rgba(255,255,255," + (.55 * (1 - out)).toFixed(3) + ")"; x.lineWidth = 1.2 * d; x.beginPath(); x.arc(cx, cy, R * (1.36 + out * 1.6), 0, 6.2832); x.stroke(); } };
 
 </script><!--/v14-->
+<!--v15--><style id="v15css">
+/* ================= V15 · TEMA "LINHAS" no app inteiro (05/12/2026, aprovado pelo Nickolas) =================
+   Preto puro, cartões pretos com contorno fino branco (o traço dos widgets), botão principal branco, sem verde, sem foto da CDJ no fundo.
+   Vale só com Ajustes › Aparência › Tema = Linhas (padrão). "Clássico" volta o visual antigo com cor e fundo. */
+html:has(body[data-utema=linhas]),body[data-utema=linhas]{--ac:#ffffff!important;--acg:rgba(255,255,255,.14)!important;--acm:rgba(255,255,255,.05)!important;--acs:rgba(255,255,255,.08)!important;--ok:#fff!important}
+html:has(body[data-utema=linhas]),body[data-utema=linhas],html:has(body[data-utema=linhas]),body[data-utema=linhas]{background:#000!important}
+body[data-utema=linhas] .stage,body[data-utema=linhas] .stage::before,body[data-utema=linhas] .stage::after{background:#000!important}
+body[data-utema=linhas] .stage img,body[data-utema=linhas] .stage canvas,body[data-utema=linhas] #fx{display:none!important}
+html body[data-utema=linhas] #app .grp,html body[data-utema=linhas].solid #app .grp,html body[data-utema=linhas].glass #app .grp{background-image:none!important;background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important}
+html body[data-utema=linhas] #app .grp .grp{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)!important}
+body[data-utema=linhas] .cd>div{background:#000!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:none!important}
+html body[data-utema=linhas] #app .btn:not(.g),html body[data-utema=linhas].solid #app .btn:not(.g),html body[data-utema=linhas].glass #app .btn:not(.g){background-image:none!important;background:#fff!important;color:#000!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html body[data-utema=linhas] #app .btn.g,html body[data-utema=linhas].solid #app .btn.g,html body[data-utema=linhas].glass #app .btn.g,html body[data-utema=linhas] #app .chip,html body[data-utema=linhas].glass #app .chip{background-image:none!important;background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:none!important;backdrop-filter:none!important}
+html body[data-utema=linhas] .fab,html body[data-utema=linhas].glass .fab,html body[data-utema=linhas] [class*=fab]{background-image:none!important;background:#000!important;color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 5px #000,0 0 0 6px rgba(255,255,255,.28)!important;backdrop-filter:none!important}
+html body[data-utema=linhas] #dock,html body[data-utema=linhas].solid #dock,html body[data-utema=linhas] nav#nav{background-image:none!important;background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body[data-utema=linhas] #dock::before{display:none!important}
+body[data-utema=linhas] #dock .dp{background:#fff!important;box-shadow:none!important}
+body[data-utema=linhas] .tag,body[data-utema=linhas] .bdg,body[data-utema=linhas] .gg,body[data-utema=linhas] .pill{background:transparent!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)!important}
+body[data-utema=linhas] .aio .ob{display:none!important}
+body[data-utema=linhas] .aio{background:#000!important;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 4px #000,0 0 0 5px rgba(255,255,255,.3)!important}
+body[data-utema=linhas] .tb{background:rgba(0,0,0,.9)!important}
+body[data-utema=linhas] #sh .sheet{background:#000!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+body[data-utema=linhas] #app *{text-shadow:none!important}
+html body[data-utema=linhas] #app .btn:not(.g),html body[data-utema=linhas] #app button.big,html body[data-utema=linhas] #app .addg,html body[data-utema=linhas] #app [class*=add]{background-image:none!important}
+html body[data-utema=linhas] #app input,html body[data-utema=linhas] #app textarea,html body[data-utema=linhas] #app select{background:#000!important;background-image:none!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important}
+html body[data-utema=linhas] #app .aiq button,html body[data-utema=linhas] #app .v5org,html body[data-utema=linhas] #app button.g{background:transparent!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)!important}
+html body[data-utema=linhas] #app .qa input,html body[data-utema=linhas] #app .grp>input:only-child{border:0!important}
+
+/* calendário, datas, seções de Ajustes e ícones pequenos: contorno em vez de cinza */
+html body[data-utema=linhas] #app .cd1:not(.sel):not(.td){background:transparent!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important}
+html body[data-utema=linhas] #app .date{background:#000!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)!important}
+html body[data-utema=linhas] #app details.v6sec{background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important}
+html body[data-utema=linhas] #app svg.i{background-image:none!important}
+html body[data-utema=linhas] #app .grp.empty svg.i,html body[data-utema=linhas] #app .empty .ei{background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)!important}
+html body[data-utema=linhas] #app .cd1.td:not(.sel){background:transparent!important;box-shadow:inset 0 0 0 1.5px #fff!important;color:#fff!important}
+html body[data-utema=linhas] #app .cd1.sel{background:#fff!important;color:#000!important}
+html body[data-utema=linhas] #app .cd1.sel .de{background:#000!important}
+html body[data-utema=linhas] #sh .sheet{background:#000!important;background-image:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+html body[data-utema=linhas] #sh .shh{background:linear-gradient(180deg,#000 72%,rgba(0,0,0,.92))!important;box-shadow:0 1px 0 rgba(255,255,255,.12)!important}
+
+</style><script id="v15js">
+/* ================= V15 · TEMA "LINHAS" no app inteiro (05/12/2026, aprovado pelo Nickolas) =================
+   Ajustes › Aparência ganha "Tema": Linhas (padrão: preto, branco e o traço dos widgets) ou Clássico (o visual antigo, com cor e fundo).
+   No Linhas o radar do Painel vira o globo em linhas dentro do jog (mesmo desenho do mapa de Gigs). */
+V5OPT = Object.assign({ tema: ["Tema", [["linhas", "Linhas (preto e branco)"], ["classico", "Clássico (cor e fundo)"]]] }, V5OPT);
+V5DEF.tema = "linhas";
+function v15on() { return v5u("tema") == "linhas"; }
+try { v5apply(); } catch (e) { document.body.setAttribute("data-utema", v5u("tema")); }
+var _rdraw15 = rdraw;
+rdraw = function (t) { if (!v15on()) return _rdraw15(t); var c = $("rdc"); if (!c || !c.isConnected) return; var d = Math.min(window.__rdmax || 2, window.devicePixelRatio || 1), W = Math.round(c.clientWidth * d), H = Math.round(c.clientHeight * d); if (!W || !H) return; if (c.width != W || c.height != H) { c.width = W; c.height = H; }
+  var x = c.getContext("2d"), P = RD.pins, Rj = Math.min(W * .36, H * .44), R = Rj / 1.37, cx = W - Rj * 1.06, cy = H * .53;
+  var clo = 0, cla = 0; if (P.length) { var sx = 0, sy = 0, sz = 0; P.forEach(function (p) { sx += Math.cos(p.la) * Math.cos(p.lo); sy += Math.cos(p.la) * Math.sin(p.lo); sz += Math.sin(p.la); }); clo = Math.atan2(sy, sx); cla = Math.atan2(sz, Math.hypot(sx, sy)); }
+  var lo = P.length ? clo + Math.sin(t / 7000) * .75 : t / 9000, la = P.length ? Math.max(-.9, Math.min(.9, cla)) : .35, V = { sa: Math.sin(la), ca: Math.cos(la), lo: lo };
+  x.clearRect(0, 0, W, H); v14jog(x, cx, cy, R, d, { rot: -lo * .5 }); v14globe(x, W, H, R, cx, cy, V, d, { Z: 1 });
+  P.forEach(function (p, n) { var dl = p.lo - lo, cd = Math.cos(dl), z = V.sa * Math.sin(p.la) + V.ca * Math.cos(p.la) * cd; if (z < .05) return; var X = cx + R * Math.cos(p.la) * Math.sin(dl), Y = cy - R * (V.ca * Math.sin(p.la) - V.sa * Math.cos(p.la) * cd); v14pin(x, d, X, Y, (p.k > 1 ? 8 : 5.5) * d, p.k > 1 ? p.k : "", false, t, ((t / 1500) + n * .37) % 1); glab(x, d, p.n, X, Y + 18 * d, .85, "center"); }); };
+
+</script><!--/v15-->
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisInit()"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").then(function(){var o=document.getElementById("offst");if(o)setTimeout(function(){o.textContent=navigator.serviceWorker.controller?"Pronto: funciona sem internet":"Instalando… abra de novo em alguns segundos"},1200)}).catch(function(){})})}</script>
 </body>

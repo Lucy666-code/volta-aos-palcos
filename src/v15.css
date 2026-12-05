@@ -1,0 +1,38 @@
+/* ================= V15 · TEMA "LINHAS" no app inteiro (05/12/2026, aprovado pelo Nickolas) =================
+   Preto puro, cartões pretos com contorno fino branco (o traço dos widgets), botão principal branco, sem verde, sem foto da CDJ no fundo.
+   Vale só com Ajustes › Aparência › Tema = Linhas (padrão). "Clássico" volta o visual antigo com cor e fundo. */
+html:has(body[data-utema=linhas]),body[data-utema=linhas]{--ac:#ffffff!important;--acg:rgba(255,255,255,.14)!important;--acm:rgba(255,255,255,.05)!important;--acs:rgba(255,255,255,.08)!important;--ok:#fff!important}
+html:has(body[data-utema=linhas]),body[data-utema=linhas],html:has(body[data-utema=linhas]),body[data-utema=linhas]{background:#000!important}
+body[data-utema=linhas] .stage,body[data-utema=linhas] .stage::before,body[data-utema=linhas] .stage::after{background:#000!important}
+body[data-utema=linhas] .stage img,body[data-utema=linhas] .stage canvas,body[data-utema=linhas] #fx{display:none!important}
+html body[data-utema=linhas] #app .grp,html body[data-utema=linhas].solid #app .grp,html body[data-utema=linhas].glass #app .grp{background-image:none!important;background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important}
+html body[data-utema=linhas] #app .grp .grp{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)!important}
+body[data-utema=linhas] .cd>div{background:#000!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:none!important}
+html body[data-utema=linhas] #app .btn:not(.g),html body[data-utema=linhas].solid #app .btn:not(.g),html body[data-utema=linhas].glass #app .btn:not(.g){background-image:none!important;background:#fff!important;color:#000!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html body[data-utema=linhas] #app .btn.g,html body[data-utema=linhas].solid #app .btn.g,html body[data-utema=linhas].glass #app .btn.g,html body[data-utema=linhas] #app .chip,html body[data-utema=linhas].glass #app .chip{background-image:none!important;background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:none!important;backdrop-filter:none!important}
+html body[data-utema=linhas] .fab,html body[data-utema=linhas].glass .fab,html body[data-utema=linhas] [class*=fab]{background-image:none!important;background:#000!important;color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 5px #000,0 0 0 6px rgba(255,255,255,.28)!important;backdrop-filter:none!important}
+html body[data-utema=linhas] #dock,html body[data-utema=linhas].solid #dock,html body[data-utema=linhas] nav#nav{background-image:none!important;background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body[data-utema=linhas] #dock::before{display:none!important}
+body[data-utema=linhas] #dock .dp{background:#fff!important;box-shadow:none!important}
+body[data-utema=linhas] .tag,body[data-utema=linhas] .bdg,body[data-utema=linhas] .gg,body[data-utema=linhas] .pill{background:transparent!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)!important}
+body[data-utema=linhas] .aio .ob{display:none!important}
+body[data-utema=linhas] .aio{background:#000!important;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 4px #000,0 0 0 5px rgba(255,255,255,.3)!important}
+body[data-utema=linhas] .tb{background:rgba(0,0,0,.9)!important}
+body[data-utema=linhas] #sh .sheet{background:#000!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+body[data-utema=linhas] #app *{text-shadow:none!important}
+html body[data-utema=linhas] #app .btn:not(.g),html body[data-utema=linhas] #app button.big,html body[data-utema=linhas] #app .addg,html body[data-utema=linhas] #app [class*=add]{background-image:none!important}
+html body[data-utema=linhas] #app input,html body[data-utema=linhas] #app textarea,html body[data-utema=linhas] #app select{background:#000!important;background-image:none!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important}
+html body[data-utema=linhas] #app .aiq button,html body[data-utema=linhas] #app .v5org,html body[data-utema=linhas] #app button.g{background:transparent!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)!important}
+html body[data-utema=linhas] #app .qa input,html body[data-utema=linhas] #app .grp>input:only-child{border:0!important}
+
+/* calendário, datas, seções de Ajustes e ícones pequenos: contorno em vez de cinza */
+html body[data-utema=linhas] #app .cd1:not(.sel):not(.td){background:transparent!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important}
+html body[data-utema=linhas] #app .date{background:#000!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)!important}
+html body[data-utema=linhas] #app details.v6sec{background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important}
+html body[data-utema=linhas] #app svg.i{background-image:none!important}
+html body[data-utema=linhas] #app .grp.empty svg.i,html body[data-utema=linhas] #app .empty .ei{background:#000!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)!important}
+html body[data-utema=linhas] #app .cd1.td:not(.sel){background:transparent!important;box-shadow:inset 0 0 0 1.5px #fff!important;color:#fff!important}
+html body[data-utema=linhas] #app .cd1.sel{background:#fff!important;color:#000!important}
+html body[data-utema=linhas] #app .cd1.sel .de{background:#000!important}
+html body[data-utema=linhas] #sh .sheet{background:#000!important;background-image:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+html body[data-utema=linhas] #sh .shh{background:linear-gradient(180deg,#000 72%,rgba(0,0,0,.92))!important;box-shadow:0 1px 0 rgba(255,255,255,.12)!important}
