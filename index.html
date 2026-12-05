@@ -4083,7 +4083,8 @@ try { render(); } catch (e) { }
 .v11nr input{width:100%;min-width:0}
 .v11es .v11top,.v11bp .v11top{padding-right:54px}
 .v11lub label.dis{pointer-events:none;opacity:.5}
-.v11fast{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.v11luex{margin-top:10px}.v11luex>div{display:flex;gap:8px;margin-top:6px}.v11luex button{flex:1;padding:0;border:1px solid rgba(255,255,255,.18);border-radius:10px;overflow:hidden;background:none;aspect-ratio:4/5}.v11luex img{width:100%;height:100%;object-fit:cover;display:block}
+.v11luraw{margin-top:8px;font-size:12px;opacity:.75}.v11luraw pre{white-space:pre-wrap;max-height:160px;overflow:auto;font-size:11px;margin:6px 0 0}
 
 </style><script id="v11js">
 /* ================= V11 · Hora de sair · Minha estrada · Line-up da noite · Ouvido de BPM (04/12/2026) =================
@@ -4135,7 +4136,7 @@ function v11luNames(t) {
 }
 async function v11luScript() { if (window.Tesseract) return; await new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = ok; s.onerror = function () { s.remove(); no({ code: "rede" }); }; document.head.appendChild(s); }); }
 /* prepara a imagem: modo 0 = cinza com contraste (inverte flyer escuro); 1/2 = preto e branco pela vizinhança (foto torta, fundo degradê): 1 letra escura, 2 letra clara */
-function v11luPrep(file, mode) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var k = Math.min(2.2, 2400 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u); var d = x.getImageData(0, 0, w, h), p = d.data, n = w * h, g = new Float32Array(n), s = 0, i;
+function v11luPrep(file, mode) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var k = Math.min(2.2, 2000 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u); var d = x.getImageData(0, 0, w, h), p = d.data, n = w * h, g = new Float32Array(n), s = 0, i;
     for (i = 0; i < n; i++) { var r = p[i * 4], gg = p[i * 4 + 1], b = p[i * 4 + 2]; g[i] = .3 * r + .59 * gg + .11 * b; s += g[i]; }
     if (!mode) { var inv = s / n < 120; /* flyer escuro com letra clara: inverte */ for (i = 0; i < n; i++) { var v = g[i]; if (inv) v = 255 - v; v = Math.max(0, Math.min(255, (v - 128) * 1.6 + 128)); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; } }
     else { var I = new Float64Array((w + 1) * (h + 1)), R = Math.max(12, Math.round(Math.min(w, h) / 40)), yy, xx; for (yy = 0; yy < h; yy++) { var row = 0; for (xx = 0; xx < w; xx++) { row += g[yy * w + xx]; I[(yy + 1) * (w + 1) + xx + 1] = I[yy * (w + 1) + xx + 1] + row; } }
@@ -4152,15 +4153,21 @@ async function v11luRead(file, say) {
     if (best.txt) { /* completa com horários que só outra passada achou */ var B = best.txt.split("\n"), has = {}; B.forEach(function (l) { has[l.slice(0, 5)] = 1; }); var add = {};
       all.forEach(function (ls) { ls.forEach(function (l) { var k = l.slice(0, 5); if (!has[k] && (!add[k] || l.length > add[k].length)) add[k] = l; }); });
       var night = function (l) { var h = +l.slice(0, 2); return (h < 12 ? h + 24 : h) * 60 + +l.slice(3, 5); }; B = B.concat(Object.keys(add).map(function (k) { return add[k]; })).sort(function (a, b) { return night(a) - night(b); });
-      return { txt: B.join("\n"), n: B.length }; }
-    var nm = []; raws.forEach(function (t) { var a = v11luNames(t); if (a.length > nm.length) nm = a; }); return { txt: "", names: nm };
+      return { txt: B.join("\n"), n: B.length, raw: raws.join("\n---\n") }; }
+    var nm = []; raws.forEach(function (t) { var a = v11luNames(t); if (a.length > nm.length) nm = a; }); return { txt: "", names: nm, raw: raws.join("\n---\n") };
   } finally { try { await W.terminate(); } catch (e) { } }
 }
-async function v11luOcr(inp) {
-  var f = inp.files && inp.files[0]; inp.value = ""; if (!f) return; var st = $("v11lust"), ta = $("g_lu"), lb = inp.closest && inp.closest("label"); if (!ta) return;
+function v11luOcr(inp) { var f = inp.files && inp.files[0]; inp.value = ""; if (f) v11luGo(f); }
+/* exemplos de flyer que vêm com o app: testa a leitura sem precisar de print */
+var V11LUEX = ["exemplos/lineup-1.jpg", "exemplos/lineup-2.jpg", "exemplos/lineup-3.jpg"];
+async function v11luEx(i) { var st = $("v11lust"); if (st) st.textContent = "Abrindo o exemplo " + (i + 1) + "…"; try { var r = await fetch(V11LUEX[i]); if (!r.ok) throw 0; var b = await r.blob(); v11luGo(new File([b], "exemplo.jpg", { type: b.type || "image/jpeg" }), true); } catch (e) { if (st) st.textContent = "Sem internet pra abrir o exemplo agora."; } }
+async function v11luGo(f, ex) {
+  var st = $("v11lust"), ta = $("g_lu"), lb = $("v11lub") && $("v11lub").querySelector("label"), rw = $("v11luraw"); if (!ta) return; if (rw) rw.hidden = true;
   var last = Date.now(), done = false, say = function (t) { last = Date.now(); if (st) st.textContent = t; }, wd = setInterval(function () { if (!done && Date.now() - last > 9e4) { done = true; clearInterval(wd); say("O leitor travou (internet fraca?). Tente de novo ou escreva o line-up."); if (lb) lb.classList.remove("dis"); } }, 5e3);
   if (lb) lb.classList.add("dis");
   try { var r = await v11luRead(f, function (t) { if (!done) say(t); }); if (done) return; done = true;
+    if (rw && r.raw) { rw.hidden = false; rw.querySelector("pre").textContent = r.raw.trim() || "(nada)"; }
+    if (ex) ta.value = ""; /* exemplo: troca o que estava no campo */
     if (r.txt) { ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + r.txt; ta.dispatchEvent(new Event("input", { bubbles: true })); say("Pronto, achei " + r.n + (r.n == 1 ? " horário" : " horários") + ". Confira abaixo: dá pra corrigir no texto."); }
     else if (r.names && r.names.length) { ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + r.names.join("\n"); ta.dispatchEvent(new Event("input", { bubbles: true })); say("Esse flyer não tem horário. Achei " + r.names.length + (r.names.length == 1 ? " nome" : " nomes") + ": coloque o horário na frente de cada um (ex: 23h " + r.names[0] + ")."); }
     else say("Não consegui achar o line-up nesse print. Tente um recorte só da parte dos nomes, ou escreva.");
@@ -4172,7 +4179,7 @@ function v11luPrev() { var ta = $("g_lu"), b = $("v11lupv"); if (!ta || !b) retu
   b.innerHTML = L.length || sem.length ? L.map(function (q) { return '<div class="v11lur' + (q.me ? " me" : "") + '"><span class="mono">' + q.a + "–" + q.b + "</span><b>" + esc(q.n) + "</b></div>"; }).join("") + sem.map(function (l) { return '<div class="v11lur" style="opacity:.55"><span class="mono">--:-- sem hora</span><b>' + esc(l) + "</b></div>"; }).join("") : '<div class="s">Cole o texto do produtor ou mande o print. Ex: 23h DJ A · 01h Fulano · 03h eu</div>'; }
 document.addEventListener("input", function (e) { if (e.target && e.target.id == "g_lu") v11luPrev(); }, true);
 (function () { var f = FM.gig && FM.gig.f; if (!f || f.some(function (q) { return q[0] == "lu"; })) return; var i = f.findIndex(function (q) { return q[0] == "end"; }); f.splice(i + 1, 0, ["lu", "Line-up da noite (opcional)", "ta", 0, { ph: "Cole do jeito que o produtor mandou:\n23h DJ A\n01h Fulano\n03h eu" }]); })();
-var v11_of = openForm; openForm = function (k) { var r = v11_of.apply(this, arguments); if (k == "gig") setTimeout(function () { var ta = $("g_lu"); if (!ta || $("v11lub")) return; var d = document.createElement("div"); d.id = "v11lub"; d.className = "v11lub"; d.innerHTML = '<label class="btn sm g">' + ic("play") + ' Ler de um print<input type="file" accept="image/*" hidden onchange="v11luOcr(this)"></label><span class="s" id="v11lust" aria-live="polite"></span><div id="v11lupv" class="v11lupv"></div>'; ta.insertAdjacentElement("afterend", d); v11luPrev(); }, 60); return r; };
+var v11_of = openForm; openForm = function (k) { var r = v11_of.apply(this, arguments); if (k == "gig") setTimeout(function () { var ta = $("g_lu"); if (!ta || $("v11lub")) return; var d = document.createElement("div"); d.id = "v11lub"; d.className = "v11lub"; d.innerHTML = '<label class="btn sm g">' + ic("play") + ' Ler de um print<input type="file" accept="image/*" hidden onchange="v11luOcr(this)"></label><span class="s" id="v11lust" aria-live="polite"></span><div class="v11luex"><span class="mono">TESTAR COM UM EXEMPLO</span><div>' + V11LUEX.map(function (u, i) { return '<button type="button" onclick="v11luEx(' + i + ')" aria-label="Exemplo ' + (i + 1) + '"><img src="' + u + '" alt=""></button>'; }).join("") + '</div></div><details id="v11luraw" class="v11luraw" hidden><summary>Ver o que o leitor enxergou</summary><pre></pre></details><div id="v11lupv" class="v11lupv"></div>'; ta.insertAdjacentElement("afterend", d); v11luPrev(); }, 60); return r; };
 
 /* ---------- HORA DE SAIR: casa → aeroporto, hotel → gig, casa → gig ---------- */
 /* aeroporto principal de cada cidade (código da cidade → [sigla, lat, lon, nome pro Mapas]) */
@@ -4278,11 +4285,11 @@ function v11estrOpen(city) {
 }
 function v11estrCard() { var E = S.cfg.estr || v11estrData(); return '<button class="grp hud v11card" onclick="v11estrOpen()">' + crn() + '<span class="mono">◉ Minha estrada</span><b>' + E.n + " gig" + (E.n == 1 ? "" : "s") + '</b><span class="s">' + E.c + " cidade" + (E.c == 1 ? "" : "s") + " · " + E.h + " casa" + (E.h == 1 ? "" : "s") + " · " + E.hs + "h de set</span></button>"; }
 
-/* ---------- OUVIDO DE BPM: escuta o grave da caixa e acha o pulso (procura de 60 a 210; mostra 88-180, ou 120-200 com "Pista rápida" ligada) ---------- */
+/* ---------- OUVIDO DE BPM: escuta o grave da caixa e acha o pulso (procura de 60 a 210 e mostra de 88 a 200 sozinho; perto do dobro decide pelo contratempo) ---------- */
 /* 05/12: antes só procurava de 100 a 150, e música em 150+ saía como 2/3 (150 → 101). */
 /* puro (testável): fluxo de energia do grave por quadro → nota de cada BPM pela autocorrelação em 1 a 8 batidas */
 function v11bpmEst(flux, fps, lo, hi) {
-  lo = lo || 88; hi = hi || 181; var n = flux.length; if (n < fps * 4) return null; var m = 0, i; for (i = 0; i < n; i++) m += flux[i]; m /= n; var f = new Float32Array(n); for (i = 0; i < n; i++) f[i] = flux[i] - m;
+  lo = lo || 88; hi = hi || 201; var n = flux.length; if (n < fps * 4) return null; var m = 0, i; for (i = 0; i < n; i++) m += flux[i]; m /= n; var f = new Float32Array(n), K = [1, 3, 5, 3, 1]; for (i = 0; i < n; i++) { var acc = 0, ws = 0; for (var q = -2; q <= 2; q++) { var x = i + q; if (x >= 0 && x < n) { acc += (flux[x] - m) * K[q + 2]; ws += K[q + 2]; } } f[i] = acc / ws; } /* suaviza: batida que cai entre dois quadros não perde força */
   var e0 = 0; for (i = 0; i < n; i++) e0 += f[i] * f[i]; if (e0 <= 1e-9) return null;
   var AC = {}, ac = function (L) { var a = Math.floor(L), t = L - a, s0 = 0, s1 = 0; for (var j = 0; j + a + 1 < n; j++) { s0 += f[j] * f[j + a]; s1 += f[j] * f[j + a + 1]; } return (s0 * (1 - t) + s1 * t) / e0; };
   var acI = function (L) { var a = Math.floor(L), t = L - a; if (AC[a] == null) AC[a] = ac(a); if (AC[a + 1] == null) AC[a + 1] = ac(a + 1); return AC[a] * (1 - t) + AC[a + 1] * t; };
@@ -4293,9 +4300,15 @@ function v11bpmEst(flux, fps, lo, hi) {
   var best = cand.reduce(function (a, c) { return c[1] > a[1] ? c : a; });
   /* dobra pra faixa da pista: abaixo do mínimo vira o dobro, acima do máximo vira a metade, se o dobro/metade também tiver pulso */
   var B = best[0]; if (B < lo && sc(B * 2) > best[1] * .5) B *= 2; else if (B >= hi && sc(B / 2) > best[1] * .5) B /= 2;
+  /* zona do dobro (88-100 ou 176-200): trabalha na metade lenta e decide depois */
+  if (B >= 176) B /= 2;
   /* afina em passos de 0,02 em volta */
   var fb = B, fs = -1e9; for (b = B - .6; b <= B + .6; b += .02) { var s = sc(b, true); if (s > fs) { fs = s; fb = b; } }
-  return { bpm: Math.round(fb * 10) / 10, conf: (best[1] - mean) / sd, peak: best[1] };
+  var amb = fb < 100.5, fast = false;
+  if (amb) { /* batida em todo tempo do dobro (bumbo reto a 190) = força nas posições ímpares igual às pares; casa a 95 com baixo no contratempo = ímpares fracas */
+    var Lf = 30 / fb * fps, O = 0, E = 0; for (var k = 1; k <= 8; k++) { if (Lf * k >= n * .75) break; if (k % 2) O += ac(Lf * k); else E += ac(Lf * k); } fast = E > 0 && O / E >= .85; }
+  var base = Math.round(fb * 10) / 10;
+  return { bpm: fast ? Math.round(fb * 20) / 10 : base, base: base, amb: amb, fast: fast, conf: (best[1] - mean) / sd, peak: best[1] };
 }
 var BPM = null;
 async function v11bpmStart() {
@@ -4312,8 +4325,10 @@ async function v11bpmStart() {
 }
 function v11bpmStop() { if (!BPM) return; clearInterval(BPM.iv); try { BPM.s && BPM.s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } try { BPM.A && BPM.A.close(); } catch (e) { } try { BPM.wl && BPM.wl.release(); } catch (e) { } BPM.iv = 0; }
 function v11bpmTick() {
-  if (!BPM) return; var el = (Date.now() - BPM.t0) / 1e3, r = S.cfg.bpmFast ? v11bpmEst(BPM.fl, BPM.fps, 120, 201) : v11bpmEst(BPM.fl, BPM.fps); if (r && (BPM.lv || 0) > .02) BPM.est.push({ t: Date.now(), b: r.bpm, c: r.conf }); if (BPM.est.length > 240) BPM.est.shift();
+  if (!BPM) return; var el = (Date.now() - BPM.t0) / 1e3, r = v11bpmEst(BPM.fl, BPM.fps); if (r && (BPM.lv || 0) > .02) BPM.est.push({ t: Date.now(), b: r.base, f: r.fast ? 1 : 0, c: r.conf }); if (BPM.est.length > 240) BPM.est.shift();
   var w = BPM.est.filter(function (q) { return Date.now() - q.t < 15e3 && q.c > 2.2; }), bs = w.map(function (q) { return q.b; }).sort(function (a, b) { return a - b; }), md = bs.length ? bs[Math.floor(bs.length / 2)] : null, spread = bs.length ? bs[bs.length - 1] - bs[0] : 99;
+  /* na zona do dobro, vale o que a maioria das leituras decidiu; o outro valor aparece pequeno */
+  BPM.alt = null; if (md != null && md < 100.5) { var fv = w.filter(function (q) { return q.f; }).length * 2 > w.length; BPM.alt = fv ? md : Math.round(md * 20) / 10; if (fv) md = Math.round(md * 20) / 10; spread = fv ? spread * 2 : spread; }
   if (md != null && bs.length >= 16 && spread <= 1.2) { BPM.st = "ok"; BPM.v = md; BPM.q = spread <= .6 ? "Firme" : "Boa"; v11bpmKeep(md, spread); }
   else if (BPM.st != "ok" && el > 22) { BPM.st = "ruim"; var all = BPM.est.filter(function (q) { return Date.now() - q.t < 20e3; }).map(function (q) { return q.b; }); BPM.r = all.length ? [Math.floor(Math.min.apply(null, all)), Math.ceil(Math.max.apply(null, all))] : null; }
   else if (BPM.st == "ok" && spread > 2.5) BPM.st = "esc";
@@ -4328,14 +4343,12 @@ function v11bpmDraw() {
   var b = $("v11bpm"); if (!b || !BPM) return; var el = Math.round((Date.now() - BPM.t0) / 1e3), st = BPM.st, top, ring, val, sub, body, btn;
   var fmt = function (v) { return String(Math.round(v)); };
   if (st == "mic") { top = '<span class="bad">● SEM MICROFONE</span><span></span>'; ring = v11ring(0, "#fff"); val = "—"; sub = "SEM ACESSO"; body = "Libere o microfone pro app nos Ajustes do iPhone (Safari › Microfone) e tente de novo."; btn = '<button class="btn" onclick="v11bpmStart()">Tentar de novo</button>'; }
-  else if (st == "ok") { var H = S.cfg.bpm || {}; top = '<span class="ok">● CONFIRMADO</span><span class="mono">' + el + " S</span>"; ring = v11ring(1, "var(--ac)"); val = fmt(BPM.v); sub = "BPM · ±0,5"; body = '<div class="v11two"><div><div class="mono">NOS ÚLTIMOS 10 MIN</div><b>' + (H.tr == "sobe" ? "Subindo ↗" : H.tr == "desce" ? "Descendo ↘" : "Estável →") + '</b><div class="s">' + (H.de != null && H.tr != "estavel" ? "de " + H.de + " pra " + fmt(BPM.v) : "sem mudança") + '</div></div><div style="text-align:right"><div class="mono">LEITURA</div><b>' + BPM.q + '</b><div class="s">' + (BPM.q == "Firme" ? "batida reta e clara" : "dá pra confiar") + "</div></div></div>"; btn = '<button class="btn" onclick="v11bpmStart()">Ouvir de novo</button>'; }
+  else if (st == "ok") { var H = S.cfg.bpm || {}; top = '<span class="ok">● CONFIRMADO</span><span class="mono">' + el + " S</span>"; ring = v11ring(1, "var(--ac)"); val = fmt(BPM.v); sub = "BPM · ±0,5" + (BPM.alt ? " · ou " + fmt(BPM.alt) : ""); body = '<div class="v11two"><div><div class="mono">NOS ÚLTIMOS 10 MIN</div><b>' + (H.tr == "sobe" ? "Subindo ↗" : H.tr == "desce" ? "Descendo ↘" : "Estável →") + '</b><div class="s">' + (H.de != null && H.tr != "estavel" ? "de " + H.de + " pra " + fmt(BPM.v) : "sem mudança") + '</div></div><div style="text-align:right"><div class="mono">LEITURA</div><b>' + BPM.q + '</b><div class="s">' + (BPM.q == "Firme" ? "batida reta e clara" : "dá pra confiar") + "</div></div></div>"; btn = '<button class="btn" onclick="v11bpmStart()">Ouvir de novo</button>'; }
   else if (st == "ruim") { top = '<span style="color:#ffb340">● BARULHO DEMAIS</span><span class="mono">' + el + " S</span>"; ring = v11ring(.3, "#ffb340"); val = "?"; sub = "SEM LEITURA FIRME"; body = (BPM.r ? "Entre " + BPM.r[0] + " e " + BPM.r[1] + ", não dá pra cravar.<br>" : "") + '<span class="s">Chega mais perto da caixa ou espera um trecho com o grave mais limpo.</span>'; btn = '<button class="btn" onclick="v11bpmStart()">Tentar de novo</button>'; }
   else { top = '<span class="ok">● ESCUTANDO</span><span class="mono">' + el + " S</span>"; ring = v11ring(Math.min(1, el / 15), "rgba(255,255,255,.6)"); val = BPM.cur ? "~" + fmt(BPM.cur) : "…"; sub = "AINDA ACERTANDO"; body = "Segura o celular parado,<br>virado pra caixa de som."; btn = '<button class="btn" onclick="v11bpmStop();closeSheet()">Parar</button>'; }
   b.innerHTML = '<div class="v11top mono">' + top + '</div><div class="v11dial">' + ring + '<div class="v11val"><b>' + val + '</b><span class="mono">' + sub + '</span></div></div><div class="v11body">' + body + '</div><div class="v11btn">' + btn + "</div>";
 }
-/* troca a faixa e recomeça a escuta */
-function v11bpmFast(on) { S.cfg.bpmFast = on ? 1 : 0; save(); v11bpmOpen(); }
-function v11bpmOpen() { v11sheet('<div id="v11bpm" class="v11bp"></div><div class="v11fast"><button class="btn sm' + (S.cfg.bpmFast ? ' g' : '') + '" onclick="v11bpmFast(0)">Normal · 88 a 180</button><button class="btn sm' + (S.cfg.bpmFast ? '' : ' g') + '" onclick="v11bpmFast(1)">Pista rápida · 120 a 200</button></div><div class="s v11foot">Pista rápida: hard techno, psy, hardcore. Sem ela, música de 190 aparece como 95 (pelo grave o dobro e a metade soam igual).<br>Funciona melhor em house, techno e afins. Mostra a margem de erro em vez de fingir a precisão da CDJ. A tela fica acesa enquanto escuta.</div>'); v11bpmStart(); }
+function v11bpmOpen() { v11sheet('<div id="v11bpm" class="v11bp"></div><div class="s v11foot">Funciona melhor em house, techno e afins. Mostra a margem de erro em vez de fingir a precisão da CDJ. A tela fica acesa enquanto escuta.</div>'); v11bpmStart(); }
 function v11bpmCard() { var b = S.cfg.bpm, ago = b ? Math.round((Date.now() - (b.ts || 0)) / 6e4) : 0; return '<button class="grp hud v11card" onclick="v11bpmOpen()">' + crn() + '<span class="mono">◉ Ouvido de BPM</span><b>' + (b && ago < 720 ? Math.round(b.v) + " BPM" : "Ouvir a pista") + '</b><span class="s">' + (b && ago < 720 ? "há " + (ago < 60 ? ago + " min" : Math.round(ago / 60) + " h") + " · " + (b.tr == "sobe" ? "subindo" : b.tr == "desce" ? "descendo" : "estável") : "aponta pra caixa e descobre o BPM") + "</span></button>"; }
 
 /* ---------- folha e atalhos ---------- */
