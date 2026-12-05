@@ -23,28 +23,65 @@ function v11luParse(txt, g, me) {
   return out;
 }
 /* leitura de print/flyer: Tesseract (grátis, roda no aparelho) e depois só as linhas com horário */
+function v11luFix(s) { /* letra no lugar de número perto de horário (O1h → 01h, 2l:00 → 21:00) e pontinhos de "NOME ...... 23h" */
+  return String(s || "").replace(/(^|[^A-Za-z])([0-2OolI|]?[0-9OolI|])(?=\s*(?:[hH]\b|[hH]\s*\d|[:.]\s*[0-5OolI][0-9OolI]))/g, function (a, p, t) { return p + t.replace(/[Oo]/g, "0").replace(/[lI|]/g, "1"); })
+    .replace(/([:.]\s*)([0-5OolI][0-9OolI])/g, function (a, p, t) { return p + t.replace(/[Oo]/g, "0").replace(/[lI|]/g, "1"); })
+    .replace(/[.·•…_]{3,}(?:[\d.·•…_]*[.·•…_])?\s*/g, " · ").replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9)]+$/g, "");
+}
+/* nome em MAIÚSCULAS seguido de lixo da leitura ("MARINA · 111[11", "LUCAS M seccesrcios"): fica só a parte em maiúsculas */
+function v11luTidy(n) { var w = String(n || "").split(" "); if (w.length > 1 && /[A-ZÀ-Ú]{2}/.test(w[0]) && w[0] == w[0].toUpperCase()) { var k = -1; w.some(function (x, i) { if (i && (x != x.toUpperCase() || !/[A-ZÀ-Ú0-9]/.test(x))) { k = i; return true; } }); if (k > 0) w = w.slice(0, k); } return w.join(" ").replace(/[^A-Za-zÀ-ú0-9)]+$/, ""); }
 function v11luClean(t) {
-  var L = String(t || "").split(/\n/).map(function (s) { return s.replace(/[|_~*»«"“”]+/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean), out = [], pend = null;
+  var L = String(t || "").split(/\n/).map(function (s) { return v11luFix(s.replace(/[|_~*»«"“”]+/g, " ").replace(/\s+/g, " ").trim()); }).filter(Boolean), out = [], pend = null;
   var TM = /\b(\d{1,2})\s*(?:[hH]\s*(\d{2})?|:(\d{2})|\.(\d{2})(?=\s*h))(?:\s*(?:hs|hrs|h))?/, DIA = /(segunda|terca|terça|quarta|quinta|sexta|sabado|sábado|domingo|\bsab\b|\bdom\b|\bseg\b|\bqui\b|\bsex\b|ingresso|lote|r\$)/i;
   L.forEach(function (s) { var m = DIA.test(s) ? null : s.match(TM); if (!m || +m[1] > 23) { if (pend && /[a-z]{2}/i.test(s) && s.length < 40 && !DIA.test(s)) { out.push(pend + " " + s); pend = null; } return; }
     var mi = m[2] || m[3] || m[4] || "00", hh = pad(+m[1]) + ":" + pad(+mi), bef = s.slice(0, m.index).trim(), raw = s.slice(m.index + m[0].length).trim();
     var m2 = raw.match(/^[\s\-–—]*(?:-|–|—|às|as|a|até|ate)\s*(\d{1,2})\s*(?:[hH:.]\s*(\d{2})?)?\s*h?\b/i); if (m2 && +m2[1] < 24) { hh += "-" + pad(+m2[1]) + ":" + pad(+(m2[2] || 0)); raw = raw.slice(m2[0].length); }
-    var cl = function (x) { return x.replace(/^[\s\-–—:·|]+|[\s\-–—:·|]+$/g, "").replace(/\s+/g, " ").trim(); }, rest = cl(raw); if (!/[a-z]{2}/i.test(rest) || (/^palco\b/i.test(rest) && /[a-z]{2}/i.test(bef))) rest = cl(bef) || rest; if (rest && /[a-z]/i.test(rest)) out.push(hh + " " + rest); else pend = hh; });
+    var cl = function (x) { return x.replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9)]+$/g, "").replace(/\s+/g, " ").trim(); }, rest = cl(raw); if (!/[a-z]{2}/i.test(rest) || (/^palco\b/i.test(rest) && /[a-z]{2}/i.test(bef))) rest = cl(bef) || rest; rest = v11luTidy(rest); if (rest.replace(/[^A-Za-zÀ-ú]/g, "").length >= 3) out.push(hh + " " + rest); else pend = hh; });
   return out.join("\n");
 }
-async function v11luScript() { if (window.Tesseract) return; await new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = ok; s.onerror = function () { no({ code: "rede" }); }; document.head.appendChild(s); }); }
-function v11luPrep(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var k = Math.min(2.2, 2400 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); var d = x.getImageData(0, 0, w, h), p = d.data, s = 0; for (var i = 0; i < p.length; i += 4) { var l = .3 * p[i] + .59 * p[i + 1] + .11 * p[i + 2]; p[i] = l; s += l; } var inv = s / (p.length / 4) < 120; /* flyer escuro com letra clara: inverte */ for (i = 0; i < p.length; i += 4) { var v = p[i]; if (inv) v = 255 - v; v = Math.max(0, Math.min(255, (v - 128) * 1.6 + 128)); p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; } x.putImageData(d, 0, 0); URL.revokeObjectURL(u); ok(c); }; im.onerror = function () { no({ code: "img" }); }; im.src = u; }); }
+/* flyer só com os nomes (sem horário): fica com as linhas que parecem nome de artista */
+function v11luNames(t) {
+  var NO = /(line ?-?up|timetable|ingresso|lote|r\$|link|bio|www|\.com|@|instagram|apresenta|presents|convida|local|endere[cç]o|rua |av\.|avenida|open ?bar|lista|vip|info|reservas?|whats|classifica|anos|realiza|apoio|patroc|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|\bjan\b|\bfev\b|\bmar\b|\babr\b|\bmai\b|\bjun\b|\bjul\b|\bago\b|\bset\b|\bout\b|\bnov\b|\bdez\b)/i, seen = {};
+  return String(t || "").split(/\n/).map(function (s) { return s.replace(/[|_~*»«"“”]+/g, " ").replace(/\s+/g, " ").replace(/^[^A-Za-zÀ-ú0-9]+|[^A-Za-zÀ-ú0-9)]+$/g, "").trim(); })
+    .filter(function (s) { var l = s.replace(/[^A-Za-zÀ-ú]/g, ""); if (s.length < 3 || s.length > 34 || l.length < 3 || l.length / s.length < .6 || NO.test(s) || /\d{3,}/.test(s)) return false; var w = s.split(" "); if (w.some(function (x) { return x.length == 1 && !/^[a-z&x]$/i.test(x); }) && w.length > 2) return false; var k = s.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+}
+async function v11luScript() { if (window.Tesseract) return; await new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = ok; s.onerror = function () { s.remove(); no({ code: "rede" }); }; document.head.appendChild(s); }); }
+/* prepara a imagem: modo 0 = cinza com contraste (inverte flyer escuro); 1/2 = preto e branco pela vizinhança (foto torta, fundo degradê): 1 letra escura, 2 letra clara */
+function v11luPrep(file, mode) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var k = Math.min(2.2, 2400 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u); var d = x.getImageData(0, 0, w, h), p = d.data, n = w * h, g = new Float32Array(n), s = 0, i;
+    for (i = 0; i < n; i++) { var r = p[i * 4], gg = p[i * 4 + 1], b = p[i * 4 + 2]; g[i] = .3 * r + .59 * gg + .11 * b; s += g[i]; }
+    if (!mode) { var inv = s / n < 120; /* flyer escuro com letra clara: inverte */ for (i = 0; i < n; i++) { var v = g[i]; if (inv) v = 255 - v; v = Math.max(0, Math.min(255, (v - 128) * 1.6 + 128)); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; } }
+    else { var I = new Float64Array((w + 1) * (h + 1)), R = Math.max(12, Math.round(Math.min(w, h) / 40)), yy, xx; for (yy = 0; yy < h; yy++) { var row = 0; for (xx = 0; xx < w; xx++) { row += g[yy * w + xx]; I[(yy + 1) * (w + 1) + xx + 1] = I[yy * (w + 1) + xx + 1] + row; } }
+      for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) { var x0 = Math.max(0, xx - R), x1 = Math.min(w, xx + R + 1), y0 = Math.max(0, yy - R), y1 = Math.min(h, yy + R + 1), m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)), q = g[yy * w + xx], on = mode == 1 ? q < m - 12 : q > m + 12, o = (yy * w + xx) * 4; p[o] = p[o + 1] = p[o + 2] = on ? 0 : 255; p[o + 3] = 255; } }
+    x.putImageData(d, 0, 0); ok(c); }; im.onerror = function () { URL.revokeObjectURL(u); no({ code: "img" }); }; im.src = u; }); }
+/* lê o print em até 3 passadas e fica com a que achou mais horários; sem horário nenhum, devolve os nomes */
+async function v11luRead(file, say) {
+  say("Baixando o leitor de imagem… (só na primeira vez)"); await v11luScript();
+  var stage = { "loading tesseract core": "Baixando o leitor de imagem…", "initializing tesseract": "Ligando o leitor…", "loading language traineddata": "Baixando o português…", "initializing api": "Ligando o leitor…" }, pass = 0, NP = 3;
+  var W = await Tesseract.createWorker("por", 1, { logger: function (m) { if (m.status == "recognizing text") say("Lendo o print… " + Math.round(((pass - 1) + m.progress) / NP * 100) + "%"); else if (stage[m.status]) say(stage[m.status] + (m.progress > 0 && m.progress < 1 ? " " + Math.round(m.progress * 100) + "%" : "")); } });
+  try { var best = { n: -1, txt: "" }, raws = [], all = [];
+    for (var md = 0; md < 3; md++) { pass = md + 1; var c = await v11luPrep(file, md); await W.setParameters({ tessedit_pageseg_mode: "6" }); var r = await W.recognize(c), raw = (r.data && r.data.text) || "", txt = v11luClean(raw), ls = txt ? txt.split("\n") : [], n = ls.length + ls.reduce(function (a, l) { return a + Math.min(20, l.replace(/[^A-Za-zÀ-ú]/g, "").length); }, 0) / 100; raws.push(raw); all.push(ls);
+      if (n > best.n) best = { n: n, txt: txt }; if (ls.length >= 3 && md == 0) break; }
+    if (best.txt) { /* completa com horários que só outra passada achou */ var B = best.txt.split("\n"), has = {}; B.forEach(function (l) { has[l.slice(0, 5)] = 1; }); var add = {};
+      all.forEach(function (ls) { ls.forEach(function (l) { var k = l.slice(0, 5); if (!has[k] && (!add[k] || l.length > add[k].length)) add[k] = l; }); });
+      var night = function (l) { var h = +l.slice(0, 2); return (h < 12 ? h + 24 : h) * 60 + +l.slice(3, 5); }; B = B.concat(Object.keys(add).map(function (k) { return add[k]; })).sort(function (a, b) { return night(a) - night(b); });
+      return { txt: B.join("\n"), n: B.length }; }
+    var nm = []; raws.forEach(function (t) { var a = v11luNames(t); if (a.length > nm.length) nm = a; }); return { txt: "", names: nm };
+  } finally { try { await W.terminate(); } catch (e) { } }
+}
 async function v11luOcr(inp) {
-  var f = inp.files && inp.files[0]; inp.value = ""; if (!f) return; var st = $("v11lust"), ta = $("g_lu"); if (!ta) return;
-  var say = function (t) { if (st) st.textContent = t; };
-  try { say("Preparando a leitura…"); await v11luScript(); var c = await v11luPrep(f); say("Lendo o print… 0%");
-    var r = await Tesseract.recognize(c, "por", { logger: function (m) { if (m.status == "recognizing text") say("Lendo o print… " + Math.round(m.progress * 100) + "%"); } });
-    var txt = v11luClean(r.data.text || ""); if (!txt) { say("Não achei horários nesse print. Tente um recorte só da parte do line-up, ou escreva."); return; }
-    ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + txt; ta.dispatchEvent(new Event("input", { bubbles: true })); say("Pronto. Confira os nomes e horários abaixo, dá pra corrigir no texto.");
-  } catch (e) { say(e && e.code == "rede" ? "Sem internet pra baixar o leitor de imagem agora." : "Não consegui ler esse print. Tente outro ou escreva."); }
+  var f = inp.files && inp.files[0]; inp.value = ""; if (!f) return; var st = $("v11lust"), ta = $("g_lu"), lb = inp.closest && inp.closest("label"); if (!ta) return;
+  var last = Date.now(), done = false, say = function (t) { last = Date.now(); if (st) st.textContent = t; }, wd = setInterval(function () { if (!done && Date.now() - last > 9e4) { done = true; clearInterval(wd); say("O leitor travou (internet fraca?). Tente de novo ou escreva o line-up."); if (lb) lb.classList.remove("dis"); } }, 5e3);
+  if (lb) lb.classList.add("dis");
+  try { var r = await v11luRead(f, function (t) { if (!done) say(t); }); if (done) return; done = true;
+    if (r.txt) { ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + r.txt; ta.dispatchEvent(new Event("input", { bubbles: true })); say("Pronto, achei " + r.n + (r.n == 1 ? " horário" : " horários") + ". Confira abaixo: dá pra corrigir no texto."); }
+    else if (r.names && r.names.length) { ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + r.names.join("\n"); ta.dispatchEvent(new Event("input", { bubbles: true })); say("Esse flyer não tem horário. Achei " + r.names.length + (r.names.length == 1 ? " nome" : " nomes") + ": coloque o horário na frente de cada um (ex: 23h " + r.names[0] + ")."); }
+    else say("Não consegui achar o line-up nesse print. Tente um recorte só da parte dos nomes, ou escreva.");
+  } catch (e) { if (!done) say(e && e.code == "rede" ? "Sem internet pra baixar o leitor de imagem agora." : e && e.code == "img" ? "Não consegui abrir essa imagem. Tente um print (captura de tela) em vez da foto." : "Não consegui ler esse print. Tente outro ou escreva."); done = true; }
+  finally { clearInterval(wd); if (lb) lb.classList.remove("dis"); }
 }
 function v11luPrev() { var ta = $("g_lu"), b = $("v11lupv"); if (!ta || !b) return; var at = ($("g_at") || {}).value || "", en = ($("g_end") || {}).value || "", L = v11luParse(ta.value, { at: at.replace(" ", "T"), end: en }, S.cfg.name);
-  b.innerHTML = L.length ? L.map(function (q) { return '<div class="v11lur' + (q.me ? " me" : "") + '"><span class="mono">' + q.a + "–" + q.b + "</span><b>" + esc(q.n) + "</b></div>"; }).join("") : '<div class="s">Cole o texto do produtor ou mande o print. Ex: 23h DJ A · 01h Fulano · 03h eu</div>'; }
+  var sem = ta.value.split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l && /[a-z]{2}/i.test(l) && !v11luParse(l).length; });
+  b.innerHTML = L.length || sem.length ? L.map(function (q) { return '<div class="v11lur' + (q.me ? " me" : "") + '"><span class="mono">' + q.a + "–" + q.b + "</span><b>" + esc(q.n) + "</b></div>"; }).join("") + sem.map(function (l) { return '<div class="v11lur" style="opacity:.55"><span class="mono">--:-- sem hora</span><b>' + esc(l) + "</b></div>"; }).join("") : '<div class="s">Cole o texto do produtor ou mande o print. Ex: 23h DJ A · 01h Fulano · 03h eu</div>'; }
 document.addEventListener("input", function (e) { if (e.target && e.target.id == "g_lu") v11luPrev(); }, true);
 (function () { var f = FM.gig && FM.gig.f; if (!f || f.some(function (q) { return q[0] == "lu"; })) return; var i = f.findIndex(function (q) { return q[0] == "end"; }); f.splice(i + 1, 0, ["lu", "Line-up da noite (opcional)", "ta", 0, { ph: "Cole do jeito que o produtor mandou:\n23h DJ A\n01h Fulano\n03h eu" }]); })();
 var v11_of = openForm; openForm = function (k) { var r = v11_of.apply(this, arguments); if (k == "gig") setTimeout(function () { var ta = $("g_lu"); if (!ta || $("v11lub")) return; var d = document.createElement("div"); d.id = "v11lub"; d.className = "v11lub"; d.innerHTML = '<label class="btn sm g">' + ic("play") + ' Ler de um print<input type="file" accept="image/*" hidden onchange="v11luOcr(this)"></label><span class="s" id="v11lust" aria-live="polite"></span><div id="v11lupv" class="v11lupv"></div>'; ta.insertAdjacentElement("afterend", d); v11luPrev(); }, 60); return r; };
@@ -153,15 +190,24 @@ function v11estrOpen(city) {
 }
 function v11estrCard() { var E = S.cfg.estr || v11estrData(); return '<button class="grp hud v11card" onclick="v11estrOpen()">' + crn() + '<span class="mono">◉ Minha estrada</span><b>' + E.n + " gig" + (E.n == 1 ? "" : "s") + '</b><span class="s">' + E.c + " cidade" + (E.c == 1 ? "" : "s") + " · " + E.h + " casa" + (E.h == 1 ? "" : "s") + " · " + E.hs + "h de set</span></button>"; }
 
-/* ---------- OUVIDO DE BPM: escuta o grave da caixa e acha o pulso (100 a 150 BPM) ---------- */
-/* puro (testável): fluxo de energia do grave por quadro → pontuação de cada BPM pela autocorrelação em 1, 2, 3 e 4 batidas */
+/* ---------- OUVIDO DE BPM: escuta o grave da caixa e acha o pulso (procura de 60 a 200 e mostra entre 88 e 180) ---------- */
+/* 05/12: antes só procurava de 100 a 150, e música em 150+ saía como 2/3 (150 → 101). */
+/* puro (testável): fluxo de energia do grave por quadro → nota de cada BPM pela autocorrelação em 1 a 8 batidas */
 function v11bpmEst(flux, fps, lo, hi) {
-  lo = lo || 100; hi = hi || 150; var n = flux.length; if (n < fps * 4) return null; var m = 0, i; for (i = 0; i < n; i++) m += flux[i]; m /= n; var f = new Float32Array(n); for (i = 0; i < n; i++) f[i] = flux[i] - m;
+  lo = lo || 88; hi = hi || 180; var n = flux.length; if (n < fps * 4) return null; var m = 0, i; for (i = 0; i < n; i++) m += flux[i]; m /= n; var f = new Float32Array(n); for (i = 0; i < n; i++) f[i] = flux[i] - m;
   var e0 = 0; for (i = 0; i < n; i++) e0 += f[i] * f[i]; if (e0 <= 1e-9) return null;
-  var ac = function (L) { var a = Math.floor(L), t = L - a, s0 = 0, s1 = 0; for (var j = 0; j + a + 1 < n; j++) { s0 += f[j] * f[j + a]; s1 += f[j] * f[j + a + 1]; } return (s0 * (1 - t) + s1 * t) / e0; };
-  var best = 0, bs = -1e9, S2 = [], step = .1; for (var b = lo; b <= hi + 1e-9; b += step) { var L = 60 / b * fps, s = 0, w = 0; [1, 2, 3, 4].forEach(function (k, j) { if (L * k < n * .7) { var ww = [1, .8, .6, .5][j]; s += ac(L * k) * ww; w += ww; } }); s /= w || 1; S2.push(s); if (s > bs) { bs = s; best = b; } }
-  var mean = S2.reduce(function (a, b) { return a + b; }, 0) / S2.length, sd = Math.sqrt(S2.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / S2.length) || 1e-6;
-  return { bpm: Math.round(best * 10) / 10, conf: (bs - mean) / sd, peak: bs };
+  var AC = {}, ac = function (L) { var a = Math.floor(L), t = L - a, s0 = 0, s1 = 0; for (var j = 0; j + a + 1 < n; j++) { s0 += f[j] * f[j + a]; s1 += f[j] * f[j + a + 1]; } return (s0 * (1 - t) + s1 * t) / e0; };
+  var acI = function (L) { var a = Math.floor(L), t = L - a; if (AC[a] == null) AC[a] = ac(a); if (AC[a + 1] == null) AC[a + 1] = ac(a + 1); return AC[a] * (1 - t) + AC[a + 1] * t; };
+  /* nota de cada andamento: média da autocorrelação em 1..8 batidas (muitas batidas = não confunde com 2/3 ou 3/2) */
+  var sc = function (b, exact) { var L = 60 / b * fps, s = 0, w = 0; for (var k = 1; k <= 8; k++) { if (L * k >= n * .75) break; s += (exact ? ac(L * k) : acI(L * k)); w++; } return w ? s / w : -1; };
+  var cand = [], b; for (b = 60; b <= 200; b += .5) cand.push([b, sc(b)]);
+  var vals = cand.map(function (q) { return q[1]; }), mean = vals.reduce(function (a, c) { return a + c; }, 0) / vals.length, sd = Math.sqrt(vals.reduce(function (a, c) { return a + (c - mean) * (c - mean); }, 0) / vals.length) || 1e-6;
+  var best = cand.reduce(function (a, c) { return c[1] > a[1] ? c : a; });
+  /* dobra pra faixa da pista: abaixo de 88 vira o dobro, 180+ vira a metade, se o dobro/metade também tiver pulso */
+  var B = best[0]; if (B < lo && sc(B * 2) > best[1] * .5) B *= 2; else if (B >= hi && sc(B / 2) > best[1] * .5) B /= 2;
+  /* afina em passos de 0,02 em volta */
+  var fb = B, fs = -1e9; for (b = B - .6; b <= B + .6; b += .02) { var s = sc(b, true); if (s > fs) { fs = s; fb = b; } }
+  return { bpm: Math.round(fb * 10) / 10, conf: (best[1] - mean) / sd, peak: best[1] };
 }
 var BPM = null;
 async function v11bpmStart() {
