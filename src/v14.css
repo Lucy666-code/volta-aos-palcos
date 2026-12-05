@@ -1,0 +1,4 @@
+/* V14: abertura sem o brilho colorido de fundo (só preto, branco e o traço da CDJ) */
+#intro::before{display:none}
+#intro .itc{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);background:rgba(0,0,0,.6)}
+#intro .itc i{background:#fff;box-shadow:none;--pc:rgba(255,255,255,.5)}
