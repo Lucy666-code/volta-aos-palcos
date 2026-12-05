@@ -52,3 +52,4 @@
 .v11nr input{width:100%;min-width:0}
 .v11es .v11top,.v11bp .v11top{padding-right:54px}
 .v11lub label.dis{pointer-events:none;opacity:.5}
+.v11fast{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
