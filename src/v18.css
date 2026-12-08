@@ -1,0 +1,9 @@
+/* V18 · equipe que aprende */
+.jvq .jvcalb{grid-column:1/-1;min-height:48px}
+@media(min-width:700px){.jvq{grid-template-columns:1fr 1fr 1fr}.jvq .jvcalb{grid-column:auto;min-height:58px}}
+.jvfb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jvcal{display:flex;flex-direction:column;gap:6px}
+.jvci{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.jvci b{font-size:13px;font-weight:600;display:block;line-height:1.3}
+.jvci .s{font-size:11.5px;color:var(--mu,#9a9aa2);margin-top:3px;line-height:1.4}
+.jvcd{flex:0 0 74px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu,#9a9aa2);padding-top:2px}
