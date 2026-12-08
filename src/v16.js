@@ -7,6 +7,7 @@
 var JV = { st: null, t: 0, fp: null, fj: null, busy: 0, wait: {} };
 var JV_P = "volta-aos-palcos-jarvis-pedidos.json", JV_J = "volta-aos-palcos-jarvis.json";
 var JV_BT = [
+  ["pedido", "?", "talk", "Pedir ao Jarvis…"],
   ["musica", "playpause", "play", "Tocar / pausar"], ["musica", "next", "arrow", "Próxima"],
   ["modo_show", "", "disc", "Modo show"], ["rekordbox", "", "music", "rekordbox"],
   ["resumo", "", "talk", "Resumo do dia"], ["falar", "?", "chat", "Falar…"],
@@ -51,8 +52,8 @@ async function jvSend(a, arg) {
   } catch (e) { toast("Não consegui mandar pro Jarvis", "err"); }
 }
 function jvAsk(a, nm) {
-  var ph = { falar: "O que ele deve falar no Mac", abrir_app: "Nome do app (ex.: CapCut, rekordbox, Spotify)", lembrete: "Ex.: ligar pro produtor amanhã", volume: "0 a 100" }[a] || "";
-  v5sheet(nm.replace("…", ""), "O Jarvis faz isso no seu Mac.", '<input id="jvin" class="inp" ' + (a == "volume" ? 'type="number" min="0" max="100" inputmode="numeric"' : 'type="text"') + ' placeholder="' + esc(ph) + '" style="width:100%;margin:6px 0 4px" onkeydown="if(event.key==\'Enter\'){var f=V5.ok;closeSheet();f&&f()}">', "Mandar", function () { var v = ($("jvin") || {}).value || ""; if (v.trim()) jvSend(a, v.trim()); });
+  var ph = { pedido: "Ex.: toca a playlist techno · modo edição · organiza meus downloads · pesquisa sobre a CDJ-3000X", falar: "O que ele deve falar no Mac", abrir_app: "Nome do app (ex.: CapCut, rekordbox, Spotify)", lembrete: "Ex.: ligar pro produtor amanhã", volume: "0 a 100" }[a] || "";
+  v5sheet(nm.replace("…", ""), a == "pedido" ? "Escreva como se falasse com ele. Por segurança, de longe ele não apaga, não envia nem clica." : "O Jarvis faz isso no seu Mac.", '<input id="jvin" class="inp" ' + (a == "volume" ? 'type="number" min="0" max="100" inputmode="numeric"' : 'type="text"') + ' placeholder="' + esc(ph) + '" style="width:100%;margin:6px 0 4px" onkeydown="if(event.key==\'Enter\'){var f=V5.ok;closeSheet();f&&f()}">', "Mandar", function () { var v = ($("jvin") || {}).value || ""; if (v.trim()) jvSend(a, v.trim()); });
   setTimeout(function () { var i = $("jvin"); if (i) i.focus(); }, 280);
 }
 function jvBtn(i) { var b = JV_BT[i]; if (b[1] == "?") jvAsk(b[0], b[3]); else jvSend(b[0], b[1]); }
