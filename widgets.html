@@ -109,7 +109,8 @@ footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
     ["home", "sair", "Hora de sair", "Que horas sair de casa pro aeroporto e do hotel (ou de casa) pra gig. Conta de trás pra frente com o trânsito estimado e a folga. Fica verde na hora de sair e vermelho se passou, com a hora que você chega saindo agora.", "abre a rota no Mapas", 1],
     ["home", "estrada", "Minha estrada", "O mapa das cidades onde você já tocou desde a volta: rotas saindo de casa, quantas gigs em cada cidade e a próxima com anel duplo. Com gigs, cidades, casas e horas de set. O grande tem o ranking e as últimas gigs.", "abre a Minha estrada", 1],
     ["home", "lineup", "Line-up da noite", "A noite inteira numa linha, como num app de festival: quem toca agora, o seu horário em branco e quanto falta pra você subir. No ar, vira a contagem do fim do set. O line-up vem do texto ou do print do flyer.", "abre as Gigs", 1],
-    ["home", "bpm", "Ouvido de BPM", "A última leitura do Ouvido de BPM do app: o número com a margem de ±0,5, se a pista está subindo ou descendo e há quanto tempo foi.", "abre o Ouvido de BPM", 1]
+    ["home", "bpm", "Ouvido de BPM", "A última leitura do Ouvido de BPM do app: o número com a margem de ±0,5, se a pista está subindo ou descendo e há quanto tempo foi.", "abre o Ouvido de BPM", 1],
+    ["home", "jarvis", "Jarvis no Mac", "Controle do Jarvis do seu Mac: mostra se ele está online, o último pedido e o que ele sabe das suas gigs. Os botões (play/pausa, próxima, modo show, rekordbox, resumo e pedir) mandam o comando pro Mac.", "cada botão manda o comando pro Jarvis · fora dos botões abre o Pedir…", 1]
   ];
   const LOCK = [
     ["", "Padrão", "Círculo: o mundo com os dias embaixo. Retângulo: o continente com a gig. Linha: o que importa agora.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Painel", 0],
@@ -131,7 +132,8 @@ footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
     ["sair", "Hora de sair", "O anel enche até a hora de sair. Retângulo com o horário, o destino e o trânsito.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre a rota no Mapas", 1],
     ["estrada", "Minha estrada", "O mapa da estrada com o número de gigs, cidades e horas de set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre a Minha estrada", 1],
     ["lineup", "Line-up da noite", "Quanto falta pra você subir, quem toca agora e a linha da noite.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre as Gigs", 1],
-    ["bpm", "Ouvido de BPM", "A última leitura de BPM da pista e se está subindo.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Ouvido de BPM", 1]
+    ["bpm", "Ouvido de BPM", "A última leitura de BPM da pista e se está subindo.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Ouvido de BPM", 1],
+    ["jarvis", "Jarvis no Mac", "Se o Jarvis do Mac está online e o último pedido feito.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Pedir ao Jarvis", 1]
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   document.getElementById("nHome").textContent = HOME.length; document.getElementById("nLock").textContent = LOCK.length;

@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-08 00:04
+// Versão 2026-12-08 00:44
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -1448,7 +1448,89 @@ function estrWidget(c, fam) {
 }
 function v11Widget(c, fam, prm) { const p = String(prm || "").toLowerCase().trim(); if (/^(sair|hora de sair)/.test(p)) return sairWidget(c, fam); if (/^estrada/.test(p)) return estrWidget(c, fam); if (/^line/.test(p)) return luWidget(c, fam); if (/^(bpm|ouvido)/.test(p)) return bpmWidget(c, fam); return null; }
 
+/* ===================== JARVIS NO MAC (08/12/2026) · Parameter jarvis =====================
+   Mostra se o Jarvis do Mac está online, o último pedido e os números que ele sabe.
+   Cada botão abre o app com #jv=acao:arg e o app manda o pedido pro Jarvis (mesmo canal do cartão "Jarvis no Mac").
+   Mesmo visual dos V11: traço branco + texto do iPhone, sem fundo próprio. */
+let JVW = null;
+const JVW_CACHE = "vp-jarvis.json";
+async function jvwLoad() {
+  try {
+    const L = await api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=5&fields=files(id,name)&q=" + encodeURIComponent("name='volta-aos-palcos-jarvis.json'"), TK);
+    const f = (L.files || [])[0]; if (!f) return readJ(FM.joinPath(DIR, JVW_CACHE));
+    const j = await api("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media", TK);
+    try { FM.writeString(FM.joinPath(DIR, JVW_CACHE), JSON.stringify({ on: j.on, feitos: j.feitos, resumo: j.resumo })); } catch (e) { }
+    return j;
+  } catch (e) { return readJ(FM.joinPath(DIR, JVW_CACHE)); }
+}
+const JVW_BT = [["musica:playpause", "play", "PLAY / PAUSA"], ["musica:next", "next", "PRÓXIMA"], ["modo_show", "disc", "MODO SHOW"], ["rekordbox", "wave", "rekordbox"], ["resumo", "sun", "RESUMO"], ["pedido", "chat", "PEDIR…"]];
+function jvwUrl(a) { return APP + "#jv=" + encodeURIComponent(a); }
+function jvwGlyph(n, z, a) {
+  const P = pen(z, z), c = wc(a == null ? 0.95 : a), lw = Math.max(1, z / 10), ctx = P.ctx, X = P.X;
+  const tri = (x1, y1, x2, y2, x3, y3) => { const p = new Path(); p.move(new Point(X(x1), X(y1))); p.addLine(new Point(X(x2), X(y2))); p.addLine(new Point(X(x3), X(y3))); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(c); ctx.fillPath(); };
+  if (n === "play") { tri(z * .12, z * .2, z * .12, z * .8, z * .5, z * .5); P.rrect(z * .6, z * .22, z * .1, z * .56, 0.5, c, true); P.rrect(z * .8, z * .22, z * .1, z * .56, 0.5, c, true); }
+  else if (n === "next") { tri(z * .1, z * .2, z * .1, z * .8, z * .5, z * .5); tri(z * .45, z * .2, z * .45, z * .8, z * .85, z * .5); P.rrect(z * .84, z * .2, z * .08, z * .6, 0.5, c, true); }
+  else if (n === "disc") { P.circ(z / 2, z / 2, z * .44, c, false, lw); P.circ(z / 2, z / 2, z * .26, c, false, lw * .7); P.circ(z / 2, z / 2, z * .07, c, true); }
+  else if (n === "wave") { [.25, .55, .9, .6, .35, .75, .45].forEach((h, i) => { const x = z * (.1 + i * .133); P.line(x, z * (.5 - h * .4), x, z * (.5 + h * .4), c, lw); }); }
+  else if (n === "sun") { P.circ(z / 2, z / 2, z * .2, c, false, lw); for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; P.line(z / 2 + Math.cos(an) * z * .32, z / 2 + Math.sin(an) * z * .32, z / 2 + Math.cos(an) * z * .45, z / 2 + Math.sin(an) * z * .45, c, lw * .8); } }
+  else if (n === "chat") { P.rrect(z * .08, z * .14, z * .84, z * .56, z * .16, c, false, lw); tri(z * .26, z * .66, z * .26, z * .9, z * .48, z * .68); [.32, .5, .68].forEach(x => P.circ(z * x, z * .42, z * .045, c, true)); }
+  else if (n === "mac") { P.rrect(z * .12, z * .16, z * .76, z * .5, z * .06, c, false, lw); P.line(z * .02, z * .78, z * .98, z * .78, c, lw * 1.2); }
+  return P.img();
+}
+function jvwSt(J) {
+  const on = !!(J && J.on), vivo = on && Date.now() - J.on < 2 * 60e3;
+  const F = Object.entries((J && J.feitos) || {}).map(([id, f]) => Object.assign({ id }, f)).filter(f => f && f.t).sort((a, b) => b.t - a.t);
+  const R = (J && J.resumo) || {};
+  return { on, vivo, st: !on ? "NÃO CONECTADO" : vivo ? "ONLINE" : "VISTO " + v11Ago(J.on), F, R, ult: F[0] || null };
+}
+function jvwFeito(f) { const t = String(f.txt || "feito").replace(/\s+/g, " "); return (f.ok === false ? "✕ " : "✓ ") + (t.length > 46 ? t.slice(0, 46) + "…" : t); }
+function jvwNums(R) { const p = []; if (R.gigs_feitas != null) p.push(R.gigs_feitas + " GIGS"); if (R.gigs_ano != null) p.push(R.gigs_ano + " NO ANO"); if (R.a_receber) p.push(brl(R.a_receber) + " A RECEBER"); return p.join(" · "); }
+function jvwDot(st, on, sz) { const P = pen(sz, sz); P.circ(sz / 2, sz / 2, sz / 2 - 0.5, on ? new Color("#3dff8f") : wc(0.35), true); return P.img(); }
+function jvwBtn(row, b, w, h, fs) {
+  const s = row.addStack(); s.size = new Size(w, h); s.cornerRadius = Math.min(12, h / 2.6); s.borderWidth = 1; s.borderColor = wc(0.32); s.url = jvwUrl(b[0]);
+  s.layoutVertically(); s.addSpacer(); const t1 = s.addStack(); t1.addSpacer(); v11Img(t1, jvwGlyph(b[1], fs + 5), fs + 5, fs + 5); t1.addSpacer(); s.addSpacer(3);
+  const t2 = s.addStack(); t2.addSpacer(); const l = T(t2, b[2], fs * .62, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; t2.addSpacer(); s.addSpacer(); return s;
+}
+function jvwHead(st, S, fs) { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; v11Img(h, jvwDot(S.st, S.vivo, 6), 6, 6); const t = T(h, "JARVIS NO MAC", fs, MU, "mono"); t.lineLimit = 1; return h; }
+function jarvisWidget(c, fam) {
+  const S = jvwSt(JVW), w = v11W0(); w.url = jvwUrl("pedido"); w.refreshAfterDate = new Date(Date.now() + 5 * 60e3);
+  if (fam === "accessoryInline") { w.addText("◉ Jarvis " + (S.vivo ? "online" : S.on ? "offline" : "não conectado") + (S.ult ? " · " + (S.ult.ok === false ? "✕ " : "✓ ") + v11Ago(S.ult.t).toLowerCase() : "")); return w; }
+  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const st = w.addStack(); st.addSpacer(); v11Img(st, bpmRing("J", 70, S.vivo ? "ONLINE" : "OFF", S.vivo), 70, 70); st.addSpacer(); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); v11Lbl(w, "◉ JARVIS · " + S.st, 8.5, WH); const a = T(w, S.ult ? jvwFeito(S.ult) : "Toque pra pedir algo ao Mac", 11, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; const n = jvwNums(S.R); if (n) { const x = T(w, n, 8, WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; } return w; }
+  const wh = famWH(fam), W = wh[0], H = wh[1];
+  if (fam === "small") {
+    w.setPadding(11, 12, 10, 12); jvwHead(w, S, 7); w.addSpacer();
+    const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; v11Img(r, jvwGlyph("mac", 22, 0.9), 22, 22); v11Big(r, S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—", 22);
+    w.addSpacer(4); const u = T(w, S.ult ? jvwFeito(S.ult) : S.on ? "Nenhum pedido ainda" : "Conecte no Mac: \"Jarvis, conecta o Volta aos Palcos\"", 10, WH, "b"); u.lineLimit = 3; u.minimumScaleFactor = 0.75;
+    if (S.ult) v11Lbl(w, v11Ago(S.ult.t), 7, MU);
+    w.addSpacer(); v11Lbl(w, "TOQUE PRA PEDIR ›", 7, MU2); return w;
+  }
+  if (fam === "medium") {
+    w.setPadding(12, 13, 12, 13); const top = w.addStack(); top.size = new Size(W - 26, H - 24);
+    const L = top.addStack(); L.layoutVertically(); L.size = new Size(Math.round((W - 26) * 0.44), H - 24);
+    jvwHead(L, S, 7); L.addSpacer(); v11Big(L, S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—", 24); v11Lbl(L, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 7, MU); L.addSpacer(6);
+    const u = T(L, S.ult ? jvwFeito(S.ult) : "Nenhum pedido ainda", 10, WH, "b"); u.lineLimit = 2; u.minimumScaleFactor = 0.75; L.addSpacer();
+    const n = jvwNums(S.R); if (n) { const x = T(L, n, 7, MU, "mono"); x.lineLimit = 2; x.minimumScaleFactor = 0.6; }
+    top.addSpacer(8);
+    const G = top.addStack(); G.layoutVertically(); G.spacing = 6; const bw = Math.floor(((W - 26) * 0.56 - 8 - 6) / 2), bh = Math.floor((H - 24 - 6) / 2);
+    [[JVW_BT[0], JVW_BT[1]], [JVW_BT[2], JVW_BT[5]]].forEach(par => { const r = G.addStack(); r.spacing = 6; par.forEach(b => jvwBtn(r, b, bw, bh, 12)); });
+    return w;
+  }
+  /* grande */
+  w.setPadding(14, 15, 14, 15); jvwHead(w, S, 8); w.addSpacer(6);
+  const r0 = w.addStack(); r0.bottomAlignContent(); r0.spacing = 8; v11Big(r0, S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—", 30); v11Lbl(r0, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 8, MU);
+  const n = jvwNums(S.R); if (n) { w.addSpacer(3); v11Lbl(w, n, 8, WH); }
+  w.addSpacer(12);
+  const bw = Math.floor((W - 30 - 12) / 3), bh = 58;
+  [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(6); const r = w.addStack(); r.spacing = 6; ix.forEach(i => jvwBtn(r, JVW_BT[i], bw, bh, 14)); });
+  w.addSpacer(14); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(4);
+  S.F.slice(0, 4).forEach(f => { const r = w.addStack(); r.setPadding(3, 0, 3, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
+  if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Jarvis, conecta o Volta aos Palcos.", 9, MU);
+  w.addSpacer(); return w;
+}
+
 function build(c, fam, stale, img) {
+  if (/^\s*jarvis/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) return jarvisWidget(c, fam);
   { const pv = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase(); if (isV11(pv)) { const vw = v11Widget(c, fam, pv); if (vw) return vw; } }
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
@@ -2146,6 +2228,7 @@ async function main() {
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
+  if (/^\s*jarvis/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { JVW = TK ? await jvwLoad() : readJ(FM.joinPath(DIR, JVW_CACHE)); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
     const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
     const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && jl) try { await getZoom(jl, jk + "C"); } catch (e) { } if (/voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { }

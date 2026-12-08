@@ -81,3 +81,12 @@ var _c16 = v6_cfg2; v6_cfg2 = function () { return _c16() + '<h2>Jarvis no Mac</
 document.addEventListener("visibilitychange", function () { if (document.visibilityState == "visible") jvRead(true); });
 setInterval(function () { if (document.visibilityState == "visible" && ($("jvc") || $("jvcfg") || Object.keys(JV.wait).length)) jvRead(); }, 20e3);
 setTimeout(function () { jvRead(true).then(function () { if (JV.st && !$("jvc")) try { render(); } catch (e) { } }); }, 2500);
+/* widget "jarvis" (Parameter jarvis): cada botão abre o app com #jv=acao:arg → manda o pedido pro Jarvis */
+function jvHash() {
+  var m = /^#jv=(.+)$/.exec(location.hash); if (!m) return;
+  var v = decodeURIComponent(m[1]), i = v.indexOf(":"), a = i < 0 ? v : v.slice(0, i), arg = i < 0 ? "" : v.slice(i + 1);
+  history.replaceState(null, "", location.pathname + location.search);
+  var ok = ["pedido", "musica", "modo_show", "rekordbox", "resumo", "print", "sexta", "jarvis"]; if (ok.indexOf(a) < 0) return;
+  setTimeout(function () { if (a == "pedido") jvAsk("pedido", "Pedir ao Jarvis…"); else jvSend(a, arg); }, 900);
+}
+window.addEventListener("hashchange", jvHash); setTimeout(jvHash, 800);
