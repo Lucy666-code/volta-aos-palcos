@@ -30,7 +30,7 @@ async function jvRead(force) {
   JV.busy = 1; JV.t = Date.now();
   try {
     await jvIds();
-    if (JV.fj) { var r = await dApi("https://www.googleapis.com/drive/v3/files/" + JV.fj + "?alt=media"); JV.st = await r.json(); try { localStorage.setItem("vp-jv", JSON.stringify({ on: JV.st.on })); } catch (e) { } }
+    if (JV.fj) { var r = await dApi("https://www.googleapis.com/drive/v3/files/" + JV.fj + "?alt=media"); JV.st = await r.json(); try { localStorage.setItem("vp-jv", JSON.stringify({ on: JV.st.on })); } catch (e) { } jvAvisoNovo(); }
     Object.keys(JV.wait).forEach(function (id) { var f = JV.st && JV.st.feitos && JV.st.feitos[id]; if (f && f.ok !== null && f.ok !== undefined) { toast(f.ok ? "Jarvis: " + jvTxt(f.txt) : "Jarvis não conseguiu: " + jvTxt(f.txt), f.ok ? "" : "err"); delete JV.wait[id]; } else if (Date.now() - JV.wait[id] > 90e3) { toast("O Jarvis não respondeu. O Mac está ligado?", "err"); delete JV.wait[id]; } });
   } catch (e) { }
   JV.busy = 0; jvPaint();
@@ -70,7 +70,7 @@ function jvCfgIn() {
   var L = jvLabel();
   return '<div class="row"><span class="jvo ' + L[1] + '"></span><div class="grow"><b>' + L[0] + "</b><div class=\"s\">" + (JV.st && JV.st.on ? "O Jarvis lê suas gigs, cachês, tarefas e viagens e conta no resumo da manhã." : "Ainda não conectado.") + "</div></div></div>" +
     '<div class="s" style="margin:8px 0 10px;line-height:1.5">Como ligar: 1) aqui em Ajustes › Google, sincronização e widget, toque em <b>Copiar código</b> (no app do PC). 2) No Mac, diga <b>"Jarvis, conecta o Volta aos Palcos"</b>. Pronto: ele passa a saber quantos shows você fez, próximas gigs e cachês, e você manda comandos daqui.</div>' +
-    '<div class="jvg jvg2">' + jvButtons() + "</div>" + jvStats();
+    '<div class="jvg jvg2">' + jvButtons() + "</div>" + jvStats() + jvPushRow() + jvAvisos();
 }
 /* Painel: cartão logo depois do assistente */
 var _pp16 = pPainel; pPainel = function () { var h = _pp16(), c = jvCard(); if (!c) return h; var i = h.indexOf('<div class="strip">'); return i < 0 ? c + h : h.slice(0, i) + c + h.slice(i); };
@@ -90,3 +90,45 @@ function jvHash() {
   setTimeout(function () { if (a == "pedido") jvAsk("pedido", "Pedir ao Jarvis…"); else jvSend(a, arg); }, 900);
 }
 window.addEventListener("hashchange", jvHash); setTimeout(jvHash, 800);
+
+/* ================= V16.2 · AVISOS DO JARVIS NO CELULAR (08/12/2026) =================
+   Notificação de verdade (Web Push) quando o Jarvis termina uma tarefa no Mac.
+   O app inscreve o celular e guarda o endereço em volta-aos-palcos-push.json (pasta privada do app no Drive).
+   O Mac manda o aviso direto pro serviço de push da Apple/Google com a chave dele (a privada fica só no Mac).
+   No iPhone só funciona com o app instalado na Tela de Início (iOS 16.4+). */
+var JV_PUSH = "volta-aos-palcos-push.json";
+var JV_VAPID = "BCHbt60w04dc4ttyFmYujDW_VpLJazhuyet5heARuInc-UHdQhsatdryKe_z9-xjjA79Jo_1egTc8qSpfkazXSY";
+function jvPushOk() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+function jvPushOn() { return jvPushOk() && Notification.permission == "granted" && lsg("vp-push") == "1"; }
+function jvB64(s) { s = (s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"); var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+function jvPushRow() {
+  if (!jvPushOk()) return '<div class="s" style="margin-top:12px;line-height:1.5"><b>Avisos no celular:</b> no iPhone, instale o app na Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá pra ligar.</div>';
+  var on = jvPushOn();
+  return '<div class="row" style="margin-top:12px"><div class="grow"><b>Avisos no celular</b><div class="s">' + (on ? "Ligado: o Jarvis te avisa aqui quando terminar uma tarefa." : Notification.permission == "denied" ? "Bloqueado nos ajustes do celular. Libere as notificações do app e toque de novo." : "Receba um aviso quando o Jarvis terminar uma tarefa no Mac.") + '</div></div><button class="btn' + (on ? " g" : "") + '" onclick="' + (on ? "jvPushTeste()" : "jvPushLigar()") + '">' + (on ? "Testar" : "Ligar") + "</button></div>";
+}
+async function jvPushLigar() {
+  if (!jvOk()) { toast("Conecte o Google aqui primeiro (Ajustes › Google)", "err"); return; }
+  try {
+    var p = await Notification.requestPermission(); if (p != "granted") { toast("Sem permissão de notificação", "err"); jvPaint(); return; }
+    var reg = await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: jvB64(JV_VAPID) });
+    var js = sub.toJSON(), ls = await (await dApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=5&fields=files(id)&q=" + encodeURIComponent("name='" + JV_PUSH + "'"))).json();
+    var fid = ls.files && ls.files[0] && ls.files[0].id, cur = { subs: [] };
+    if (fid) { try { cur = await (await dApi("https://www.googleapis.com/drive/v3/files/" + fid + "?alt=media")).json(); } catch (e) { } }
+    else fid = (await (await dApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: JV_PUSH, parents: ["appDataFolder"], mimeType: "application/json" }) })).json()).id;
+    var subs = (cur.subs || []).filter(function (x) { return x && x.endpoint != js.endpoint; }); subs.push(js);
+    await dApi("https://www.googleapis.com/upload/drive/v3/files/" + fid + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subs: subs.slice(-5), t: Date.now() }) });
+    try { localStorage.setItem("vp-push", "1"); } catch (e) { }
+    toast("Avisos ligados. O Jarvis vai te chamar aqui.");
+  } catch (e) { toast("Não consegui ligar os avisos: " + String(e && e.message || e).slice(0, 60), "err"); }
+  jvPaint();
+}
+async function jvPushTeste() { try { var reg = await navigator.serviceWorker.ready; reg.showNotification("Jarvis", { body: "Teste: é assim que o aviso chega.", icon: "icon-192.png", badge: "icon-192.png" }); } catch (e) { toast("Notificação bloqueada no celular", "err"); } }
+function jvAvisos() {
+  var a = (JV.st && JV.st.avisos || []).slice(-4).reverse(); if (!a.length) return "";
+  return '<div class="s" style="margin-top:12px"><b>Últimos avisos do Jarvis</b></div>' + a.map(function (x) { return '<div class="s" style="margin-top:6px;line-height:1.45"><span class="mono">' + jvAgo(x.t) + "</span> · <b>" + esc(x.titulo || "Jarvis") + "</b> · " + esc(x.texto || "") + "</div>"; }).join("");
+}
+function jvAvisoNovo() {
+  var a = JV.st && JV.st.avisos; if (!a || !a.length) return; var u = a[a.length - 1], vis = +(lsg("vp-aviso") || 0);
+  if (u.t > vis) { try { localStorage.setItem("vp-aviso", String(u.t)); } catch (e) { } if (vis && !jvPushOn()) toast("Jarvis: " + jvTxt((u.titulo ? u.titulo + " · " : "") + u.texto)); }
+}
