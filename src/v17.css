@@ -1,0 +1,46 @@
+/* V17 · Jarvis no Mac 2.0 */
+.jvc .jvh{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jvc.min{padding:10px 12px}
+.jvc.min .jvh{margin-bottom:0}
+.jvmn svg{transition:transform .25s}
+.jvmn svg{transform:rotate(-90deg)}
+.jvmn.up svg{transform:rotate(90deg)}
+.jvh .jvx+.jvx{margin-left:-4px}
+.jvbd{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:rgba(255,255,255,.1);color:var(--ok,#fff);vertical-align:2px;animation:jvp2 1.6s ease-in-out infinite}
+@keyframes jvp2{50%{opacity:.55}}
+.jvq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.jvbig{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:inherit;font:inherit;cursor:pointer;min-height:58px;transition:transform .12s}
+.jvbig:active{transform:scale(.97)}
+.jvbig svg{width:22px;height:22px;flex:0 0 auto}
+.jvbig b{display:block;font-size:13.5px}
+.jvbig i{display:block;font-style:normal;font-size:11px;color:var(--mu,#9a9aa2);margin-top:2px}
+.jvtk{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.jvt{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);cursor:pointer}
+.jvt b{font-size:12.5px;font-weight:600;display:block;line-height:1.3}
+.jvt .s{font-size:11px;color:var(--mu,#9a9aa2);margin-top:2px}
+.jvts{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:#8a8a91}
+.jvt.r .jvts{background:transparent;border:2px solid var(--ok,#3dff8f);border-right-color:transparent;width:12px;height:12px;animation:jvspin .9s linear infinite}
+.jvt.ok .jvts{background:var(--ok,#3dff8f)}
+.jvt.er .jvts{background:#ff6b6b}
+@keyframes jvspin{to{transform:rotate(360deg)}}
+.jvcan{background:none;border:1px solid rgba(255,107,107,.45);color:#ff8b8b;border-radius:10px;padding:6px 10px;font:inherit;font-size:11.5px;cursor:pointer}
+.jvchips,.jvrl{display:flex;flex-wrap:wrap;gap:6px}
+.jvchip{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.jvchip svg{width:15px;height:15px}
+.jvchip.on{background:#fff;color:#000;border-color:#fff}
+.jvrow{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:12px;margin-bottom:6px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.jvrow .s{font-size:11.5px;color:var(--mu,#9a9aa2)}
+/* teleprompter */
+#tp{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;overflow:hidden}
+#tp .tpt{position:absolute;inset:0;overflow:hidden;padding:30vh 7vw 0}
+#tp .tpin{font-weight:600;line-height:1.38;will-change:transform;max-width:900px;margin:0 auto}
+#tp .tpin p{margin:0 0 .9em}
+#tp .tpin i{display:block;font-style:normal;font-size:.36em;letter-spacing:.14em;color:#8a8a91;margin-bottom:.25em;font-family:"SF Mono",Menlo,monospace}
+#tp .tpend{color:#55555c;text-align:center;font-size:.5em;letter-spacing:.3em;text-transform:uppercase;padding-bottom:60vh}
+#tp .tpline{position:absolute;left:0;right:0;top:30vh;height:2px;background:linear-gradient(90deg,transparent,rgba(61,255,143,.55),transparent);pointer-events:none}
+#tp .tpbar{z-index:2;position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px;border-radius:99px;background:rgba(30,30,34,.88);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#tp .tpbar button{min-width:40px;height:40px;border-radius:99px;border:0;background:rgba(255,255,255,.08);color:#fff;font:600 14px -apple-system,system-ui,sans-serif;display:grid;place-items:center;cursor:pointer}
+#tp .tpfade{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(transparent,#000 70%);pointer-events:none}
+#tp .tpbar .tpgo{background:#fff;color:#000;width:52px;height:52px;font-size:17px}
+#tp .tpbar .tpgo.on{background:var(--ok,#3dff8f)}
+#tp #tpsp{min-width:18px;text-align:center;font:600 13px "SF Mono",Menlo,monospace;color:#9a9aa2}
