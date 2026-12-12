@@ -3498,6 +3498,8 @@ async function v9target() { var now = lt(new Date()).slice(0, 16), b = null; all
   if (!cy) return null; try { pl = await v7place(); } catch (e) { } var g = pl ? { la: pl.la, lo: pl.lo } : { la: cy.la, lo: cy.lo };
   var tr = (S.trips || []).filter(function (t) { var bb = look(nz(t.to || "")); return t.at && !t.done && bb && bb.n == cy.n && t.at.slice(0, 16) >= lt(new Date(Date.now() - 3 * 864e5)).slice(0, 16); }).sort(function (a, c) { return a.at < c.at ? -1 : 1; })[0], A = tr ? look(nz(tr.from || "")) : null;
   var gs = []; allEv().forEach(function (e) { if (isGig(e) && e.at >= now) { var c2 = geoOf(e); if (c2) gs.push(c2); } });
+  /* 12/12: a "próxima volta aos palcos" dos Ajustes também é gig (o continente contava 1 com 2 gigs) */
+  if (S.cfg.gig && S.cfg.gig.slice(0, 16) >= now && !allEv().some(function (e) { return isGig(e) && e.at.slice(0, 10) == S.cfg.gig.slice(0, 10); })) { var c3 = look(nz(S.cfg.place)); if (c3) gs.push(c3); }
   return { g: g, cy: cy, at: at, t: String(tt).replace(/\bgig\b/ig, "").trim(), A: A, gs: gs, st: await v9state(cy) }; }
 function v9cont(g) { var la = g.la, lo = g.lo; return lo < -30 ? (la > 13 ? "AMÉRICA DO NORTE" : "AMÉRICA DO SUL") : lo < 60 ? (la > 35 ? "EUROPA" : "ÁFRICA") : la < -10 ? "OCEANIA" : "ÁSIA"; }
 function v9texts(T) { var st = T.st || {}, co = (st.co || T.cy.co || "").toUpperCase(), sn = (st.st || "").toUpperCase(), kmA = T.A ? v8gd(T.A, T.g) * 111.2 : 0, inC = T.gs.filter(function (q) { return v8gd(q, T.g) < 30; }).length;
