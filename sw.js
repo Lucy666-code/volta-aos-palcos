@@ -1,4 +1,4 @@
-var V="vp-v113",IMG="vp-img-1",F=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"],FI=["cdj-sheet0.jpg","cdj-sheet1.jpg","cdj-exploded.jpg"];
+var V="vp-v114",IMG="vp-img-1",F=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"],FI=["cdj-sheet0.jpg","cdj-sheet1.jpg","cdj-exploded.jpg"];
 /* imagens grandes da CDJ ficam num cache fixo (IMG): não são baixadas de novo a cada versão nova do app. Se trocar alguma imagem, suba IMG pra vp-img-2 */
 self.addEventListener("install",function(e){e.waitUntil(Promise.all([
  caches.open(V).then(function(c){return c.addAll(F.map(function(u){return new Request(u,{cache:"reload"})}))}),
@@ -24,4 +24,5 @@ self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;var
 self.addEventListener("push",function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}
  e.waitUntil(self.registration.showNotification(d.title||"Jarvis",{body:d.body||"Tarefa concluída no Mac.",icon:"icon-192.png",badge:"icon-192.png",tag:"jarvis-"+Date.now(),data:{url:d.url||"./"}}))});
 self.addEventListener("notificationclick",function(e){e.notification.close();var u=(e.notification.data&&e.notification.data.url)||"./";
- e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(function(cs){for(var i=0;i<cs.length;i++){if("focus"in cs[i])return cs[i].focus()}return self.clients.openWindow(u)}))});
+ e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(function(cs){for(var i=0;i<cs.length;i++){if("focus"in cs[i]){var c=cs[i];try{c.postMessage({abrir:u})}catch(x){}return c.focus()}}return self.clients.openWindow(u)}))});
+/* 12/12: com o app aberto, o aviso também leva pro lugar certo (ex.: #gig=ID abre a gig que o Jarvis cadastrou) */
