@@ -1,2 +1,10 @@
 .jvc canvas.jvo{width:68px;height:68px;border-radius:50%;background:none!important;box-shadow:none!important;animation:none!important;flex:0 0 auto;margin:-10px 6px -10px -8px}
 .jvc.min canvas.jvo{width:40px;height:40px;margin:-6px 3px -6px -4px}
+.jvfala{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:13px 14px;border-radius:16px;border:1px solid rgba(65,227,255,.45);background:linear-gradient(135deg,rgba(65,227,255,.16),rgba(65,227,255,.04));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.jvfala svg{width:24px;height:24px;flex:0 0 auto;color:#41e3ff;stroke:#41e3ff}
+.jvfala b{display:block;font-size:15px}.jvfala i{display:block;font-style:normal;font-size:12px;opacity:.6}
+.jvz{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
+#jvzc{width:180px;height:180px}
+.jvzt{font-size:14px;opacity:.8;min-height:20px;text-align:center}
+.jvzb{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.jvzb svg{width:18px;height:18px}.jvzb.rec{border-color:rgba(90,255,190,.6);background:rgba(90,255,190,.12)}

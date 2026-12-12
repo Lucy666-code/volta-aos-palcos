@@ -1474,6 +1474,7 @@ function jvwGlyph(n, z, a) {
   else if (n === "wave") { [.25, .55, .9, .6, .35, .75, .45].forEach((h, i) => { const x = z * (.1 + i * .133); P.line(x, z * (.5 - h * .4), x, z * (.5 + h * .4), c, lw); }); }
   else if (n === "sun") { P.circ(z / 2, z / 2, z * .2, c, false, lw); for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; P.line(z / 2 + Math.cos(an) * z * .32, z / 2 + Math.sin(an) * z * .32, z / 2 + Math.cos(an) * z * .45, z / 2 + Math.sin(an) * z * .45, c, lw * .8); } }
   else if (n === "chat") { P.rrect(z * .08, z * .14, z * .84, z * .56, z * .16, c, false, lw); tri(z * .26, z * .66, z * .26, z * .9, z * .48, z * .68); [.32, .5, .68].forEach(x => P.circ(z * x, z * .42, z * .045, c, true)); }
+  else if (n === "mic") { P.rrect(z * .36, z * .06, z * .28, z * .52, z * .14, c, false, lw); const p = new Path(); p.move(new Point(X(z * .2), X(z * .42))); p.addCurve(new Point(X(z * .8), X(z * .42)), new Point(X(z * .2), X(z * .86)), new Point(X(z * .8), X(z * .86))); ctx.addPath(p); ctx.setStrokeColor(c); ctx.setLineWidth(X(lw)); ctx.strokePath(); P.line(z * .5, z * .72, z * .5, z * .92, c, lw); P.line(z * .34, z * .94, z * .66, z * .94, c, lw); }
   else if (n === "mac") { P.rrect(z * .12, z * .16, z * .76, z * .5, z * .06, c, false, lw); P.line(z * .02, z * .78, z * .98, z * .78, c, lw * 1.2); }
   return P.img();
 }
@@ -1516,32 +1517,38 @@ function jvwOrb(sz, S, lock) {
 function jvwFeito(f) { const t = String(f.txt || "feito").replace(/\s+/g, " "); return (f.ok === false ? "✕ " : "✓ ") + (t.length > 46 ? t.slice(0, 46) + "…" : t); }
 function jvwNums(R) { const p = []; if (R.gigs_feitas != null) p.push(R.gigs_feitas + " GIGS"); if (R.gigs_ano != null) p.push(R.gigs_ano + " NO ANO"); if (R.a_receber) p.push(brl(R.a_receber) + " A RECEBER"); return p.join(" · "); }
 function jvwDot(st, on, sz) { const P = pen(sz, sz); P.circ(sz / 2, sz / 2, sz / 2 - 0.5, on ? new Color("#3dff8f") : wc(0.35), true); return P.img(); }
+const JVW_CY = new Color("#41e3ff");
 function jvwBtn(row, b, w, h, fs) {
-  const s = row.addStack(); s.size = new Size(w, h); s.cornerRadius = Math.min(12, h / 2.6); s.borderWidth = 1; s.borderColor = wc(0.32); s.url = jvwUrl(b[0]);
+  const s = row.addStack(); s.size = new Size(w, h); s.cornerRadius = Math.min(16, h / 2.4); s.borderWidth = 0.8; s.borderColor = wc(0.18); s.backgroundColor = wc(0.07); s.url = jvwUrl(b[0]);
   s.layoutVertically(); s.addSpacer(); const t1 = s.addStack(); t1.addSpacer(); v11Img(t1, jvwGlyph(b[1], fs + 5), fs + 5, fs + 5); t1.addSpacer(); s.addSpacer(3);
   const t2 = s.addStack(); t2.addSpacer(); const l = T(t2, b[2], fs * .62, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; t2.addSpacer(); s.addSpacer(); return s;
 }
 function jvwHead(st, S, fs) { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; v11Img(h, jvwDot(S.st, S.vivo, 6), 6, 6); const t = T(h, "JARVIS NO MAC", fs, MU, "mono"); t.lineLimit = 1; return h; }
-function jvwMini(row, b, z) {   /* botão redondo só com ícone (cabe ao lado da esfera) */
-  const s = row.addStack(); s.size = new Size(z, z); s.cornerRadius = z / 2; s.borderWidth = 1; s.borderColor = wc(0.32); s.url = jvwUrl(b[0]); s.centerAlignContent();
-  s.addSpacer(); const g = Math.round(z * 0.42); v11Img(s, jvwGlyph(b[1], g), g, g); s.addSpacer(); return s;
+function jvwMini(row, b, z) {   /* botão redondo só com ícone, vidro suave */
+  const s = row.addStack(); s.size = new Size(z, z); s.cornerRadius = z / 2; s.borderWidth = 0.8; s.borderColor = wc(0.18); s.backgroundColor = wc(0.08); s.url = jvwUrl(b[0]); s.centerAlignContent();
+  s.addSpacer(); const g = Math.round(z * 0.44); v11Img(s, jvwGlyph(b[1], g), g, g); s.addSpacer(); return s;
+}
+/* botão principal: FALAR (abre o app já gravando; o Jarvis do Mac executa) */
+function jvwFala(row, w, h, fs, txt) {
+  const s = row.addStack(); s.size = new Size(w, h); s.cornerRadius = h / 2; s.borderWidth = 1; s.borderColor = new Color("#41e3ff", 0.55); s.backgroundColor = new Color("#41e3ff", 0.16); s.url = jvwUrl("voz"); s.centerAlignContent();
+  s.addSpacer(); const g = Math.round(h * 0.5); v11Img(s, jvwGlyph("mic", g), g, g); s.addSpacer(6); const l = T(s, txt || "FALAR", fs, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; s.addSpacer(); return s;
 }
 function jvwStatus(S) { return S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—"; }
 function jarvisWidget(c, fam) {
-  const S = jvwSt(JVW), w = v11W0(); w.url = jvwUrl("pedido"); w.refreshAfterDate = new Date(Date.now() + 5 * 60e3);
+  const S = jvwSt(JVW), w = v11W0(); w.url = jvwUrl("voz"); w.refreshAfterDate = new Date(Date.now() + 5 * 60e3);   /* tocar no widget = falar com o Jarvis */
   if (fam === "accessoryInline") { w.addText("◉ Jarvis " + (S.vivo ? "online" : S.on ? "offline" : "não conectado") + (S.ult ? " · " + (S.ult.ok === false ? "✕ " : "✓ ") + v11Ago(S.ult.t).toLowerCase() : "")); return w; }
   if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const st = w.addStack(); st.addSpacer(); v11Img(st, jvwOrb(72, S, true), 72, 72); st.addSpacer(); return w; }
   if (fam === "accessoryRectangular") {
     w.setPadding(2, 2, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; v11Img(r, jvwOrb(54, S, true), 54, 54);
     const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "JARVIS · " + S.st, 8.5, WH);
-    const a = T(L, S.ult ? jvwFeito(S.ult) : "Toque pra pedir algo ao Mac", 11, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; return w;
+    const a = T(L, S.ult ? jvwFeito(S.ult) : "Toque pra falar com o Mac", 11, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; return w;
   }
   const wh = famWH(fam), W = wh[0], H = wh[1];
   if (fam === "small") {
     w.setPadding(9, 10, 9, 10); jvwHead(w, S, 7); w.addSpacer(2);
     const D = H - 66, o = w.addStack(); o.addSpacer(); v11Img(o, jvwOrb(D, S), D, D); o.addSpacer();
     w.addSpacer(2); const r = w.addStack(); r.addSpacer(); v11Big(r, jvwStatus(S), 15); r.addSpacer();
-    const u = w.addStack(); u.addSpacer(); const x = T(u, S.ult ? (S.ult.ok === false ? "✕ " : "✓ ") + "último pedido " + v11Ago(S.ult.t).toLowerCase() : S.on ? "toque pra pedir" : "conecte no Mac", 8.5, MU, "b"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; u.addSpacer();
+    const u = w.addStack(); u.addSpacer(); const x = T(u, S.on ? "toque pra falar" : "conecte no Mac", 8.5, MU, "b"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; u.addSpacer();
     return w;
   }
   if (fam === "medium") {
@@ -1550,20 +1557,21 @@ function jarvisWidget(c, fam) {
     const L = row.addStack(); L.layoutVertically(); L.size = new Size(W - 26 - D - 10, H - 20);
     jvwHead(L, S, 7); L.addSpacer(); v11Big(L, jvwStatus(S), 24); v11Lbl(L, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 7, MU); L.addSpacer(4);
     const u = T(L, S.ult ? jvwFeito(S.ult) : "Nenhum pedido ainda", 10, WH, "b"); u.lineLimit = 2; u.minimumScaleFactor = 0.7; L.addSpacer();
-    const bt = L.addStack(); bt.spacing = 7; [0, 1, 2, 5].forEach(i => jvwMini(bt, JVW_BT[i], 30));
+    const bt = L.addStack(); bt.spacing = 6; bt.centerAlignContent(); const lw_ = W - 26 - D - 10; jvwFala(bt, Math.max(72, lw_ - 2 * 30 - 2 * 6 - 4), 30, 9.5); [0, 1].forEach(i => jvwMini(bt, JVW_BT[i], 30));
     return w;
   }
   /* grande */
   w.setPadding(14, 15, 14, 15);
-  const top = w.addStack(); top.centerAlignContent(); const D = 150; v11Img(top, jvwOrb(D, S), D, D); top.addSpacer(10);
+  const top = w.addStack(); top.centerAlignContent(); const D = 118; v11Img(top, jvwOrb(D, S), D, D); top.addSpacer(10);
   const L = top.addStack(); L.layoutVertically(); jvwHead(L, S, 8); L.addSpacer(6); v11Big(L, jvwStatus(S), 30); v11Lbl(L, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 8, MU);
   const n = jvwNums(S.R); if (n) { L.addSpacer(6); const x = T(L, n, 8, WH, "mono"); x.lineLimit = 3; x.minimumScaleFactor = 0.7; }
   top.addSpacer();
   w.addSpacer(10);
-  const bw = Math.floor((W - 30 - 12) / 3), bh = 50;
+  { const r = w.addStack(); jvwFala(r, W - 30, 40, 12, "FALAR COM O JARVIS"); } w.addSpacer(7);
+  const bw = Math.floor((W - 30 - 12) / 3), bh = 44;
   [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(6); const r = w.addStack(); r.spacing = 6; ix.forEach(i => jvwBtn(r, JVW_BT[i], bw, bh, 13)); });
-  w.addSpacer(10); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(3);
-  S.F.slice(0, 3).forEach(f => { const r = w.addStack(); r.setPadding(2, 0, 2, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
+  w.addSpacer(8); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(2);
+  S.F.slice(0, 2).forEach(f => { const r = w.addStack(); r.setPadding(2, 0, 2, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
   if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Jarvis, conecta o Volta aos Palcos.", 9, MU);
   w.addSpacer(); return w;
 }
