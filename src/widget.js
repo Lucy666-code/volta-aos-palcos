@@ -1483,6 +1483,36 @@ function jvwSt(J) {
   const R = (J && J.resumo) || {};
   return { on, vivo, st: !on ? "NÃO CONECTADO" : vivo ? "ONLINE" : "VISTO " + v11Ago(J.on), F, R, ult: F[0] || null };
 }
+/* ESFERA DO JARVIS (12/12, pedido do Nickolas): a mesma bola de pontinhos do Jarvis do Mac (pontos em espiral de Fibonacci,
+   girando, mais claros na frente). Cada atualização do widget mostra a esfera num giro diferente e com outras bolinhas acendendo.
+   lock = Tela Bloqueada: só pontos brancos, sem brilho/fundo (o iPhone pinta e qualquer véu vira leitoso). */
+function jvwRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function jvwOrb(sz, S, lock) {
+  const P = pen(sz, sz, lock ? 1 : 1.5), ctx = P.ctx, X = P.X, H = sz / 2, R = H * 0.86, N = sz >= 110 ? 900 : sz >= 70 ? 620 : 380;
+  const vivo = S && S.vivo, on = S && S.on, C = lock ? [255, 255, 255] : vivo ? [65, 227, 255] : on ? [150, 190, 205] : [150, 150, 160];
+  const col = a => new Color("#" + C.map(v => (v | 0).toString(16).padStart(2, "0")).join(""), Math.max(0, Math.min(1, a)));
+  const min = Math.floor(Date.now() / 6e4), rot = min * 0.37, tilt = -0.36, cR = Math.cos(rot), sR = Math.sin(rot), cT = Math.cos(tilt), sT = Math.sin(tilt), cam = 3.2;
+  const rnd = jvwRng(min * 7919 + 13), gold = Math.PI * (3 - Math.sqrt(5)), dim = lock ? 1 : vivo ? 1 : 0.6;
+  /* brilho de fundo bem suave (só na Tela de Início) */
+  if (!lock) for (let k = 7; k >= 1; k--) P.circ(H, H, R * (0.55 + k * 0.08), col((vivo ? 0.022 : 0.012)), true);
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), th = gold * i, x = Math.cos(th) * rr, z = Math.sin(th) * rr;
+    const x1 = x * cR - z * sR, z1 = x * sR + z * cR, y2 = y * cT - z1 * sT, z2 = y * sT + z1 * cT, pr = cam / (cam - z2), d = (z2 + 1) / 2;
+    pts.push([H + x1 * R * pr / 1.18, H + y2 * R * pr / 1.18, d, rnd()]);
+  }
+  pts.sort((a, b) => a[2] - b[2]);   /* de trás pra frente */
+  const k = sz / 100;
+  pts.forEach(p => {
+    const d = p[2], spark = p[3] > (vivo ? 0.972 : 0.99);
+    let r = (0.16 + d * 0.5) * k * (lock ? 1.5 : 1), a = (lock ? 0.25 + d * 0.75 : 0.14 + d * 0.7) * dim;
+    if (spark && d > 0.35) { r *= 1.7; a = Math.min(1, a * 1.5 + 0.3); if (!lock) P.circ(p[0], p[1], r * 2.6, col(a * 0.12), true); }   /* bolinhas acendendo */
+    P.circ(p[0], p[1], Math.max(lock ? 0.4 : 0.22, r), col(a), true);
+  });
+  /* algumas bolinhas soltas aparecendo em volta (como quando ele acorda) */
+  if (vivo || lock) for (let i = 0; i < Math.round(N / 45); i++) { const an = rnd() * Math.PI * 2, rr = R * (1.02 + rnd() * 0.12); P.circ(H + Math.cos(an) * rr, H + Math.sin(an) * rr, (0.2 + rnd() * 0.3) * k * (lock ? 1.5 : 1), col(0.15 + rnd() * 0.45), true); }
+  return P.img();
+}
 function jvwFeito(f) { const t = String(f.txt || "feito").replace(/\s+/g, " "); return (f.ok === false ? "✕ " : "✓ ") + (t.length > 46 ? t.slice(0, 46) + "…" : t); }
 function jvwNums(R) { const p = []; if (R.gigs_feitas != null) p.push(R.gigs_feitas + " GIGS"); if (R.gigs_ano != null) p.push(R.gigs_ano + " NO ANO"); if (R.a_receber) p.push(brl(R.a_receber) + " A RECEBER"); return p.join(" · "); }
 function jvwDot(st, on, sz) { const P = pen(sz, sz); P.circ(sz / 2, sz / 2, sz / 2 - 0.5, on ? new Color("#3dff8f") : wc(0.35), true); return P.img(); }
@@ -1492,39 +1522,48 @@ function jvwBtn(row, b, w, h, fs) {
   const t2 = s.addStack(); t2.addSpacer(); const l = T(t2, b[2], fs * .62, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; t2.addSpacer(); s.addSpacer(); return s;
 }
 function jvwHead(st, S, fs) { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; v11Img(h, jvwDot(S.st, S.vivo, 6), 6, 6); const t = T(h, "JARVIS NO MAC", fs, MU, "mono"); t.lineLimit = 1; return h; }
+function jvwMini(row, b, z) {   /* botão redondo só com ícone (cabe ao lado da esfera) */
+  const s = row.addStack(); s.size = new Size(z, z); s.cornerRadius = z / 2; s.borderWidth = 1; s.borderColor = wc(0.32); s.url = jvwUrl(b[0]); s.centerAlignContent();
+  s.addSpacer(); const g = Math.round(z * 0.42); v11Img(s, jvwGlyph(b[1], g), g, g); s.addSpacer(); return s;
+}
+function jvwStatus(S) { return S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—"; }
 function jarvisWidget(c, fam) {
   const S = jvwSt(JVW), w = v11W0(); w.url = jvwUrl("pedido"); w.refreshAfterDate = new Date(Date.now() + 5 * 60e3);
   if (fam === "accessoryInline") { w.addText("◉ Jarvis " + (S.vivo ? "online" : S.on ? "offline" : "não conectado") + (S.ult ? " · " + (S.ult.ok === false ? "✕ " : "✓ ") + v11Ago(S.ult.t).toLowerCase() : "")); return w; }
-  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const st = w.addStack(); st.addSpacer(); v11Img(st, bpmRing("J", 70, S.vivo ? "ONLINE" : "OFF", S.vivo), 70, 70); st.addSpacer(); return w; }
-  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); v11Lbl(w, "◉ JARVIS · " + S.st, 8.5, WH); const a = T(w, S.ult ? jvwFeito(S.ult) : "Toque pra pedir algo ao Mac", 11, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; const n = jvwNums(S.R); if (n) { const x = T(w, n, 8, WH, "mono"); x.lineLimit = 1; x.minimumScaleFactor = 0.6; } return w; }
+  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const st = w.addStack(); st.addSpacer(); v11Img(st, jvwOrb(72, S, true), 72, 72); st.addSpacer(); return w; }
+  if (fam === "accessoryRectangular") {
+    w.setPadding(2, 2, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; v11Img(r, jvwOrb(54, S, true), 54, 54);
+    const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "JARVIS · " + S.st, 8.5, WH);
+    const a = T(L, S.ult ? jvwFeito(S.ult) : "Toque pra pedir algo ao Mac", 11, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; return w;
+  }
   const wh = famWH(fam), W = wh[0], H = wh[1];
   if (fam === "small") {
-    w.setPadding(11, 12, 10, 12); jvwHead(w, S, 7); w.addSpacer();
-    const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; v11Img(r, jvwGlyph("mac", 22, 0.9), 22, 22); v11Big(r, S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—", 22);
-    w.addSpacer(4); const u = T(w, S.ult ? jvwFeito(S.ult) : S.on ? "Nenhum pedido ainda" : "Conecte no Mac: \"Jarvis, conecta o Volta aos Palcos\"", 10, WH, "b"); u.lineLimit = 3; u.minimumScaleFactor = 0.75;
-    if (S.ult) v11Lbl(w, v11Ago(S.ult.t), 7, MU);
-    w.addSpacer(); v11Lbl(w, "TOQUE PRA PEDIR ›", 7, MU2); return w;
+    w.setPadding(9, 10, 9, 10); jvwHead(w, S, 7); w.addSpacer(2);
+    const D = H - 66, o = w.addStack(); o.addSpacer(); v11Img(o, jvwOrb(D, S), D, D); o.addSpacer();
+    w.addSpacer(2); const r = w.addStack(); r.addSpacer(); v11Big(r, jvwStatus(S), 15); r.addSpacer();
+    const u = w.addStack(); u.addSpacer(); const x = T(u, S.ult ? (S.ult.ok === false ? "✕ " : "✓ ") + "último pedido " + v11Ago(S.ult.t).toLowerCase() : S.on ? "toque pra pedir" : "conecte no Mac", 8.5, MU, "b"); x.lineLimit = 1; x.minimumScaleFactor = 0.7; u.addSpacer();
+    return w;
   }
   if (fam === "medium") {
-    w.setPadding(12, 13, 12, 13); const top = w.addStack(); top.size = new Size(W - 26, H - 24);
-    const L = top.addStack(); L.layoutVertically(); L.size = new Size(Math.round((W - 26) * 0.44), H - 24);
-    jvwHead(L, S, 7); L.addSpacer(); v11Big(L, S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—", 24); v11Lbl(L, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 7, MU); L.addSpacer(6);
-    const u = T(L, S.ult ? jvwFeito(S.ult) : "Nenhum pedido ainda", 10, WH, "b"); u.lineLimit = 2; u.minimumScaleFactor = 0.75; L.addSpacer();
-    const n = jvwNums(S.R); if (n) { const x = T(L, n, 7, MU, "mono"); x.lineLimit = 2; x.minimumScaleFactor = 0.6; }
-    top.addSpacer(8);
-    const G = top.addStack(); G.layoutVertically(); G.spacing = 6; const bw = Math.floor(((W - 26) * 0.56 - 8 - 6) / 2), bh = Math.floor((H - 24 - 6) / 2);
-    [[JVW_BT[0], JVW_BT[1]], [JVW_BT[2], JVW_BT[5]]].forEach(par => { const r = G.addStack(); r.spacing = 6; par.forEach(b => jvwBtn(r, b, bw, bh, 12)); });
+    w.setPadding(10, 12, 10, 14); const row = w.addStack(); row.centerAlignContent();
+    const D = H - 18; v11Img(row, jvwOrb(D, S), D, D); row.addSpacer(10);
+    const L = row.addStack(); L.layoutVertically(); L.size = new Size(W - 26 - D - 10, H - 20);
+    jvwHead(L, S, 7); L.addSpacer(); v11Big(L, jvwStatus(S), 24); v11Lbl(L, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 7, MU); L.addSpacer(4);
+    const u = T(L, S.ult ? jvwFeito(S.ult) : "Nenhum pedido ainda", 10, WH, "b"); u.lineLimit = 2; u.minimumScaleFactor = 0.7; L.addSpacer();
+    const bt = L.addStack(); bt.spacing = 7; [0, 1, 2, 5].forEach(i => jvwMini(bt, JVW_BT[i], 30));
     return w;
   }
   /* grande */
-  w.setPadding(14, 15, 14, 15); jvwHead(w, S, 8); w.addSpacer(6);
-  const r0 = w.addStack(); r0.bottomAlignContent(); r0.spacing = 8; v11Big(r0, S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—", 30); v11Lbl(r0, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 8, MU);
-  const n = jvwNums(S.R); if (n) { w.addSpacer(3); v11Lbl(w, n, 8, WH); }
-  w.addSpacer(12);
-  const bw = Math.floor((W - 30 - 12) / 3), bh = 58;
-  [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(6); const r = w.addStack(); r.spacing = 6; ix.forEach(i => jvwBtn(r, JVW_BT[i], bw, bh, 14)); });
-  w.addSpacer(14); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(4);
-  S.F.slice(0, 4).forEach(f => { const r = w.addStack(); r.setPadding(3, 0, 3, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
+  w.setPadding(14, 15, 14, 15);
+  const top = w.addStack(); top.centerAlignContent(); const D = 150; v11Img(top, jvwOrb(D, S), D, D); top.addSpacer(10);
+  const L = top.addStack(); L.layoutVertically(); jvwHead(L, S, 8); L.addSpacer(6); v11Big(L, jvwStatus(S), 30); v11Lbl(L, S.vivo ? "O MAC ESTÁ OUVINDO" : S.st, 8, MU);
+  const n = jvwNums(S.R); if (n) { L.addSpacer(6); const x = T(L, n, 8, WH, "mono"); x.lineLimit = 3; x.minimumScaleFactor = 0.7; }
+  top.addSpacer();
+  w.addSpacer(10);
+  const bw = Math.floor((W - 30 - 12) / 3), bh = 50;
+  [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(6); const r = w.addStack(); r.spacing = 6; ix.forEach(i => jvwBtn(r, JVW_BT[i], bw, bh, 13)); });
+  w.addSpacer(10); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(3);
+  S.F.slice(0, 3).forEach(f => { const r = w.addStack(); r.setPadding(2, 0, 2, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
   if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Jarvis, conecta o Volta aos Palcos.", 9, MU);
   w.addSpacer(); return w;
 }
