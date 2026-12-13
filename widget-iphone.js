@@ -3,7 +3,7 @@
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
 // 1ª vez: rode este script dentro do Scriptable e cole o código do app (Ajustes › Widget do iPhone › Copiar código).
-// Versão 2026-12-12 17:28
+// Versão 2026-12-12 23:13
 
 const APP = "https://lucy666-code.github.io/volta-aos-palcos/";
 const WORKER = "https://volta-aos-palcos-login.whosazzura666.workers.dev";
@@ -1475,6 +1475,10 @@ function jvwGlyph(n, z, a) {
   else if (n === "sun") { P.circ(z / 2, z / 2, z * .2, c, false, lw); for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; P.line(z / 2 + Math.cos(an) * z * .32, z / 2 + Math.sin(an) * z * .32, z / 2 + Math.cos(an) * z * .45, z / 2 + Math.sin(an) * z * .45, c, lw * .8); } }
   else if (n === "chat") { P.rrect(z * .08, z * .14, z * .84, z * .56, z * .16, c, false, lw); tri(z * .26, z * .66, z * .26, z * .9, z * .48, z * .68); [.32, .5, .68].forEach(x => P.circ(z * x, z * .42, z * .045, c, true)); }
   else if (n === "mic") { P.rrect(z * .36, z * .06, z * .28, z * .52, z * .14, c, false, lw); const p = new Path(); p.move(new Point(X(z * .2), X(z * .42))); p.addCurve(new Point(X(z * .8), X(z * .42)), new Point(X(z * .2), X(z * .86)), new Point(X(z * .8), X(z * .86))); ctx.addPath(p); ctx.setStrokeColor(c); ctx.setLineWidth(X(lw)); ctx.strokePath(); P.line(z * .5, z * .72, z * .5, z * .92, c, lw); P.line(z * .34, z * .94, z * .66, z * .94, c, lw); }
+  else if (n === "plus") { P.line(z * .5, z * .14, z * .5, z * .86, c, lw * 1.3); P.line(z * .14, z * .5, z * .86, z * .5, c, lw * 1.3); }
+  else if (n === "list") { [.25, .5, .75].forEach(y => { P.circ(z * .16, z * y, z * .06, c, true); P.line(z * .32, z * y, z * .9, z * y, c, lw); }); }
+  else if (n === "plane") { const p = new Path(); [[.5, .06], [.58, .4], [.94, .58], [.94, .66], [.58, .56], [.56, .8], [.68, .9], [.68, .96], [.5, .9], [.32, .96], [.32, .9], [.44, .8], [.42, .56], [.06, .66], [.06, .58], [.42, .4]].forEach((q, i) => { const pt = new Point(X(z * q[0]), X(z * q[1])); i ? p.addLine(pt) : p.move(pt); }); p.closeSubpath(); ctx.addPath(p); ctx.setFillColor(c); ctx.fillPath(); }
+  else if (n === "user") { P.circ(z * .5, z * .32, z * .18, c, false, lw); P.rrect(z * .18, z * .6, z * .64, z * .32, z * .16, c, false, lw); }
   else if (n === "mac") { P.rrect(z * .12, z * .16, z * .76, z * .5, z * .06, c, false, lw); P.line(z * .02, z * .78, z * .98, z * .78, c, lw * 1.2); }
   return P.img();
 }
@@ -1576,7 +1580,38 @@ function jarvisWidget(c, fam) {
   w.addSpacer(); return w;
 }
 
+/* ===== ATALHOS (12/12, pedido do Nickolas): o iPhone não deixa app do Safari pôr opções ao segurar o ícone,
+   então este widget faz o papel: cada botão abre o app com o formulário já aberto (#nova=...).
+   Parameter "atalhos" (médio/grande = todos os botões; pequeno = um só: "atalhos tarefa", "atalhos post"...; padrão gig) ===== */
+const ATA_BT = [["gig", "disc", "GIG"], ["tarefa", "list", "TAREFA"], ["post", "play", "POST"], ["viagem", "plane", "VIAGEM"], ["contato", "user", "CONTATO"], ["voz", "mic", "FALAR"]];
+const ataUrl = k => k === "voz" ? jvwUrl("voz") : APP + "#nova=" + k;
+function ataBtn(row, b, w, h, fs) {
+  const s = row.addStack(); s.size = new Size(w, h); s.cornerRadius = Math.min(16, h / 2.6); s.borderWidth = 0.8;
+  const hi = b[0] === "gig"; s.borderColor = hi ? new Color("#3dff8f", 0.55) : wc(0.18); s.backgroundColor = hi ? new Color("#3dff8f", 0.14) : wc(0.07); s.url = ataUrl(b[0]);
+  s.layoutVertically(); s.addSpacer(); const t1 = s.addStack(); t1.addSpacer(); v11Img(t1, jvwGlyph(b[1], fs + 6), fs + 6, fs + 6); t1.addSpacer(); s.addSpacer(4);
+  const t2 = s.addStack(); t2.addSpacer(); const l = T(t2, (b[0] === "voz" ? "" : "+ ") + b[2], fs * .66, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; t2.addSpacer(); s.addSpacer(); return s;
+}
+function atalhosWidget(c, fam, pv) {
+  const w = v11W0(), wh = famWH(fam), W = wh[0], H = wh[1];
+  const um = ATA_BT.filter(b => pv.indexOf(b[0]) >= 0 || (b[0] === "voz" && /falar/.test(pv)))[0] || ATA_BT[0];
+  w.url = ataUrl(um[0]);
+  if (fam === "accessoryInline") { w.addText("＋ " + (um[0] === "voz" ? "Falar com o Jarvis" : "Nova " + um[2].toLowerCase())); return w; }
+  if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = true; const st = w.addStack(); st.addSpacer(); const v = st.addStack(); v.layoutVertically(); v.addSpacer(); v11Img(v, jvwGlyph(um[0] === "voz" ? "mic" : "plus", 30), 30, 30); v.addSpacer(); st.addSpacer(); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; v11Img(r, jvwGlyph(um[1], 30), 30, 30); const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "VOLTA AOS PALCOS", 8, WH); T(L, um[0] === "voz" ? "Falar com o Jarvis" : "+ " + um[2].charAt(0) + um[2].slice(1).toLowerCase(), 15, WH, "b"); return w; }
+  if (fam === "small") {
+    w.setPadding(12, 12, 12, 12); v11Head(w, "ATALHO", 7, null, "radar", (c && c.ac)); w.addSpacer();
+    const r = w.addStack(); r.addSpacer(); v11Img(r, jvwGlyph(um[1], 54), 54, 54); r.addSpacer(); w.addSpacer(8);
+    const r2 = w.addStack(); r2.addSpacer(); const t = T(r2, um[0] === "voz" ? "FALAR" : "+ " + um[2], 15, WH, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; r2.addSpacer(); w.addSpacer(); return w;
+  }
+  const big = fam === "large"; w.setPadding(big ? 14 : 10, 12, big ? 14 : 10, 12);
+  v11Head(w, "ATALHOS · VOLTA AOS PALCOS", 7, null, "radar", (c && c.ac)); w.addSpacer(big ? 10 : 6);
+  const cols = 3, gap = 6, bw = Math.floor((W - 24 - gap * (cols - 1)) / cols), bh = big ? Math.floor((H - 70) / 2) : Math.floor((H - 20 - 7 - 14 - gap) / 2), fs = big ? 18 : 12;
+  [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(gap); const r = w.addStack(); r.spacing = gap; ix.forEach(i => ataBtn(r, ATA_BT[i], bw, bh, fs)); });
+  w.addSpacer(); return w;
+}
+
 function build(c, fam, stale, img) {
+  if (/^\s*atalho/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) return atalhosWidget(c, fam, String(args.widgetParameter).toLowerCase());
   if (/^\s*jarvis/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) return jarvisWidget(c, fam);
   { const pv = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase(); if (isV11(pv)) { const vw = v11Widget(c, fam, pv); if (vw) return vw; } }
   const w = new ListWidget();

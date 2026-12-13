@@ -111,6 +111,7 @@ footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
     ["home", "lineup", "Line-up da noite", "A noite inteira numa linha, como num app de festival: quem toca agora, o seu horário em branco e quanto falta pra você subir. No ar, vira a contagem do fim do set. O line-up vem do texto ou do print do flyer.", "abre as Gigs", 1],
     ["home", "bpm", "Ouvido de BPM", "A última leitura do Ouvido de BPM do app: o número com a margem de ±0,5, se a pista está subindo ou descendo e há quanto tempo foi.", "abre o Ouvido de BPM", 1],
     ["home", "jarvis", "Jarvis no Mac", "Controle do Jarvis do seu Mac: mostra se ele está online, o último pedido e o que ele sabe das suas gigs. Os botões (play/pausa, próxima, modo show, rekordbox, resumo e pedir) mandam o comando pro Mac.", "cada botão manda o comando pro Jarvis · fora dos botões abre o Pedir…", 1]
+    ["home", "atalhos", "Atalhos", "Botões pra cadastrar rápido: + Gig, + Tarefa, + Post, + Viagem, + Contato e Falar com o Jarvis. Cada botão abre o app com o formulário já aberto. É o jeito do iPhone de ter as opções de segurar o ícone. No pequeno vem um botão só: escreva “atalhos tarefa”, “atalhos post”, “atalhos viagem” ou “atalhos contato” (sem nada = gig).", "cada botão abre o formulário dele", 1]
   ];
   const LOCK = [
     ["", "Padrão", "Círculo: o mundo com os dias embaixo. Retângulo: o continente com a gig. Linha: o que importa agora.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Painel", 0],
@@ -133,7 +134,8 @@ footer{margin-top:34px;color:var(--mu2);font-size:13px;text-align:center}
     ["estrada", "Minha estrada", "O mapa da estrada com o número de gigs, cidades e horas de set.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre a Minha estrada", 1],
     ["lineup", "Line-up da noite", "Quanto falta pra você subir, quem toca agora e a linha da noite.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre as Gigs", 1],
     ["bpm", "Ouvido de BPM", "A última leitura de BPM da pista e se está subindo.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Ouvido de BPM", 1],
-    ["jarvis", "Jarvis no Mac", "Se o Jarvis do Mac está online e o último pedido feito.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Pedir ao Jarvis", 1]
+    ["jarvis", "Jarvis no Mac", "Se o Jarvis do Mac está online e o último pedido feito.", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o Pedir ao Jarvis", 1],
+    ["atalhos", "Atalho", "Um botão de cadastro rápido na Tela Bloqueada (+ Gig por padrão; “atalhos tarefa” etc. troca).", [["circ", "circular"], ["rect", "rectangular"], ["inl", "inline"]], "abre o formulário", 1]
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   document.getElementById("nHome").textContent = HOME.length; document.getElementById("nLock").textContent = LOCK.length;
