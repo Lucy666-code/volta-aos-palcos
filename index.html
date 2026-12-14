@@ -3723,7 +3723,9 @@ v7osm = async function (la, lo) { var k = "v7:" + la.toFixed(3) + "," + lo.toFix
 
 /* ---------- 1 e 2. zoom: cada nível só é refeito se mudou, e nunca piora ---------- */
 /* q: 0 = sem dados do mapa · 1 = cidade sem prédios (3D ligado) · 2 = completo */
-function v10base(T) { return [T.g, T.at, T.A && T.A.n, V9.v, V10.v]; }
+/* 14/12: a lista de gigs entra na assinatura das DUAS telas (antes só a Tela de Início era refeita, 1x por dia, e a Bloqueada ficava presa no número velho: "2 gigs" com 3 marcadas). Gig nova, apagada ou mudada = as duas refazem juntas */
+function v10gigs(T) { return (T.gs || []).map(function (q) { return (q.n || "") + "@" + (+q.la).toFixed(2) + "," + (+q.lo).toFixed(2); }).sort().join("|"); }
+function v10base(T) { return [T.g, T.at, T.A && T.A.n, V9.v, V10.v, v10gigs(T)]; }
 /* Tela de Início e Tela Bloqueada têm marcas separadas: mexer no zoom de uma não redesenha a outra */
 function v10hh(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["h", lv == "cid" ? ((v10trip(T) || {}).hotel || "") + "|" + ((v10trip(T) || {}).arr || "") : "", v9z(lv), lv == "cid" ? v9c3don() : 0, (S.cfg.zoom || {}).hs == "cor" ? "cor" : "tr", lt(new Date()).slice(0, 10)]))); }
 function v10hl(T, lv) { return v10h(JSON.stringify(v10base(T).concat(["l", v10zL(lv), lv == "cid" ? v9c3don() : 0, lv == "cid" ? "semMira" : 0]))); }
