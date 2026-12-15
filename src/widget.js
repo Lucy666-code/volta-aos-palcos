@@ -1,4 +1,4 @@
-// Volta aos Palcos · widget do iPhone (app Scriptable, grátis na App Store)
+// Nexus (antes Volta aos Palcos; não apagar esse nome: o carregador já instalado no iPhone procura ele) · widget do iPhone (app Scriptable, grátis na App Store)
 // Mostra o MESMO Radar de festas do Painel do app: o app desenha o radar em 4 momentos da animação
 // e guarda no seu Google Drive; aqui cada atualização mostra um quadro diferente (o globo balança,
 // a varredura gira e os cometas andam pelas rotas). Por cima: contagem, próxima parada, tarefas e cachê.
@@ -27,7 +27,7 @@ function readCode(v) { try { const o = JSON.parse(Data.fromBase64String(String(v
 async function setup(force) {
   if (!force && Keychain.contains(KC)) return true;
   const a = new Alert();
-  a.title = "Widget do Volta aos Palcos";
+  a.title = "Widget do Nexus";
   a.message = "No app: Ajustes › Google, sincronização e widget › Copiar código. Depois cole aqui.";
   const pb = Pasteboard.paste() || "";
   a.addTextField("Cole o código aqui", pb.indexOf("VP1:") === 0 ? pb : "");
@@ -907,7 +907,7 @@ function inlineLine(c, prm) {
   };
   const order = isSetP(prm) ? ["live", "set", "setFar", "count"] : /viagem|voo/.test(prm) ? ["board", "trip"] : /poster/.test(prm) ? ["live", "ticket", "count"] : /cidade|noite/.test(prm) ? ["live", "cityL", "count"] : /contin/.test(prm) ? ["cont"] : /tarefa|task/.test(prm) ? ["tasks"] : /cobrar/.test(prm) ? ["owe", "ret"] : ["live", "set", "board", "owe", "count"];
   for (const k of order) { const r = L[k](); if (r) return [r[0], fitLine(r[1])]; }
-  return ["globe.americas.fill", "Volta aos Palcos"];
+  return ["globe.americas.fill", "Nexus"];
 }
 /* a linha acima do relógio cabe uns 30 caracteres: entra a 1ª parte e as próximas só se couberem inteiras */
 function fitLine(parts, max) {
@@ -975,7 +975,7 @@ function passArt(W, H, opt) {
   if (opt.px) for (let y = nr + 4; y < H - nr - 3; y += 4.2) P.circ(opt.px + 0.5, y, 0.9, wc(0.38), true);
   if (opt.py) for (let x = nr + 4; x < W - nr - 3; x += 4.2) P.circ(x, opt.py + 0.5, 0.9, wc(0.38), true);
   // microtexto na base da parte principal
-  if (opt.micro !== false) { const t = "VOLTA AOS PALCOS · CARTÃO DE EMBARQUE · ".repeat(8); P.text(t, 10, (opt.py || H) - 7.2, (opt.px || W) - 20, 3.4, Font.boldMonospacedSystemFont, wc(0.22)); }
+  if (opt.micro !== false) { const t = "NEXUS · CARTÃO DE EMBARQUE · ".repeat(8); P.text(t, 10, (opt.py || H) - 7.2, (opt.px || W) - 20, 3.4, Font.boldMonospacedSystemFont, wc(0.22)); }
   // selo holográfico (anéis + estrela) no canhoto
   if (opt.holo) { const hx = opt.holo[0], hy = opt.holo[1], hr = opt.holo[2]; for (let i = 0; i < 5; i++) P.circ(hx, hy, hr * (1 - i * 0.17), i % 2 ? ac(0.35) : wc(0.3), false, 0.6); const p = new Path(); for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? hr * 0.22 : hr * 0.5; const pt = new Point(X(hx + Math.cos(a) * rr), X(hy + Math.sin(a) * rr)); if (i) p.addLine(pt); else p.move(pt); } P.ctx.addPath(p); P.ctx.setFillColor(wc(0.45)); P.ctx.fillPath(); }
   // borda: contorno, luz no alto e borda interna (relevo)
@@ -1576,7 +1576,7 @@ function jarvisWidget(c, fam) {
   [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(6); const r = w.addStack(); r.spacing = 6; ix.forEach(i => jvwBtn(r, JVW_BT[i], bw, bh, 13)); });
   w.addSpacer(8); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(2);
   S.F.slice(0, 2).forEach(f => { const r = w.addStack(); r.setPadding(2, 0, 2, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
-  if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Jarvis, conecta o Volta aos Palcos.", 9, MU);
+  if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Jarvis, conecta o Nexus.", 9, MU);
   w.addSpacer(); return w;
 }
 
@@ -1597,14 +1597,14 @@ function atalhosWidget(c, fam, pv) {
   w.url = ataUrl(um[0]);
   if (fam === "accessoryInline") { w.addText("＋ " + (um[0] === "voz" ? "Falar com o Jarvis" : "Nova " + um[2].toLowerCase())); return w; }
   if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = true; const st = w.addStack(); st.addSpacer(); const v = st.addStack(); v.layoutVertically(); v.addSpacer(); v11Img(v, jvwGlyph(um[0] === "voz" ? "mic" : "plus", 30), 30, 30); v.addSpacer(); st.addSpacer(); return w; }
-  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; v11Img(r, jvwGlyph(um[1], 30), 30, 30); const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "VOLTA AOS PALCOS", 8, WH); T(L, um[0] === "voz" ? "Falar com o Jarvis" : "+ " + um[2].charAt(0) + um[2].slice(1).toLowerCase(), 15, WH, "b"); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; v11Img(r, jvwGlyph(um[1], 30), 30, 30); const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "NEXUS", 8, WH); T(L, um[0] === "voz" ? "Falar com o Jarvis" : "+ " + um[2].charAt(0) + um[2].slice(1).toLowerCase(), 15, WH, "b"); return w; }
   if (fam === "small") {
     w.setPadding(12, 12, 12, 12); v11Head(w, "ATALHO", 7, null, "radar", (c && c.ac)); w.addSpacer();
     const r = w.addStack(); r.addSpacer(); v11Img(r, jvwGlyph(um[1], 54), 54, 54); r.addSpacer(); w.addSpacer(8);
     const r2 = w.addStack(); r2.addSpacer(); const t = T(r2, um[0] === "voz" ? "FALAR" : "+ " + um[2], 15, WH, "mono"); t.lineLimit = 1; t.minimumScaleFactor = 0.6; r2.addSpacer(); w.addSpacer(); return w;
   }
   const big = fam === "large"; w.setPadding(big ? 14 : 10, 12, big ? 14 : 10, 12);
-  v11Head(w, "ATALHOS · VOLTA AOS PALCOS", 7, null, "radar", (c && c.ac)); w.addSpacer(big ? 10 : 6);
+  v11Head(w, "ATALHOS · NEXUS", 7, null, "radar", (c && c.ac)); w.addSpacer(big ? 10 : 6);
   const cols = 3, gap = 6, bw = Math.floor((W - 24 - gap * (cols - 1)) / cols), bh = big ? Math.floor((H - 70) / 2) : Math.floor((H - 20 - 7 - 14 - gap) / 2), fs = big ? 18 : 12;
   [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(gap); const r = w.addStack(); r.spacing = gap; ix.forEach(i => ataBtn(r, ATA_BT[i], bw, bh, fs)); });
   w.addSpacer(); return w;
@@ -1966,7 +1966,7 @@ function build(c, fam, stale, img) {
       if (g.who || c.me) { w.addSpacer(7); const r3 = w.addStack(); r3.spacing = 14; if (c.me) cell(r3, "LINE-UP", c.me.toUpperCase(), 12.5); if (g.who) cell(r3, "CONTRATANTE", g.who, 12.5); }
       w.addSpacer(10);
       const bi = w.addImage(barcode(tn + g.t, W - 27, 24)); bi.imageSize = new Size(W - 27, 24); w.addSpacer(3);
-      const ft = w.addStack(); T(ft, tn, 7.5, MU2, "mono"); ft.addSpacer(); T(ft, "VOLTA AOS PALCOS", 7.5, MU2, "mono");
+      const ft = w.addStack(); T(ft, tn, 7.5, MU2, "mono"); ft.addSpacer(); T(ft, "NEXUS", 7.5, MU2, "mono");
     }
     staleNote(); return w;
   }
@@ -1974,7 +1974,7 @@ function build(c, fam, stale, img) {
   if (/viagem/.test(prm)) {
     const tr = c.trip; w.url = APP + "#gigs";
     if (!tr) return emptyX("pin", "LOGÍSTICA", "Sem viagem marcada", "Cadastre em Gigs › Logística e a passagem aparece aqui.");
-    const bd = tripBoard(tr), ms = bd - new Date(), A = iata(tr.from, tr.a), B = iata(tr.to, tr.b), air = (tr.air || (tr.kind && tr.kind !== "Avião" ? tr.kind : "") || "VOLTA AOS PALCOS").toUpperCase();
+    const bd = tripBoard(tr), ms = bd - new Date(), A = iata(tr.from, tr.a), B = iata(tr.to, tr.b), air = (tr.air || (tr.kind && tr.kind !== "Avião" ? tr.kind : "") || "NEXUS").toUpperCase();
     const cA = ((tr.a ? tr.a.n : tr.from) || "").toUpperCase(), cB = ((tr.b ? tr.b.n : tr.to) || "").toUpperCase(), dep = pd(tr.at), k_ = km(tr.a, tr.b);
     const arr = k_ ? new Date(dep.getTime() + Math.round((k_ / 780 + 0.55) * 60 / 5) * 5 * 6e4) : null, pax = (c.me || "").toUpperCase(), seed = hashS((tr.code || "") + A + B + tr.at);
     const gigOf = () => (tr.gig && c.gigs.filter(g => g.id === tr.gig)[0]) || c.gigs.filter(g => g.at >= tr.at.slice(0, 16)).sort((a, b) => a.at < b.at ? -1 : 1)[0] || null;
@@ -2294,7 +2294,7 @@ function msg(fam, t, s, img) {
   if (String(fam).indexOf("accessory") === 0) { const a = w.addText("◉ " + t); a.font = Font.mediumSystemFont(12); return w; }
   bgCard(w);
   w.setPadding(14, 16, 13, 16);
-  T(w, "◉ VOLTA AOS PALCOS", 9, MU, "mono"); w.addSpacer(6);
+  T(w, "◉ NEXUS", 9, MU, "mono"); w.addSpacer(6);
   const a = T(w, t, 14, WH, "b"); a.lineLimit = 2; w.addSpacer(3);
   const b = T(w, s, 11, MU); b.lineLimit = 4; w.addSpacer();
   return w;
@@ -2325,13 +2325,13 @@ async function main() {
   if (/^\s*estrada/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) { const ek = fam === "medium" ? "JMC" : fam === "small" ? "JSC" : fam === "large" ? "B" : fam === "accessoryCircular" ? "C" : null; if (ek) try { await getZoom("estr", ek); } catch (e) { } }
   let w;
   if (D) { const cc = compute(D); w = build(cc, fam, stale, img); const tu = (cc.gday && !String((typeof args !== "undefined" && args.widgetParameter) || "").trim()) || isV11(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()) ? null : tapUrl(cc, (typeof args !== "undefined" && args.widgetParameter) || ""); if (tu) w.url = tu; }
-  else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Volta aos Palcos uma vez.", img);
+  else if (err === "setup") w = msg(fam, "Falta configurar", "Abra o Scriptable e toque no script Nexus uma vez.", img);
   else if (err === "login") w = msg(fam, "Login do Google venceu", "Abra o app, entre de novo e copie um código novo em Ajustes.", img);
   else if (err === "sync") w = msg(fam, "Ligue a sincronização", "No app: Ajustes › Google, sincronização e widget › Mesmos dados no PC e no celular.", img);
   else if (err === "origem") w = msg(fam, "O servidor de login recusou o widget", "Mande um print disso pro Claude ajustar.", img);
   else w = msg(fam, "Sem conexão agora", "Tento de novo em alguns minutos.", img);
   if (config.runsInWidget) { Script.setWidget(w); return; }
-  const a = new Alert(); a.title = "Volta aos Palcos";
+  const a = new Alert(); a.title = "Nexus";
   if (D) try { CITY = CITY || await getCity(); } catch (e) { }
   const cst = !D ? "" : CITY && CITY.img ? " Mapa da cidade ok (" + (CITY.at || "?") + ")." : CERR === "app" ? " Mapa da cidade ainda não feito: no app, Ajustes › Widget › Atualizar agora e espere terminar." : " Mapa da cidade: não consegui baixar agora.";
   a.message = D ? (img ? "Tudo certo" : "Dados ok, mas o globo ainda não foi desenhado: no app, Ajustes › Globo do widget › Atualizar agora") + (stale ? " (sem internet, mostrando a última cópia)" : "") + "." + cst : "Não consegui ler os dados: " + (err || "?") + ".";
@@ -2347,7 +2347,7 @@ try { await main(); }
 catch (e) {
   const f = config.widgetFamily || "medium";
   const w = new ListWidget(); w.backgroundColor = new Color("#141417"); w.setPadding(14, 16, 13, 16);
-  const a = w.addText("◉ VOLTA AOS PALCOS"); a.font = Font.boldMonospacedSystemFont(9); a.textColor = new Color("#ffffff", 0.6); w.addSpacer(6);
+  const a = w.addText("◉ NEXUS"); a.font = Font.boldMonospacedSystemFont(9); a.textColor = new Color("#ffffff", 0.6); w.addSpacer(6);
   const b = w.addText("Erro no widget"); b.font = Font.boldSystemFont(14); b.textColor = Color.white(); w.addSpacer(3);
   const c = w.addText(String(e && (e.message || e)).slice(0, 160)); c.font = Font.systemFont(10); c.textColor = new Color("#ff8a8a"); c.lineLimit = 5;
   if (config.runsInWidget) Script.setWidget(w); else await aviso("Erro", String(e && (e.message || e)));

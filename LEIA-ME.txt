@@ -1,4 +1,4 @@
-VOLTA AOS PALCOS - versão offline (PWA)
+NEXUS - versão offline (PWA)
 
 Para o iPhone instalar como app, os arquivos precisam estar num site https (gratuito).
 Depois da primeira abertura com internet, tudo funciona sem internet e sem depender do Claude.

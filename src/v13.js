@@ -276,7 +276,7 @@ function v13A(x, M, G, NT) {
   var sx = 210, sy = ly + 292, m500 = 500 * s; for (k = 0; k < 8; k++) { x.fillStyle = k % 2 ? PAP : INK; x.fillRect(sx + k * m500 / 4, sy, m500 / 4, 12); } x.strokeStyle = INK; x.lineWidth = 1.4; x.strokeRect(sx, sy, m500 * 2, 12);
   x.fillStyle = INK; x.font = "22px Didot, serif"; ["0", "250", "500", "750", "1 km"].forEach(function (t, i) { x.fillText(t, sx + i * m500 / 2 - 6, sy + 42); });
   x.font = "italic 22px Didot, serif"; x.fillText(M.BL.length.toLocaleString("pt-BR") + " prédios, " + D.r.length.toLocaleString("pt-BR") + " ruas, " + D.tr.length.toLocaleString("pt-BR") + " árvores, relevo até " + M.max + " m · dados abertos do OpenStreetMap", 720, sy + 12); x.fillText("o traço em volta é a noite inteira, um risco por minuto; o vermelho é o seu set", 720, sy + 44);
-  x.textAlign = "right"; x.font = "84px 'Snell Roundhand', 'Brush Script MT', cursive"; x.fillText(v13cap(G.me), 2280, 3312); x.textAlign = "left"; x.font = "italic 26px Didot, serif"; x.fillText("nº " + G.n + " · gravado pelo Volta aos Palcos", 210, 3304);
+  x.textAlign = "right"; x.font = "84px 'Snell Roundhand', 'Brush Script MT', cursive"; x.fillText(v13cap(G.me), 2280, 3312); x.textAlign = "left"; x.font = "italic 26px Didot, serif"; x.fillText("nº " + G.n + " · gravado pelo Nexus", 210, 3304);
 }
 
 /* ================= B · LONGA EXPOSIÇÃO ================= */
@@ -417,7 +417,7 @@ function v13C(x, M, G, NT) {
   x.textAlign = "left"; x.font = "500 25px Menlo, monospace"; x.fillStyle = "rgba(255,240,220,.6)"; var fy = 3010, nB = M.BL.filter(function (b) { return inBlk(b.mx, b.my); }).length, km2 = (HALF * 2 / 1000).toFixed(1).replace(".", ",");
   ["RECORTE  " + km2 + " × " + km2 + " KM DO CHÃO REAL", "RELEVO   0 A " + M.max + " M · EXAGERADO " + EX + "×", "PRÉDIOS  " + nB.toLocaleString("pt-BR") + " · ALTURA DO MAPA OU ESTIMADA", "RUAS     " + D.r.length.toLocaleString("pt-BR") + " · ÁRVORES " + D.tr.length.toLocaleString("pt-BR"), "LUZ      SAI DA CASA, DO SEU SET"].forEach(function (t, i) { x.fillText(t, 220, fy + i * 42); });
   x.textAlign = "right"; G.lu.slice(0, 6).forEach(function (q, i) { var me = !!q.me; x.fillStyle = me ? "#ffd23a" : "rgba(255,240,220,.6)"; x.font = (me ? "700 " : "500 ") + "25px Menlo, monospace"; x.fillText(q.a + "–" + q.b + "  " + v13luName(q, G).slice(0, 22), W - 220, fy + i * 42); });
-  x.fillStyle = "rgba(255,240,220,.85)"; x.font = "80px 'Bradley Hand', 'Noteworthy', cursive"; x.textAlign = "right"; x.fillText(v13cap(G.me), W - 220, H - 150); x.textAlign = "left"; x.font = "500 24px Menlo, monospace"; x.fillStyle = "rgba(255,240,220,.5)"; x.fillText("Nº " + G.n + " · VOLTA AOS PALCOS", 220, H - 160);
+  x.fillStyle = "rgba(255,240,220,.85)"; x.font = "80px 'Bradley Hand', 'Noteworthy', cursive"; x.textAlign = "right"; x.fillText(v13cap(G.me), W - 220, H - 150); x.textAlign = "left"; x.font = "500 24px Menlo, monospace"; x.fillStyle = "rgba(255,240,220,.5)"; x.fillText("Nº " + G.n + " · NEXUS", 220, H - 160);
   K.grain(x, 9);
 }
 

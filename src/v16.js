@@ -3,7 +3,7 @@
      app    -> volta-aos-palcos-jarvis-pedidos.json  { q:[{id,a,arg,t}] }   (últimos 20 pedidos)
      Jarvis -> volta-aos-palcos-jarvis.json          { on, acoes, feitos:{id:{ok,txt,t}}, resumo }
    O Jarvis confere a cada 15 s, só executa ações da lista dele e pedidos com menos de 15 min.
-   No Mac: copie o código do widget (Ajustes › Google › Copiar código) e diga "Jarvis, conecta o Volta aos Palcos". */
+   No Mac: copie o código do widget (Ajustes › Google › Copiar código) e diga "Jarvis, conecta o Nexus". */
 var JV = { st: null, t: 0, fp: null, fj: null, busy: 0, wait: {} };
 var JV_P = "volta-aos-palcos-jarvis-pedidos.json", JV_J = "volta-aos-palcos-jarvis.json";
 var JV_BT = [
@@ -69,7 +69,7 @@ function jvPaint() { var L = jvLabel(), l = $("jvl"); if (l) l.textContent = L[0
 function jvCfgIn() {
   var L = jvLabel();
   return '<div class="row"><span class="jvo ' + L[1] + '"></span><div class="grow"><b>' + L[0] + "</b><div class=\"s\">" + (JV.st && JV.st.on ? "O Jarvis lê suas gigs, cachês, tarefas e viagens e conta no resumo da manhã." : "Ainda não conectado.") + "</div></div></div>" +
-    '<div class="s" style="margin:8px 0 10px;line-height:1.5">Como ligar: 1) aqui em Ajustes › Google, sincronização e widget, toque em <b>Copiar código</b> (no app do PC). 2) No Mac, diga <b>"Jarvis, conecta o Volta aos Palcos"</b>. Pronto: ele passa a saber quantos shows você fez, próximas gigs e cachês, e você manda comandos daqui.</div>' +
+    '<div class="s" style="margin:8px 0 10px;line-height:1.5">Como ligar: 1) aqui em Ajustes › Google, sincronização e widget, toque em <b>Copiar código</b> (no app do PC). 2) No Mac, diga <b>"Jarvis, conecta o Nexus"</b>. Pronto: ele passa a saber quantos shows você fez, próximas gigs e cachês, e você manda comandos daqui.</div>' +
     '<div class="jvg jvg2">' + jvButtons() + "</div>" + jvStats() + jvPushRow() + jvAvisos();
 }
 /* Painel: cartão logo depois do assistente */

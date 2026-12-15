@@ -67,8 +67,8 @@ document.addEventListener("pointerdown",function(e){var a=e.target.closest&&e.ta
  document.addEventListener("pointermove",function(e){ev=e;if(raf)return;raf=requestAnimationFrame(function(){raf=0;var g=ev.target.closest&&ev.target.closest("#app .grp");if(last&&last!==g){last.style.removeProperty("--mx");last.style.removeProperty("--my")}last=g;if(!g)return;var r=g.getBoundingClientRect();g.style.setProperty("--mx",(ev.clientX-r.left)+"px");g.style.setProperty("--my",(ev.clientY-r.top)+"px")})},{passive:true})})();
 
 /* ---------- Intro: nome, chamada e contagem ---------- */
-function introText(it){if(!it||it.querySelector(".itx"))return;var nm=(S.cfg.name||"Volta aos Palcos").trim(),dd="";var tg=null;try{tg=nextGigT()}catch(e){}var ms=tg&&tg.at?new Date(tg.at)-new Date():0;if(ms>0)dd="T-"+dLeft(tg.at)+" DIAS · "+String(tg.t).toUpperCase();
- var x=document.createElement("div");x.className="itx";x.innerHTML='<div class="itn">'+nm.split("").map(function(c,i){return'<span style="animation-delay:'+(.35+i*.06).toFixed(2)+'s">'+(c==" "?"&nbsp;":esc(c))+"</span>"}).join("")+'</div><div class="its">VOLTA AOS PALCOS</div>'+(dd?'<div class="itc"><i></i>'+esc(dd)+"</div>":"")+'<div class="ith">Toque para entrar</div>';it.appendChild(x)}
+function introText(it){if(!it||it.querySelector(".itx"))return;var nm=(S.cfg.name||"Nexus").trim(),dd="";var tg=null;try{tg=nextGigT()}catch(e){}var ms=tg&&tg.at?new Date(tg.at)-new Date():0;if(ms>0)dd="T-"+dLeft(tg.at)+" DIAS · "+String(tg.t).toUpperCase();
+ var x=document.createElement("div");x.className="itx";x.innerHTML='<div class="itn">'+nm.split("").map(function(c,i){return'<span style="animation-delay:'+(.35+i*.06).toFixed(2)+'s">'+(c==" "?"&nbsp;":esc(c))+"</span>"}).join("")+'</div><div class="its">NEXUS</div>'+(dd?'<div class="itc"><i></i>'+esc(dd)+"</div>":"")+'<div class="ith">Toque para entrar</div>';it.appendChild(x)}
 var _playIntro=playIntro;playIntro=function(){_playIntro();introText($("intro"))};
 introText($("intro"));
 
