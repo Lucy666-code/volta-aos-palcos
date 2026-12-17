@@ -1,9 +1,9 @@
-/* ================= V17 · JARVIS NO MAC 2.0 (08/12/2026, pedido do Nickolas) =================
-   - Cartão do Jarvis no Painel MINIMIZÁVEL (lembra no aparelho: vp-jv-min)
+/* ================= V17 · NEXUS NO PC 2.0 (08/12/2026, pedido do Nickolas) =================
+   - Cartão do Nexus no Painel MINIMIZÁVEL (lembra no aparelho: vp-jv-min)
    - Equipe de conteúdo pelo celular: roteiro, melhorar/revisar, preparar gravação, capa, legenda, ideias, editar vídeo
    - Tarefas da equipe ao vivo (rodando / pronta / erro) com cancelar
    - Teleprompter com os roteiros do Obsidian (o Mac manda as falas)
-   - Botão Parar (o Jarvis para de falar) */
+   - Botão Parar (o Nexus para de falar) */
 var JV_EQ = [
   ["ROTEIRO", "Roteiro novo", "edit", "Sobre o quê? Ex.: stems na CDJ-3000, 60 segundos, pro reels"],
   ["MELHORAR", "Melhorar / revisar", "check", "Ex.: melhora o roteiro dos mods, faltou a Nexus 1 · confere se tá nas métricas"],
@@ -37,9 +37,9 @@ function jvCancela(id) { jvSend("cancelar_tarefa", id); }
 function jvCard() {
   var seen = lsg("vp-jv"); if (!seen && !JV.st) return "";
   var L = jvLabel(), n = jvRod(), mn = jvMin();
-  var head = '<div class="jvh" onclick="jvToggle(event)"><span class="jvo ' + L[1] + '"></span><div class="grow"><div class="mono">Jarvis no Mac</div><b id="jvl">' + L[0] + "</b>" +
+  var head = '<div class="jvh" onclick="jvToggle(event)"><span class="jvo ' + L[1] + '"></span><div class="grow"><div class="mono">Nexus no PC</div><b id="jvl">' + L[0] + "</b>" +
     (n ? ' <span class="jvbd">' + n + (n > 1 ? " tarefas" : " tarefa") + " rodando</span>" : "") + "</div>" +
-    (mn ? '<button class="jvx" onclick="event.stopPropagation();jvAsk(\'pedido\',\'Pedir ao Jarvis…\')" aria-label="Pedir ao Jarvis">' + ic("talk") + "</button>" : '<button class="jvx" onclick="event.stopPropagation();jvMore()" aria-label="Mais comandos">' + ic("more") + "</button>") +
+    (mn ? '<button class="jvx" onclick="event.stopPropagation();jvAsk(\'pedido\',\'Pedir ao Nexus…\')" aria-label="Pedir ao Nexus">' + ic("talk") + "</button>" : '<button class="jvx" onclick="event.stopPropagation();jvMore()" aria-label="Mais comandos">' + ic("more") + "</button>") +
     '<button class="jvx jvmn' + (mn ? " up" : "") + '" aria-label="' + (mn ? "Abrir" : "Minimizar") + '">' + ic("chevR") + "</button></div>";
   if (mn) return '<div class="grp jvc min" id="jvc">' + head + "</div>";
   return '<div class="grp jvc" id="jvc">' + head +
@@ -66,7 +66,7 @@ function jvEquipe(sel) {
   var m = JV_EQ[JV_EQSEL], rots = (JV.st && JV.st.roteiros || []).slice(0, 4);
   var chips = JV_EQ.map(function (x, i) { return '<button class="jvchip' + (i == JV_EQSEL ? " on" : "") + '" onclick="jvEqSel(' + i + ')">' + ic(x[2]) + esc(x[1]) + "</button>"; }).join("");
   var usa = /MELHORAR|PREPARAR|EDITAR|IMAGEM/.test(m[0]) && rots.length ? '<div class="s" style="margin:10px 0 6px">Sobre qual roteiro?</div><div class="jvrl">' + rots.map(function (r) { return '<button class="jvchip" onclick="jvEqRot(this)" data-n="' + esc(r.nome.replace(/^\d{4}-\d\d-\d\d\s*/, "")) + '">' + esc(r.nome.replace(/^\d{4}-\d\d-\d\d\s*/, "")) + "</button>"; }).join("") + "</div>" : "";
-  v5sheet("Equipe de conteúdo", "Escreva como se falasse com o Jarvis. A equipe faz, revisa e te avisa. Nada é publicado, apagado ou pago.",
+  v5sheet("Equipe de conteúdo", "Escreva como se falasse com o Nexus. A equipe faz, revisa e te avisa. Nada é publicado, apagado ou pago.",
     '<div class="jvchips">' + chips + "</div>" + usa +
     '<textarea id="jveq" class="inp" rows="3" placeholder="' + esc(m[3]) + '" style="width:100%;margin-top:10px;resize:vertical;min-height:84px"></textarea>' +
     (!jvOn() ? '<div class="s" style="margin-top:8px">O Mac está offline: a equipe começa assim que ele ligar (até 15 min).</div>' : ""),
@@ -86,7 +86,7 @@ function jvEqPedido(m, v) {
 var TP = { r: null, sp: +(lsg("vp-tp-sp") || 2), fs: +(lsg("vp-tp-fs") || 34), run: 0, y: 0, raf: 0, mir: 0, wl: null, last: 0 };
 function jvTele() {
   var rs = JV.st && JV.st.roteiros || [];
-  if (!rs.length) { toast(JV.st ? "Nenhum roteiro ainda. Peça um pra equipe." : "Conecte o Jarvis primeiro", "err"); return; }
+  if (!rs.length) { toast(JV.st ? "Nenhum roteiro ainda. Peça um pra equipe." : "Conecte o Nexus primeiro", "err"); return; }
   v5sheet("Teleprompter", "Escolha o roteiro. As falas vêm do seu Obsidian.", rs.map(function (r, i) {
     return '<button class="jvrow" onclick="closeSheet();setTimeout(function(){tpOpen(' + i + ')},260)"><b>' + esc(r.nome.replace(/^\d{4}-\d\d-\d\d\s*/, "")) + '</b><span class="s">' + r.falas.length + " falas · " + jvAgo(r.m) + "</span></button>";
   }).join(""), "", null);

@@ -1,5 +1,5 @@
-/* ================= V19 · ABRIR GIG PELO AVISO DO JARVIS (12/12/2026, pedido do Nickolas) =================
-   O Jarvis cadastra a gig pelo Mac e manda um aviso pro celular. Tocar no aviso abre o app em #gig=ID:
+/* ================= V19 · ABRIR GIG PELO AVISO DO NEXUS (12/12/2026, pedido do Nickolas) =================
+   O Nexus cadastra a gig pelo Mac e manda um aviso pro celular. Tocar no aviso abre o app em #gig=ID:
    vai pra aba Gigs e abre a ficha da gig. Se a gig ainda não chegou pela sincronização, puxa e espera até 20 s. */
 function v19gig() {
   var m = location.hash.match(/^#gig=([\w-]+)/); if (!m) return;

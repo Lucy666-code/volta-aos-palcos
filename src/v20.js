@@ -1,4 +1,4 @@
-/* v20 (12/12/2026) · ESFERA DO JARVIS no cartão "Jarvis no Mac": a mesma bola de pontinhos do Jarvis do Mac
+/* v20 (12/12/2026) · ESFERA DO NEXUS no cartão "Nexus no PC": a mesma bola de pontinhos do Nexus do Mac
    (espiral de Fibonacci girando, mais clara na frente, bolinhas acendendo e apagando). Azul = online, cinza = desligado,
    âmbar pulsando = tarefa rodando. Fica no lugar da bolinha de status. */
 var JVO = { pts: null, raf: 0, last: 0 };
@@ -33,15 +33,15 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 setTimeout(jvoStart, 1500);
 
 IC.mic = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7";
-/* ===== COMANDO DE VOZ (12/12): grava no celular, sobe o áudio pro Drive e o Jarvis do Mac transcreve e executa ===== */
+/* ===== COMANDO DE VOZ (12/12): grava no celular, sobe o áudio pro Drive e o Nexus do Mac transcreve e executa ===== */
 var JVZ = { rec: null, st: null, ac: null, an: null, ch: [], t0: 0, fala: 0, sil: 0, raf: 0, lv: 0, ok: false };
 function jvVozOk() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
 function jvSemIntro() { var it = $("intro"); if (it && it.onclick && !it.classList.contains("gone")) try { it.onclick(); } catch (e) { } }
 function jvVoz(auto) {
   jvSemIntro(); [200, 600, 1200].forEach(function (ms) { setTimeout(jvSemIntro, ms); });   /* aberto pelo widget: pula a abertura do globo */
   if (!jvOk()) { toast("Conecte o Google aqui primeiro (Ajustes › Google)", "err"); return; }
-  if (!jvVozOk()) { toast("Este celular não deixa gravar áudio pelo app. Use o Pedir ao Jarvis escrito.", "err"); return; }
-  v5sheet("Falar com o Jarvis", jvOn() ? "Fala o comando como se estivesse no Mac. Ele executa lá." : "O Mac está desligado agora: ele faz assim que ligar (até 15 min).",
+  if (!jvVozOk()) { toast("Este celular não deixa gravar áudio pelo app. Use o Pedir ao Nexus escrito.", "err"); return; }
+  v5sheet("Falar com o Nexus", jvOn() ? "Fala o comando como se estivesse no Mac. Ele executa lá." : "O Mac está desligado agora: ele faz assim que ligar (até 15 min).",
     '<div class="jvz"><canvas id="jvzc" class="on" aria-hidden="true"></canvas><div id="jvzt" class="jvzt">Toque pra falar</div>' +
     '<button id="jvzb" class="jvzb" onclick="jvVozToggle()">' + ic("mic") + '<span>Falar</span></button></div>', "", null);
   JVZ.raf || (JVZ.raf = requestAnimationFrame(jvVozAnim));
@@ -79,20 +79,20 @@ function jvVozBtn() { var b = $("jvzb"); if (b) b.innerHTML = JVZ.rec ? ic("x") 
 function jvVozPara(cancela) { if (cancela) JVZ.ok = false; try { if (JVZ.rec && JVZ.rec.state != "inactive") JVZ.rec.stop(); else jvVozSolta(); } catch (e) { jvVozSolta(); } }
 function jvVozSolta() { try { JVZ.st && JVZ.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } try { JVZ.ac && JVZ.ac.close(); } catch (e) { } JVZ.st = JVZ.ac = JVZ.an = null; }
 async function jvVozManda(blob) {
-  var t = $("jvzt"); if (t) t.textContent = "Mandando pro Jarvis…";
+  var t = $("jvzt"); if (t) t.textContent = "Mandando pro Nexus…";
   try {
     var ext = /webm/.test(blob.type) ? "webm" : "m4a", bd = "jvz" + Date.now(), meta = JSON.stringify({ name: "volta-aos-palcos-voz-" + Date.now() + "." + ext, parents: ["appDataFolder"], mimeType: blob.type || "audio/mp4" });
     var body = new Blob(["--" + bd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta + "\r\n--" + bd + "\r\nContent-Type: " + (blob.type || "audio/mp4") + "\r\n\r\n", blob, "\r\n--" + bd + "--"]);
     var r = await (await dApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + bd }, body: body })).json();
     if (!r || !r.id) throw 0;
     await jvSend("voz", r.id);
-    if (t) t.textContent = jvOn() ? "Mandei! O Jarvis já vai fazer." : "Mandei. Ele faz quando o Mac ligar."; setTimeout(function () { if ($("jvzc")) closeSheet(); }, 1600);
+    if (t) t.textContent = jvOn() ? "Mandei! O Nexus já vai fazer." : "Mandei. Ele faz quando o Mac ligar."; setTimeout(function () { if ($("jvzc")) closeSheet(); }, 1600);
   } catch (e) { if (t) t.textContent = "Não consegui mandar. Confira a internet e tente de novo"; jvVozBtn(); }
 }
 /* widget e atalhos: #jv=voz abre já gravando */
 var _jvh20 = jvHash; jvHash = function () { var m = /^#jv=voz/.exec(location.hash); if (!m) return _jvh20.apply(this, arguments); history.replaceState(null, "", location.pathname + location.search); setTimeout(function () { jvVoz(true); }, 700); };
 window.removeEventListener("hashchange", _jvh20); window.addEventListener("hashchange", jvHash); jvHash();   /* já na carga: o jvHash antigo (800 ms) apagaria o #jv=voz */
-/* botão de microfone no cartão (aberto: botão grande "Falar com o Jarvis"; minimizado: no lugar do balão) */
+/* botão de microfone no cartão (aberto: botão grande "Falar com o Nexus"; minimizado: no lugar do balão) */
 var _jc20b = jvCard; jvCard = function () { var h = _jc20b.apply(this, arguments); if (!h) return h;
-  h = h.replace(/onclick="event\.stopPropagation\(\);jvAsk\('pedido','Pedir ao Jarvis…'\)" aria-label="Pedir ao Jarvis">[\s\S]*?<\/button>/, 'onclick="event.stopPropagation();jvVoz(true)" aria-label="Falar com o Jarvis">' + ic("mic") + "</button>");
-  return h.replace('<div class="jvq">', '<button class="jvfala" onclick="jvVoz(true)">' + ic("mic") + '<span><b>Falar com o Jarvis</b><i>ele executa no Mac</i></span></button><div class="jvq">'); };
+  h = h.replace(/onclick="event\.stopPropagation\(\);jvAsk\('pedido','Pedir ao Nexus…'\)" aria-label="Pedir ao Nexus">[\s\S]*?<\/button>/, 'onclick="event.stopPropagation();jvVoz(true)" aria-label="Falar com o Nexus">' + ic("mic") + "</button>");
+  return h.replace('<div class="jvq">', '<button class="jvfala" onclick="jvVoz(true)">' + ic("mic") + '<span><b>Falar com o Nexus</b><i>ele executa no Mac</i></span></button><div class="jvq">'); };

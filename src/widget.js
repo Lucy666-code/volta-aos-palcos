@@ -1448,9 +1448,9 @@ function estrWidget(c, fam) {
 }
 function v11Widget(c, fam, prm) { const p = String(prm || "").toLowerCase().trim(); if (/^(sair|hora de sair)/.test(p)) return sairWidget(c, fam); if (/^estrada/.test(p)) return estrWidget(c, fam); if (/^line/.test(p)) return luWidget(c, fam); if (/^(bpm|ouvido)/.test(p)) return bpmWidget(c, fam); return null; }
 
-/* ===================== JARVIS NO MAC (08/12/2026) · Parameter jarvis =====================
-   Mostra se o Jarvis do Mac está online, o último pedido e os números que ele sabe.
-   Cada botão abre o app com #jv=acao:arg e o app manda o pedido pro Jarvis (mesmo canal do cartão "Jarvis no Mac").
+/* ===================== NEXUS NO PC (08/12/2026) · Parameter jarvis =====================
+   Mostra se o Nexus do Mac está online, o último pedido e os números que ele sabe.
+   Cada botão abre o app com #jv=acao:arg e o app manda o pedido pro Nexus (mesmo canal do cartão "Nexus no PC").
    Mesmo visual dos V11: traço branco + texto do iPhone, sem fundo próprio. */
 let JVW = null;
 const JVW_CACHE = "vp-jarvis.json";
@@ -1488,7 +1488,7 @@ function jvwSt(J) {
   const R = (J && J.resumo) || {};
   return { on, vivo, st: !on ? "NÃO CONECTADO" : vivo ? "ONLINE" : "VISTO " + v11Ago(J.on), F, R, ult: F[0] || null };
 }
-/* ESFERA DO JARVIS (12/12, pedido do Nickolas): a mesma bola de pontinhos do Jarvis do Mac (pontos em espiral de Fibonacci,
+/* ESFERA DO NEXUS (12/12, pedido do Nickolas): a mesma bola de pontinhos do Nexus do Mac (pontos em espiral de Fibonacci,
    girando, mais claros na frente). Cada atualização do widget mostra a esfera num giro diferente e com outras bolinhas acendendo.
    lock = Tela Bloqueada: só pontos brancos, sem brilho/fundo (o iPhone pinta e qualquer véu vira leitoso). */
 function jvwRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -1527,24 +1527,24 @@ function jvwBtn(row, b, w, h, fs) {
   s.layoutVertically(); s.addSpacer(); const t1 = s.addStack(); t1.addSpacer(); v11Img(t1, jvwGlyph(b[1], fs + 5), fs + 5, fs + 5); t1.addSpacer(); s.addSpacer(3);
   const t2 = s.addStack(); t2.addSpacer(); const l = T(t2, b[2], fs * .62, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; t2.addSpacer(); s.addSpacer(); return s;
 }
-function jvwHead(st, S, fs) { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; v11Img(h, jvwDot(S.st, S.vivo, 6), 6, 6); const t = T(h, "JARVIS NO MAC", fs, MU, "mono"); t.lineLimit = 1; return h; }
+function jvwHead(st, S, fs) { const h = st.addStack(); h.centerAlignContent(); h.spacing = 4; v11Img(h, jvwDot(S.st, S.vivo, 6), 6, 6); const t = T(h, "NEXUS NO PC", fs, MU, "mono"); t.lineLimit = 1; return h; }
 function jvwMini(row, b, z) {   /* botão redondo só com ícone, vidro suave */
   const s = row.addStack(); s.size = new Size(z, z); s.cornerRadius = z / 2; s.borderWidth = 0.8; s.borderColor = wc(0.18); s.backgroundColor = wc(0.08); s.url = jvwUrl(b[0]); s.centerAlignContent();
   s.addSpacer(); const g = Math.round(z * 0.44); v11Img(s, jvwGlyph(b[1], g), g, g); s.addSpacer(); return s;
 }
-/* botão principal: FALAR (abre o app já gravando; o Jarvis do Mac executa) */
+/* botão principal: FALAR (abre o app já gravando; o Nexus do Mac executa) */
 function jvwFala(row, w, h, fs, txt) {
   const s = row.addStack(); s.size = new Size(w, h); s.cornerRadius = h / 2; s.borderWidth = 1; s.borderColor = new Color("#41e3ff", 0.55); s.backgroundColor = new Color("#41e3ff", 0.16); s.url = jvwUrl("voz"); s.centerAlignContent();
   s.addSpacer(); const g = Math.round(h * 0.5); v11Img(s, jvwGlyph("mic", g), g, g); s.addSpacer(6); const l = T(s, txt || "FALAR", fs, WH, "mono"); l.lineLimit = 1; l.minimumScaleFactor = 0.6; s.addSpacer(); return s;
 }
 function jvwStatus(S) { return S.vivo ? "ONLINE" : S.on ? "OFFLINE" : "—"; }
 function jarvisWidget(c, fam) {
-  const S = jvwSt(JVW), w = v11W0(); w.url = jvwUrl("voz"); w.refreshAfterDate = new Date(Date.now() + 5 * 60e3);   /* tocar no widget = falar com o Jarvis */
-  if (fam === "accessoryInline") { w.addText("◉ Jarvis " + (S.vivo ? "online" : S.on ? "offline" : "não conectado") + (S.ult ? " · " + (S.ult.ok === false ? "✕ " : "✓ ") + v11Ago(S.ult.t).toLowerCase() : "")); return w; }
+  const S = jvwSt(JVW), w = v11W0(); w.url = jvwUrl("voz"); w.refreshAfterDate = new Date(Date.now() + 5 * 60e3);   /* tocar no widget = falar com o Nexus */
+  if (fam === "accessoryInline") { w.addText("◉ Nexus " + (S.vivo ? "online" : S.on ? "offline" : "não conectado") + (S.ult ? " · " + (S.ult.ok === false ? "✕ " : "✓ ") + v11Ago(S.ult.t).toLowerCase() : "")); return w; }
   if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = false; const st = w.addStack(); st.addSpacer(); v11Img(st, jvwOrb(72, S, true), 72, 72); st.addSpacer(); return w; }
   if (fam === "accessoryRectangular") {
     w.setPadding(2, 2, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; v11Img(r, jvwOrb(54, S, true), 54, 54);
-    const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "JARVIS · " + S.st, 8.5, WH);
+    const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "NEXUS · " + S.st, 8.5, WH);
     const a = T(L, S.ult ? jvwFeito(S.ult) : "Toque pra falar com o Mac", 11, WH, "b"); a.lineLimit = 2; a.minimumScaleFactor = 0.7; return w;
   }
   const wh = famWH(fam), W = wh[0], H = wh[1];
@@ -1571,12 +1571,12 @@ function jarvisWidget(c, fam) {
   const n = jvwNums(S.R); if (n) { L.addSpacer(6); const x = T(L, n, 8, WH, "mono"); x.lineLimit = 3; x.minimumScaleFactor = 0.7; }
   top.addSpacer();
   w.addSpacer(10);
-  { const r = w.addStack(); jvwFala(r, W - 30, 40, 12, "FALAR COM O JARVIS"); } w.addSpacer(7);
+  { const r = w.addStack(); jvwFala(r, W - 30, 40, 12, "FALAR COM O NEXUS"); } w.addSpacer(7);
   const bw = Math.floor((W - 30 - 12) / 3), bh = 44;
   [[0, 1, 2], [3, 4, 5]].forEach((ix, k) => { if (k) w.addSpacer(6); const r = w.addStack(); r.spacing = 6; ix.forEach(i => jvwBtn(r, JVW_BT[i], bw, bh, 13)); });
   w.addSpacer(8); v11Lbl(w, "ÚLTIMOS PEDIDOS", 7.5, MU2); w.addSpacer(2);
   S.F.slice(0, 2).forEach(f => { const r = w.addStack(); r.setPadding(2, 0, 2, 0); r.centerAlignContent(); const a = T(r, jvwFeito(f), 11, f.ok === false ? RED : WH, "b"); a.lineLimit = 1; a.minimumScaleFactor = 0.7; r.addSpacer(6); T(r, v11Ago(f.t), 8, MU, "mono"); });
-  if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Jarvis, conecta o Nexus.", 9, MU);
+  if (!S.F.length) v11Lbl(w, S.on ? "Os pedidos que você mandar aparecem aqui." : "No Mac, diga: Nexus, conecta o app Nexus.", 9, MU);
   w.addSpacer(); return w;
 }
 
@@ -1595,9 +1595,9 @@ function atalhosWidget(c, fam, pv) {
   const w = v11W0(), wh = famWH(fam), W = wh[0], H = wh[1];
   const um = ATA_BT.filter(b => pv.indexOf(b[0]) >= 0 || (b[0] === "voz" && /falar/.test(pv)))[0] || ATA_BT[0];
   w.url = ataUrl(um[0]);
-  if (fam === "accessoryInline") { w.addText("＋ " + (um[0] === "voz" ? "Falar com o Jarvis" : "Nova " + um[2].toLowerCase())); return w; }
+  if (fam === "accessoryInline") { w.addText("＋ " + (um[0] === "voz" ? "Falar com o Nexus" : "Nova " + um[2].toLowerCase())); return w; }
   if (fam === "accessoryCircular") { w.addAccessoryWidgetBackground = true; const st = w.addStack(); st.addSpacer(); const v = st.addStack(); v.layoutVertically(); v.addSpacer(); v11Img(v, jvwGlyph(um[0] === "voz" ? "mic" : "plus", 30), 30, 30); v.addSpacer(); st.addSpacer(); return w; }
-  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; v11Img(r, jvwGlyph(um[1], 30), 30, 30); const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "NEXUS", 8, WH); T(L, um[0] === "voz" ? "Falar com o Jarvis" : "+ " + um[2].charAt(0) + um[2].slice(1).toLowerCase(), 15, WH, "b"); return w; }
+  if (fam === "accessoryRectangular") { w.setPadding(2, 4, 2, 4); const r = w.addStack(); r.centerAlignContent(); r.spacing = 7; v11Img(r, jvwGlyph(um[1], 30), 30, 30); const L = r.addStack(); L.layoutVertically(); v11Lbl(L, "NEXUS", 8, WH); T(L, um[0] === "voz" ? "Falar com o Nexus" : "+ " + um[2].charAt(0) + um[2].slice(1).toLowerCase(), 15, WH, "b"); return w; }
   if (fam === "small") {
     w.setPadding(12, 12, 12, 12); v11Head(w, "ATALHO", 7, null, "radar", (c && c.ac)); w.addSpacer();
     const r = w.addStack(); r.addSpacer(); v11Img(r, jvwGlyph(um[1], 54), 54, 54); r.addSpacer(); w.addSpacer(8);
@@ -1612,7 +1612,7 @@ function atalhosWidget(c, fam, pv) {
 
 function build(c, fam, stale, img) {
   if (/^\s*atalho/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) return atalhosWidget(c, fam, String(args.widgetParameter).toLowerCase());
-  if (/^\s*jarvis/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) return jarvisWidget(c, fam);
+  if (/^\s*(jarvis|nexus)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) return jarvisWidget(c, fam);
   { const pv = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase(); if (isV11(pv)) { const vw = v11Widget(c, fam, pv); if (vw) return vw; } }
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
@@ -2310,7 +2310,7 @@ async function main() {
   let img = null;
   if (fam.indexOf("accessory") !== 0) try { img = await getImg(); } catch (e) { }
   if (/cidade|noite|poster|^\s*(set|hora)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { CITY = await getCity(); } catch (e) { }
-  if (/^\s*jarvis/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { JVW = TK ? await jvwLoad() : readJ(FM.joinPath(DIR, JVW_CACHE)); } catch (e) { }
+  if (/^\s*(jarvis|nexus)/.test(String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase())) try { JVW = TK ? await jvwLoad() : readJ(FM.joinPath(DIR, JVW_CACHE)); } catch (e) { }
   { try { const cc_ = D || readJ(CACHE); ZHS = (cc_ && cc_.cfg && cc_.cfg.hs) || "transp"; } catch (e) { }
     const pz_ = String((typeof args !== "undefined" && args.widgetParameter) || ""), lvz = zLv(pz_) || (fam === "accessoryCircular" && /voo/.test(nz(pz_)) ? "voo" : null), kz = zKind(fam); if (lvz && kz) try { await getZoom(lvz, kz); } catch (e) { }
     const jk = fam === "medium" ? "JM" : fam === "small" ? "JS" : null, jl = lvz || (/voo/.test(nz(pz_)) ? "reg" : null); if (jk && jl) try { await getZoom(jl, jk); } catch (e) { } if (jk && jl) try { await getZoom(jl, jk + "C"); } catch (e) { } if (/voo/.test(nz(pz_))) try { await getZoom("voo", "H"); } catch (e) { }
